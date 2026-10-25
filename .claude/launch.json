@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "arcana",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["카드 게임/클로드 일반/arcana/server/server.js"],
+      "port": 3000
+    }
+  ]
+}
