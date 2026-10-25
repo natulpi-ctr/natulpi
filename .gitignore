@@ -1,0 +1,26 @@
+# 이미 따로 GitHub 저장소가 있는 프로젝트
+정 겜/jamak-danmak/
+카드 게임/클로드 일반/
+
+# VB-Audio Cable 설치 파일 (외부 프로그램)
+to 게임/vb/
+
+# 파이썬
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 노드
+node_modules/
+
+# 에디터 · 도구
+.vs/
+.vscode/
+.claude/settings.local.json
+
+# 운영체제
+Thumbs.db
+desktop.ini
