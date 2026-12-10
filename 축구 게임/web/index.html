@@ -41,6 +41,7 @@ html,body{margin:0;height:100%;background:#181a22;color:var(--ink);font:16px/1.5
 .codebox b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:44px;letter-spacing:.25em;color:var(--y)}
 .stat{min-height:1.5em;margin:12px 0 0!important;font-size:14px!important}.stat.bad{color:#ff8a8a!important}
 .link{margin-top:10px;background:none;border:0;color:#aab3c5;font:700 14px 'Noto Sans KR',sans-serif;min-height:44px;cursor:pointer}
+.inv{width:100%;margin-top:10px;background:#22a35a}
 .pad-note{margin:14px 0 0!important;color:#9fe3a8!important;font-size:14px!important}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;margin:20px auto 0;max-width:420px;font-size:14px;color:#dfe3ea}
 .keys kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#2a3040;border-radius:6px;padding:2px 8px;white-space:nowrap;justify-self:end}
@@ -75,7 +76,8 @@ body.touch #pad{display:block}
     </div>
     <div id="onl" hidden>
       <button id="mk" class="sb">방 만들기 (나는 블루 FC)</button>
-      <div id="codeBox" class="codebox" hidden>방 코드<b id="codeShow"></b></div>
+      <div id="codeBox" class="codebox" hidden>방 코드<b id="codeShow"></b>
+        <button id="invite" class="sb inv" hidden>📨 친구 초대하기 (링크 보내기)</button></div>
       <div class="join"><input id="code" maxlength="4" placeholder="방 코드" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="방 코드"><button id="jn" class="sb">들어가기</button></div>
       <p id="stat" class="stat" role="status"></p>
       <button id="back" class="link">← 뒤로</button>
@@ -1051,6 +1053,7 @@ async function hostGame() {
   game.localTeam = 0;
   net.room.presence({ role: 'host' }).catch(() => { });
   $('codeShow').textContent = code.toUpperCase(); $('codeBox').hidden = false;
+  $('invite').hidden = net.backend !== 'peer';   // 웹사이트에서만: 링크 누르면 바로 이 방으로
   stat('친구한테 이 게임 주소랑 위 방 코드를 알려줘. 친구가 들어오면 바로 킥오프!');
   net.unsub = net.room.onPeers(ch => {
     const gs = ch.peers.filter(p => !p.isMe && p.presence && p.presence.role === 'guest');
@@ -1150,6 +1153,23 @@ $('online').addEventListener('click', () => { $('menu').hidden = true; $('onl').
 $('back').addEventListener('click', async () => { await leaveRoom(); $('codeBox').hidden = true; $('onl').hidden = true; $('menu').hidden = false; startEl.classList.remove('onl'); });
 $('mk').addEventListener('click', async () => { await leaveRoom(); hostGame(); });
 $('jn').addEventListener('click', async () => { await leaveRoom(); joinGame(); });
+// 초대 링크: 주소 뒤에 #방코드 → 친구가 열면 자동으로 들어옴
+const inviteUrl = () => location.href.split('#')[0] + '#' + net.code;
+$('invite').addEventListener('click', async () => {
+  const url = inviteUrl(), msg = '축구 1대1 하자! 이 링크 누르면 바로 들어와져 ⚽ (방 코드 ' + net.code.toUpperCase() + ')';
+  try { if (navigator.share) { await navigator.share({ title: '축구 게임', text: msg, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(msg + '\n' + url); stat('초대 링크를 복사했어! 카톡에 붙여넣기 해서 보내줘.'); }
+  catch (e) { stat('이 주소를 친구한테 보내줘: ' + url); }
+});
+{
+  const hc = (location.hash || '').slice(1).toLowerCase();
+  if (/^[a-z0-9]{4}$/.test(hc) && !(window.claude && window.claude.use)) {
+    $('menu').hidden = true; $('onl').hidden = false; startEl.classList.add('onl');
+    $('code').value = hc.toUpperCase();
+    history.replaceState(null, '', location.href.split('#')[0]);
+    setTimeout(joinGame, 0);
+  }
+}
 $('code').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { leaveRoom().then(joinGame); } });
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
