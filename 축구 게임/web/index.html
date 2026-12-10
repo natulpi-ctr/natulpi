@@ -947,17 +947,72 @@ function draw() {
 
 // ───────── 온라인 1대1 (방장 = 블루, 들어온 사람 = 레드) ─────────
 // 방장 화면이 경기를 계산하고, 상대 화면은 방장이 보내는 상태를 그대로 그림
-const net = { mode: 'solo', room: null, unsub: null, code: '', guestPeer: null, hostPeer: null, rin: new RemoteInput(),
+const net = { backend: '', mode: 'solo', room: null, unsub: null, code: '', guestPeer: null, hostPeer: null, rin: new RemoteInput(),
   lastSend: 0, lastSnap: 0, charge: 0, note: '', counts: [0, 0, 0, 0, 0], sentKey: '' };
 const $ = id => document.getElementById(id);
 const stat = (t, bad) => { $('stat').textContent = t; $('stat').classList.toggle('bad', !!bad); };
+// 연결 방식: Claude 안에서 열면 Claude 방, 일반 웹사이트에서 열면 브라우저끼리 직접 연결(PeerJS)
 let roomApi;
 async function getRoom() {
   if (roomApi !== undefined) return roomApi;
-  try { roomApi = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { roomApi = null; }
+  if (window.claude && window.claude.use) {
+    net.backend = 'claude';
+    try { roomApi = await window.claude.use('room'); } catch (e) { roomApi = null; }
+  } else { net.backend = 'peer'; roomApi = await peerRoomApi(); }
   return roomApi;
 }
-const NO_ROOM = "여기서는 온라인 연결이 안 돼. Claude에 로그인해서 이 게임 링크를 열어야 해 (친구도 공유받은 링크로).";
+const noRoomMsg = () => net.backend === 'claude'
+  ? "여기서는 온라인 연결이 안 돼. Claude에 로그인해서 이 게임 링크를 열어야 해 (친구도 공유받은 링크로)."
+  : "온라인 연결 준비를 못 했어. 인터넷 연결을 확인하고 다시 해봐.";
+const joinRoom = (r, name, host) => net.backend === 'peer' ? r.join(name, host) : r.join(name);
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+}
+// PeerJS로 Claude 방과 똑같이 쓸 수 있게 감싼 것 (presence / onPeers / leave)
+async function peerRoomApi() {
+  if (!window.Peer) { try { await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'); } catch (e) { return null; } }
+  if (!window.Peer) return null;
+  const PID = n => 'natulpi-' + n;
+  return {
+    join: (name, host) => new Promise((resolve, reject) => {
+      const peer = host ? new Peer(PID(name), { debug: 0 }) : new Peer({ debug: 0 });
+      const conns = new Map(), hs = [];
+      let myP = {}, done = false;
+      const list = () => [{ peer: 'me', isMe: true, presence: myP },
+        ...[...conns].filter(([, c]) => c.open).map(([id, c]) => ({ peer: id, isMe: false, presence: c.p }))];
+      const fire = () => { const l = list(); for (const h of hs.slice()) { try { h({ peers: l, joined: [], left: [], updated: [] }); } catch (e) { } } };
+      const sendAll = () => { for (const c of conns.values()) if (c.open) { try { c.conn.send(myP); } catch (e) { } } };
+      const fail = e => { if (done) return; done = true; clearInterval(beat); try { peer.destroy(); } catch (_) { } reject(e); };
+      const add = conn => {
+        const c = { conn, p: {}, seen: Date.now(), open: false };
+        conns.set(conn.peer, c);
+        conn.on('open', () => { c.open = true; c.seen = Date.now(); try { conn.send(myP); } catch (e) { } fire(); if (!host && !done) { done = true; clearTimeout(timer); resolve(api); } });
+        conn.on('data', d => { if (d && typeof d === 'object' && !Array.isArray(d)) { c.p = d; c.seen = Date.now(); fire(); } });
+        conn.on('close', () => { if (conns.get(conn.peer) === c) { conns.delete(conn.peer); fire(); } });
+        conn.on('error', () => { });
+      };
+      const api = {
+        presence: async patch => { myP = { ...myP }; for (const k in patch) { if (patch[k] === null) delete myP[k]; else myP[k] = patch[k]; } sendAll(); },
+        onPeers: h => { hs.push(h); setTimeout(fire, 0); return () => { const i = hs.indexOf(h); if (i >= 0) hs.splice(i, 1); }; },
+        leave: async () => { clearInterval(beat); try { peer.destroy(); } catch (e) { } }
+      };
+      // 0.3초마다 상태를 다시 보내고, 5초 동안 소식 없는 상대는 나간 걸로 침
+      const beat = setInterval(() => {
+        sendAll();
+        const now = Date.now(); let ch = false;
+        for (const [id, c] of conns) if (c.open && now - c.seen > 5000) { conns.delete(id); try { c.conn.close(); } catch (e) { } ch = true; }
+        if (ch) fire();
+      }, 300);
+      peer.on('open', () => {
+        if (host) { done = true; clearTimeout(timer); resolve(api); }
+        else add(peer.connect(PID(name), { serialization: 'json', reliable: false }));
+      });
+      peer.on('connection', conn => { if (host) add(conn); else conn.close(); });
+      peer.on('error', fail);
+      const timer = setTimeout(() => fail(new Error('timeout')), 15000);
+    })
+  };
+}
 const CODE_CH = 'abcdefghjkmnpqrstuvwxyz23456789';
 async function leaveRoom() {
   if (net.unsub) net.unsub(); net.unsub = null;
@@ -967,14 +1022,18 @@ async function leaveRoom() {
 }
 async function hostGame() {
   stat('연결하는 중…');
-  const r = await getRoom(); if (!r) { stat(NO_ROOM, true); return; }
-  let code = ''; for (let i = 0; i < 4; i++) code += CODE_CH[(Math.random() * CODE_CH.length) | 0];
-  try { net.room = await r.join('soccer-' + code); } catch (e) { stat('방을 못 만들었어. 잠깐 뒤에 다시 해봐.', true); return; }
+  const r = await getRoom(); if (!r) { stat(noRoomMsg(), true); return; }
+  let code = '';
+  for (let tries = 0; tries < 3 && !net.room; tries++) {
+    code = ''; for (let i = 0; i < 4; i++) code += CODE_CH[(Math.random() * CODE_CH.length) | 0];
+    try { net.room = await joinRoom(r, 'soccer-' + code, true); } catch (e) { net.room = null; }
+  }
+  if (!net.room) { stat('방을 못 만들었어. 잠깐 뒤에 다시 해봐.', true); return; }
   Object.assign(net, { mode: 'host', code, guestPeer: null });
   game.localTeam = 0;
   net.room.presence({ role: 'host' }).catch(() => { });
   $('codeShow').textContent = code.toUpperCase(); $('codeBox').hidden = false;
-  stat('친구한테 위 방 코드를 알려줘. 친구가 들어오면 바로 킥오프!');
+  stat('친구한테 이 게임 주소랑 위 방 코드를 알려줘. 친구가 들어오면 바로 킥오프!');
   net.unsub = net.room.onPeers(ch => {
     const gs = ch.peers.filter(p => !p.isMe && p.presence && p.presence.role === 'guest');
     if (net.guestPeer && !gs.some(p => p.peer === net.guestPeer)) {   // 상대가 나감 → AI가 대신
@@ -994,8 +1053,8 @@ async function joinGame() {
   const code = $('code').value.trim().toLowerCase();
   if (!/^[a-z0-9]{4}$/.test(code)) { stat('방 코드 4글자를 넣어줘.', true); return; }
   stat('들어가는 중…');
-  const r = await getRoom(); if (!r) { stat(NO_ROOM, true); return; }
-  try { net.room = await r.join('soccer-' + code); } catch (e) { stat('방에 못 들어갔어. 코드를 다시 확인해줘.', true); return; }
+  const r = await getRoom(); if (!r) { stat(noRoomMsg(), true); return; }
+  try { net.room = await joinRoom(r, 'soccer-' + code, false); } catch (e) { stat('방에 못 들어갔어. 코드를 다시 확인하고, 방장이 방을 열어뒀는지 봐줘.', true); return; }
   Object.assign(net, { mode: 'guest', code, hostPeer: null, lastSnap: performance.now() });
   game.localTeam = 1; game.inputs = [null, null];
   net.room.presence({ role: 'guest', i: { m: [0, 0], h: 0, c: net.counts } }).catch(() => { });
