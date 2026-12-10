@@ -1038,52 +1038,116 @@ const joinRoom = (r, name, host) => net.backend === 'peer' ? r.join(name, host) 
 function loadScript(src) {
   return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
 }
-// PeerJS로 Claude 방과 똑같이 쓸 수 있게 감싼 것 (presence / onPeers / leave)
+// 웹사이트용 방 연결 (Claude 방과 똑같이 presence / onPeers / leave 로 씀)
+//  - 방 찾기·소식 전달: 공용 MQTT 서버 (항상 됨, 먼저 들어가도 기다림, 화면 나갔다 와도 다시 붙음)
+//  - 폰끼리 직접 연결(PeerJS)이 되면 경기 데이터는 그걸로 빠르게, 안 되면 MQTT 서버를 거쳐서
+const MQTT_URLS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt'];   // 둘 다 연결해서 되는 쪽으로
 async function peerRoomApi() {
-  if (!window.Peer) { try { await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'); } catch (e) { return null; } }
-  if (!window.Peer) return null;
+  const need = [];
+  if (!window.mqtt) need.push(loadScript('https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js').catch(() => { }));
+  if (!window.Peer) need.push(loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js').catch(() => { }));
+  await Promise.all(need);
+  if (!window.mqtt && !window.Peer) return null;
   const PID = n => 'natulpi-' + n;
   return {
     join: (name, host) => new Promise((resolve, reject) => {
-      const peer = host ? new Peer(PID(name), { debug: 0 }) : new Peer({ debug: 0 });
-      const conns = new Map(), hs = [];
-      let myP = {}, done = false;
-      const list = () => [{ peer: 'me', isMe: true, presence: myP },
-        ...[...conns].filter(([, c]) => c.open).map(([id, c]) => ({ peer: id, isMe: false, presence: c.p }))];
+      const myId = Math.random().toString(36).slice(2, 10), topic = 'natulpi/soccer/v1/' + name;
+      const others = new Map(), hs = [];
+      let myP = {}, seq = 0, done = false, left = false, peer = null, lastMq = 0, mqTimer = 0;
+      const mqs = [], mqOn = () => mqs.some(c => c.connected);
+      const list = () => [{ peer: myId, isMe: true, presence: myP }, ...[...others].map(([id, o]) => ({ peer: id, isMe: false, presence: o.p }))];
       const fire = () => { const l = list(); for (const h of hs.slice()) { try { h({ peers: l, joined: [], left: [], updated: [] }); } catch (e) { } } };
-      const sendAll = () => { for (const c of conns.values()) if (c.open) { try { c.conn.send(myP); } catch (e) { } } };
-      const fail = e => { if (done) return; done = true; clearInterval(beat); try { peer.destroy(); } catch (_) { } reject(e); };
-      const add = conn => {
-        const c = { conn, p: {}, seen: Date.now(), open: false };
-        conns.set(conn.peer, c);
-        conn.on('open', () => { c.open = true; c.seen = Date.now(); try { conn.send(myP); } catch (e) { } fire(); if (!host && !done) { done = true; clearTimeout(timer); resolve(api); } });
-        conn.on('data', d => { if (d && typeof d === 'object' && !Array.isArray(d)) { c.p = d; c.seen = Date.now(); fire(); } });
-        conn.on('close', () => { if (conns.get(conn.peer) === c) { conns.delete(conn.peer); fire(); } });
-        conn.on('error', () => { });
+      const recv = (m, conn) => {
+        if (!m || typeof m !== 'object' || typeof m.f !== 'string' || m.f === myId || !m.p || typeof m.p !== 'object') return;
+        if (!host && !m.h) return;   // 친구는 방장 소식만, 방장은 친구 소식만
+        if (host && m.h) { otherHost = true; return; }
+        let o = others.get(m.f);
+        if (!o) { o = { p: {}, q: -1, seen: 0, conn: null }; others.set(m.f, o); }
+        if (conn && o.conn !== conn) o.conn = conn;
+        o.seen = Date.now();
+        if (m.q > o.q || m.q < o.q - 1000) { o.q = m.q; o.p = m.p; fire(); }
+      };
+      let otherHost = false;
+      const direct = () => others.size > 0 && [...others.values()].every(o => o.conn && o.conn.open);
+      const pubMq = () => {
+        clearTimeout(mqTimer); mqTimer = 0;
+        if (!mqOn()) return;
+        lastMq = Date.now();
+        const txt = JSON.stringify({ f: myId, h: host ? 1 : 0, q: seq, p: myP });
+        for (const c of mqs) if (c.connected) { try { c.publish(topic + '/' + myId, txt); } catch (e) { } }
+      };
+      const send = force => {
+        seq++;
+        const msg = { f: myId, h: host ? 1 : 0, q: seq, p: myP };
+        for (const o of others.values()) if (o.conn && o.conn.open) { try { o.conn.send(msg); } catch (e) { } }
+        // 직접 연결이 다 되면 서버로는 1초에 한 번만 (살아있다는 표시), 아니면 서버로 자주 (최대 1초에 16번)
+        const gap = direct() ? 1000 : 60, wait = gap - (Date.now() - lastMq);
+        if (force || wait <= 0) pubMq(); else if (!mqTimer) mqTimer = setTimeout(pubMq, wait);
       };
       const api = {
-        presence: async patch => { myP = { ...myP }; for (const k in patch) { if (patch[k] === null) delete myP[k]; else myP[k] = patch[k]; } sendAll(); },
+        presence: async patch => { myP = { ...myP }; for (const k in patch) { if (patch[k] === null) delete myP[k]; else myP[k] = patch[k]; } send(); },
         onPeers: h => { hs.push(h); setTimeout(fire, 0); return () => { const i = hs.indexOf(h); if (i >= 0) hs.splice(i, 1); }; },
-        leave: async () => { left = true; clearInterval(beat); document.removeEventListener('visibilitychange', wake); try { peer.destroy(); } catch (e) { } }
+        leave: async () => {
+          left = true; clearInterval(beat); clearInterval(dial); clearTimeout(mqTimer); document.removeEventListener('visibilitychange', wake);
+          for (const c of mqs) { try { c.end(true); } catch (e) { } } try { if (peer) peer.destroy(); } catch (e) { }
+        },
+        via: () => others.size ? (direct() ? 'direct' : 'server') : '',
+        servers: () => mqs.filter(c => c.connected).length
       };
-      let left = false;
-      const wake = () => { if (!left && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) { } } };
-      peer.on('disconnected', () => setTimeout(wake, 800));
+      const finish = () => {
+        if (done) return; done = true; clearTimeout(timer);
+        if (!host) { resolve(api); return; }
+        // 방장: 같은 코드의 방이 이미 있으면 다른 코드로
+        setTimeout(() => { if (otherHost) { api.leave(); reject({ type: 'unavailable-id' }); } else resolve(api); }, mqOn() ? 1200 : 0);
+      };
+      const fail = e => { if (done) return; done = true; clearTimeout(timer); api.leave(); reject(e); };
+      // MQTT
+      if (window.mqtt) for (const url of MQTT_URLS) {
+        try {
+          const c = mqtt.connect(url, { clientId: 'natulpi_' + myId + '_' + mqs.length, clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000 });
+          mqs.push(c);
+          c.on('connect', () => { c.subscribe(topic + '/+', { qos: 0 }, () => { send(true); finish(); }); });
+          c.on('message', (t, buf) => { try { recv(JSON.parse(buf.toString())); } catch (e) { } });
+          c.on('error', () => { });
+        } catch (e) { }
+      }
+      // 폰끼리 직접 연결 (되면 좋고, 안 돼도 괜찮음)
+      let dial = 0;
+      const addConn = conn => {
+        conn.on('data', d => recv(d, conn));
+        conn.on('open', () => { try { conn.send({ f: myId, h: host ? 1 : 0, q: ++seq, p: myP }); } catch (e) { } });
+        conn.on('close', () => { for (const o of others.values()) if (o.conn === conn) o.conn = null; });
+        conn.on('error', () => { });
+      };
+      const hostConn = () => { for (const o of others.values()) if (o.conn && o.conn.open) return true; return false; };
+      if (window.Peer) {
+        try {
+          peer = host ? new Peer(PID(name), { debug: 0 }) : new Peer({ debug: 0 });
+          peer.on('open', () => {
+            finish();   // 서버든 직접 연결이든 먼저 준비된 쪽으로 시작
+            if (host) return;
+            const call = () => { if (!left && !peer.destroyed && !peer.disconnected && !hostConn()) addConn(peer.connect(PID(name), { serialization: 'json', reliable: true })); };
+            call(); dial = setInterval(call, 5000);
+          });
+          peer.on('connection', conn => { if (host) addConn(conn); else conn.close(); });
+          peer.on('error', e => { if (host && e && e.type === 'unavailable-id') otherHost = true; });
+          peer.on('disconnected', () => setTimeout(wake, 800));
+        } catch (e) { peer = null; }
+      }
+      const wake = () => {
+        if (left) return;
+        if (peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) { } }
+        for (const c of mqs) if (!c.connected && !c.reconnecting) { try { c.reconnect(); } catch (e) { } }
+      };
       document.addEventListener('visibilitychange', wake);
-      // 0.3초마다 상태를 다시 보내고, 5초 동안 소식 없는 상대는 나간 걸로 침
+      // 0.3초마다 다시 보내고, 6초 동안 소식 없는 상대는 나간 걸로 침
       const beat = setInterval(() => {
-        sendAll();
+        send();
         const now = Date.now(); let ch = false;
-        for (const [id, c] of conns) if (c.open && now - c.seen > 5000) { conns.delete(id); try { c.conn.close(); } catch (e) { } ch = true; }
+        for (const [id, o] of others) if (now - o.seen > 6000) { others.delete(id); try { if (o.conn) o.conn.close(); } catch (e) { } ch = true; }
         if (ch) fire();
       }, 300);
-      peer.on('open', () => {
-        if (host) { done = true; clearTimeout(timer); resolve(api); }
-        else add(peer.connect(PID(name), { serialization: 'json', reliable: true }));
-      });
-      peer.on('connection', conn => { if (host) add(conn); else conn.close(); });
-      peer.on('error', e => { if (!done) fail(e); });
-      const timer = setTimeout(() => fail({ type: 'timeout' }), 15000);
+      const timer = setTimeout(() => fail({ type: 'network' }), 12000);
     })
   };
 }
@@ -1146,6 +1210,12 @@ async function joinGame() {
   game.localTeam = 1; game.inputs = [null, null];
   net.room.presence({ role: 'guest', i: { m: [0, 0], h: 0, c: net.counts } }).catch(() => { });
   stat('방장을 찾는 중… (방장이 방을 열어둔 상태여야 해)');
+  if (net.backend === 'peer') {
+    const w0 = performance.now(), wt = setInterval(() => {
+      if (net.mode !== 'guest' || net.hostPeer || started) { clearInterval(wt); return; }
+      stat(`방장을 찾는 중… ${Math.round((performance.now() - w0) / 1000)}초 (방 코드 ${code.toUpperCase()}, 방장은 방 만든 화면을 켜두고 있어야 해)`);
+    }, 1000);
+  }
   net.unsub = net.room.onPeers(ch => {
     const h = ch.peers.find(p => !p.isMe && p.presence && p.presence.role === 'host');
     if (h) {
