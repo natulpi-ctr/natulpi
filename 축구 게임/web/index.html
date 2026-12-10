@@ -452,7 +452,24 @@ class Player {
       }
       return [desired, face];
     }
-    const ft = g.formationTarget(this), dd = len(sub(ft, this.pos));
+    if (g.presser[this.team] === this && o) {   // 수비수가 공 가진 상대에게 붙어서 태클
+      const desired = this.arrive(add(add(o.pos, mul(o.vel, 0.3)), nrm(sub(this.ownGoal, o.pos))), 8.2 * this.spMul);
+      if (len(sub(o.pos, this.pos)) < 1.8) {
+        this.aiTackle += dt;
+        if (this.aiTackle > lerp(1.1, 0.6, DIFF)) { this.aiTackle = 0; this.tryTackle(false); }
+      }
+      return [desired, face];
+    }
+    let ft = g.formationTarget(this);
+    if (this.index <= 4 && (!o || o.team !== this.team) && bp.x * this.ad < 8) {   // 우리 진영 수비: 근처 공격수 마크
+      let mk = null, md = 11;
+      for (const q of g.players) {
+        if (q.team === this.team || q.isKeeper || q === o) continue;
+        const d = len(sub(q.pos, ft)); if (d < md) { md = d; mk = q; }
+      }
+      if (mk) ft = add(mk.pos, mul(nrm(sub(add(this.ownGoal, V(0, (bp.y - mk.pos.y) * 0.3)), mk.pos)), 2.2));
+    }
+    const dd = len(sub(ft, this.pos));
     return [this.arrive(ft, (dd > 6 ? 7.8 : 5.5) * this.spMul), face];
   }
   aiWithBall() {
@@ -542,7 +559,7 @@ class Game {
     for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) this.players.push(new Player(this, t, i));
     Object.assign(this, { humans: [null, null], inputs: [local, null], localTeam: 0, passTarget: null, passPoint: V(0, 0), switchFrame: [-1, -1], state: KICKOFF, score: [0, 0],
       passTimer: 0, stateTimer: 0, clock: 0, autoCd: [0, 0], msgTimer: 0, msg: "", lastConceded: 0, showHelp: true,
-      chaser: [null, null], frame: 0, time: 0, zoomed: false, cam: V(0, 0), zoomK: 1 });
+      chaser: [null, null], presser: [null, null], frame: 0, time: 0, zoomed: false, cam: V(0, 0), zoomK: 1 });
     this.startMatch();
   }
   get minute() { return Math.min(90, this.clock / MATCH_LEN * 90); }
@@ -636,6 +653,16 @@ class Game {
       const hu = this.inputs[t] && this.humans[t];
       if (hu) { if (ball.owner) best = null; else if (bd > len(sub(hu.pos, target)) - 3) best = null; }
       this.chaser[t] = best;
+      this.presser[t] = null;
+      const o = ball.owner;
+      if (o && o.team !== t && !o.isKeeper && o.pos.x * (t === 0 ? 1 : -1) < 5) {
+        let pb = null, pd = 18;
+        for (let i = 1; i <= 4; i++) {
+          const p = this.get(t, i); if (p.human || p.stun > 0 || p === best) continue;
+          const d = len(sub(p.pos, o.pos)); if (d < pd) { pd = d; pb = p; }
+        }
+        this.presser[t] = pb;
+      }
     }
   }
   separate() {
