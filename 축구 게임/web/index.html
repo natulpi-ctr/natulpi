@@ -608,6 +608,11 @@ class Game {
     if (this.state === KICKOFF || this.state === SET_PIECE) { this.stateTimer -= dt; if (this.stateTimer <= 0) this.state = PLAYING; }
     else if (this.state === GOAL_SCORED) { this.stateTimer -= dt; if (this.stateTimer <= 0) this.setupKickoff(this.lastConceded); }
     else if (this.state === PLAYING) { this.clock += dt; if (this.minute >= 90) this.endMatch(); }
+    if (this.keeperCatch) {
+      const kc = this.keeperCatch;
+      if (this.state !== PLAYING || this.ball.owner !== kc.k) this.keeperCatch = null;
+      else if ((kc.t -= dt) <= 0) { this.keeperCatch = null; this.goalKick(kc.k.team); }
+    }
     this.computeChasers();
     for (const p of this.players) p.tick(dt);
     this.separate();
@@ -666,7 +671,7 @@ class Game {
         const d3 = V(best.ad * 0.6, bp.y >= 0 ? 1 : -1), k = Math.max(6, spd * 0.4) / Math.sqrt(lsq(d3) + 0.35 * 0.35);
         ball.kick(mul(d3, k), 0.35 * k, best); best.pickup = 0.6; this.showMsg("선방!", 1); return;
       }
-      this.gainBall(best); if (spd > 15) this.showMsg("캐치!", 0.8); return;
+      this.gainBall(best); best.decision = 9; this.keeperCatch = { k: best, t: 0.7 }; this.showMsg("캐치!", 0.7); return;   // 잡으면 잠깐 들고 있다가 골킥
     }
     if (spd > 26 && best !== this.passTarget && Math.random() < 0.3) {   // 아주 강한 공은 가끔 몸에 맞고 튕김
       const v = ball.vel;
@@ -701,7 +706,7 @@ class Game {
     face = nrm(face);
     taker.resetAt(sub(spot, mul(face, taker.isKeeper ? 0.5 : 0.75)), face);
     this.ball.release(); this.ball.setOwner(taker); this.ball.followOwner(0);
-    taker.hold = 0; taker.decision = 0.3; this.passTarget = null;
+    taker.hold = 0; taker.decision = 0.3; this.passTarget = null; this.keeperCatch = null;
     this.state = SET_PIECE; this.stateTimer = wait; this.showMsg(msg, wait);
     if (this.inputs[taker.team] && !taker.isKeeper) this.setHuman(taker);
   }
@@ -984,6 +989,13 @@ async function getRoom() {
 const noRoomMsg = () => net.backend === 'claude'
   ? "여기서는 온라인 연결이 안 돼. Claude에 로그인해서 이 게임 링크를 열어야 해 (친구도 공유받은 링크로)."
   : "온라인 연결 준비를 못 했어. 인터넷 연결을 확인하고 다시 해봐.";
+function joinErrMsg(type) {
+  if (type === 'peer-unavailable') return '방을 못 찾았어. 방 코드가 맞는지, 방장이 방 만든 화면을 켜두고 있는지 확인해줘. (둘 다 같은 웹사이트 주소여야 해)';
+  if (type === 'timeout') return '연결이 너무 오래 걸려. 와이파이 ↔ 데이터를 바꿔서 다시 해봐.';
+  if (type === 'browser-incompatible') return '이 브라우저는 안 돼. 카톡 안에서 말고 크롬이나 사파리로 열어줘.';
+  if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(type)) return '연결 서버에 접속을 못 했어. 인터넷을 확인하고 다시 해봐.';
+  return '방에 못 들어갔어' + (type ? ' (' + type + ')' : '') + '. 다시 해봐.';
+}
 const joinRoom = (r, name, host) => net.backend === 'peer' ? r.join(name, host) : r.join(name);
 function loadScript(src) {
   return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
@@ -1014,8 +1026,12 @@ async function peerRoomApi() {
       const api = {
         presence: async patch => { myP = { ...myP }; for (const k in patch) { if (patch[k] === null) delete myP[k]; else myP[k] = patch[k]; } sendAll(); },
         onPeers: h => { hs.push(h); setTimeout(fire, 0); return () => { const i = hs.indexOf(h); if (i >= 0) hs.splice(i, 1); }; },
-        leave: async () => { clearInterval(beat); try { peer.destroy(); } catch (e) { } }
+        leave: async () => { left = true; clearInterval(beat); document.removeEventListener('visibilitychange', wake); try { peer.destroy(); } catch (e) { } }
       };
+      let left = false;
+      const wake = () => { if (!left && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) { } } };
+      peer.on('disconnected', () => setTimeout(wake, 800));
+      document.addEventListener('visibilitychange', wake);
       // 0.3초마다 상태를 다시 보내고, 5초 동안 소식 없는 상대는 나간 걸로 침
       const beat = setInterval(() => {
         sendAll();
@@ -1025,11 +1041,11 @@ async function peerRoomApi() {
       }, 300);
       peer.on('open', () => {
         if (host) { done = true; clearTimeout(timer); resolve(api); }
-        else add(peer.connect(PID(name), { serialization: 'json', reliable: false }));
+        else add(peer.connect(PID(name), { serialization: 'json', reliable: true }));
       });
       peer.on('connection', conn => { if (host) add(conn); else conn.close(); });
-      peer.on('error', fail);
-      const timer = setTimeout(() => fail(new Error('timeout')), 15000);
+      peer.on('error', e => { if (!done) fail(e); });
+      const timer = setTimeout(() => fail({ type: 'timeout' }), 15000);
     })
   };
 }
@@ -1054,7 +1070,7 @@ async function hostGame() {
   net.room.presence({ role: 'host' }).catch(() => { });
   $('codeShow').textContent = code.toUpperCase(); $('codeBox').hidden = false;
   $('invite').hidden = net.backend !== 'peer';   // 웹사이트에서만: 링크 누르면 바로 이 방으로
-  stat('친구한테 이 게임 주소랑 위 방 코드를 알려줘. 친구가 들어오면 바로 킥오프!');
+  stat(net.backend === 'peer' ? '초대를 보낸 다음엔 꼭 이 화면으로 돌아와서 켜둬! 친구가 들어오면 바로 킥오프.' : '친구한테 위 방 코드를 알려줘. 친구가 들어오면 바로 킥오프!');
   net.unsub = net.room.onPeers(ch => {
     const gs = ch.peers.filter(p => !p.isMe && p.presence && p.presence.role === 'guest');
     if (net.guestPeer && !gs.some(p => p.peer === net.guestPeer)) {   // 상대가 나감 → AI가 대신
@@ -1075,7 +1091,19 @@ async function joinGame() {
   if (!/^[a-z0-9]{4}$/.test(code)) { stat('방 코드 4글자를 넣어줘.', true); return; }
   stat('들어가는 중…');
   const r = await getRoom(); if (!r) { stat(noRoomMsg(), true); return; }
-  try { net.room = await joinRoom(r, 'soccer-' + code, false); } catch (e) { stat('방에 못 들어갔어. 코드를 다시 확인하고, 방장이 방을 열어뒀는지 봐줘.', true); return; }
+  const t0 = performance.now(); let lastErr = null;
+  while (!net.room) {
+    try { net.room = await joinRoom(r, 'soccer-' + code, false); }
+    catch (e) {
+      lastErr = e; const type = (e && e.type) || '';
+      const waited = Math.round((performance.now() - t0) / 1000);
+      if (net.backend === 'peer' && type === 'peer-unavailable' && waited < 60 && !$('onl').hidden) {
+        stat(`방장을 찾는 중… ${waited}초 (방장은 방 만든 게임 화면을 켜두고 있어야 해)`);
+        await new Promise(res => setTimeout(res, 2000)); continue;
+      }
+      stat(joinErrMsg(type), true); return;
+    }
+  }
   Object.assign(net, { mode: 'guest', code, hostPeer: null, lastSnap: performance.now() });
   game.localTeam = 1; game.inputs = [null, null];
   net.room.presence({ role: 'guest', i: { m: [0, 0], h: 0, c: net.counts } }).catch(() => { });
