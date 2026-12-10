@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:#181a22;color:var(--ink);font:16px/1.5
 #start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(10,30,15,.55),rgba(5,8,12,.85));z-index:5;padding:16px}
 #start.hide{display:none}
 #start{overflow:auto}.card{max-height:100%;overflow:auto}
-#start.onl .keys{display:none!important}
+#start.onl .keys,#start.onl .rule{display:none!important}
 .card{width:min(560px,100%);background:rgba(12,16,24,.92);border-radius:20px;padding:clamp(20px,4vw,34px);box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center;border:1px solid rgba(255,255,255,.08)}
 .vs{display:flex;align-items:center;justify-content:center;gap:14px;font-family:'Black Han Sans',sans-serif;font-size:clamp(26px,6vw,44px);line-height:1.05}
 .vs b{font-weight:400}.vs .h{color:#5b8cff}.vs .a{color:#ff5252}.vs i{font-style:normal;font-size:.55em;color:#aab}
@@ -40,6 +40,13 @@ html,body{margin:0;height:100%;background:#181a22;color:var(--ink);font:16px/1.5
 .codebox{margin:12px 0 0;padding:12px;border-radius:14px;background:#0d1118;border:2px dashed #3b7bff}
 .codebox b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:44px;letter-spacing:.25em;color:var(--y)}
 .stat{min-height:1.5em;margin:12px 0 0!important;font-size:14px!important}.stat.bad{color:#ff8a8a!important}
+.rule{margin:0 0 14px;display:grid;gap:8px}
+.seg{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.seg button{font:700 15px 'Noto Sans KR',sans-serif;min-height:40px;min-width:56px;padding:0 12px;border-radius:999px;border:2px solid #3a4257;background:#1c2230;color:#cfd6e4;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#1a1a1a}
+.seg.mode button{min-width:110px}
+.seg button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.rule-note{font-size:13px;color:#aab3c5;margin:0 0 10px}
 .link{margin-top:10px;background:none;border:0;color:#aab3c5;font:700 14px 'Noto Sans KR',sans-serif;min-height:44px;cursor:pointer}
 .inv{width:100%;margin-top:10px;background:#22a35a}
 .pad-note{margin:14px 0 0!important;color:#9fe3a8!important;font-size:14px!important}
@@ -50,17 +57,36 @@ body.touch .touch-only{display:block}body.touch .key-only{display:none}
 /* 터치 버튼 */
 #pad{position:fixed;inset:0;pointer-events:none;z-index:3;display:none}
 body.touch #pad{display:block}
-#stick{position:absolute;left:0;bottom:0;width:45%;height:60%;pointer-events:auto}
+#stick{position:absolute;left:0;bottom:0;width:50%;height:78%;pointer-events:auto}
+body.lefty #stick{left:auto;right:0}
 #knobBase,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none}
-#knobBase{width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18)}
-#knob{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(255,255,255,.55)}
-.btns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:10px;pointer-events:auto}
-.tb{border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(10,14,22,.45);color:#fff;font:700 14px 'Noto Sans KR',sans-serif;display:grid;place-items:center;touch-action:none}
+#knobBase{width:calc(120px*var(--tbs,1));height:calc(120px*var(--tbs,1));transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18)}
+#knob{width:calc(56px*var(--tbs,1));height:calc(56px*var(--tbs,1));transform:translate(-50%,-50%);background:rgba(255,255,255,.55)}
+.btns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,calc(64px*var(--tbs,1))) calc(84px*var(--tbs,1));grid-template-rows:repeat(2,calc(64px*var(--tbs,1)));gap:calc(10px*var(--tbs,1));pointer-events:auto}
+body.lefty .btns{right:auto;left:max(12px,env(safe-area-inset-left));direction:rtl}
+.tb{border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(10,14,22,.45);color:#fff;font:700 calc(14px*var(--tbs,1)) 'Noto Sans KR',sans-serif;display:grid;place-items:center;touch-action:none}
 .tb.on{background:rgba(255,230,26,.7);color:#111}
-.tb.big{grid-column:3;grid-row:1/3;align-self:center;width:84px;height:84px;margin-left:-10px;background:rgba(230,38,38,.55);font-size:17px}
+.tb.big{grid-column:3;grid-row:1/3;align-self:center;width:calc(84px*var(--tbs,1));height:calc(84px*var(--tbs,1));justify-self:center;background:rgba(230,38,38,.55);font-size:calc(17px*var(--tbs,1))}
+.tb.dim{opacity:.45}
+.tb.def{background:rgba(59,123,255,.6)}
 .top{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
 .top .tb{width:48px;height:48px;font-size:13px}
 @media (max-width:600px){.keys{font-size:13px}}
+@media (max-width:760px){.top{top:calc(max(10px,env(safe-area-inset-top)) + 46px)}}   /* 세로 화면: 점수판 밑으로 */
+/* 조작 설정 */
+#set{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.6);padding:12px}
+#set[hidden]{display:none}
+.setcard{width:min(520px,100%);max-height:100%;overflow:auto;text-align:left}
+.setcard h2{margin:0 0 12px;text-align:center;font:400 26px 'Black Han Sans',sans-serif}
+.setcard .tabs{margin-bottom:12px}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:15px}
+.setrow .seg{justify-content:flex-end}
+.bind{font:700 15px 'Noto Sans KR',sans-serif;min-width:104px;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid #3a4257;background:#1c2230;color:#fff;cursor:pointer}
+.bind.wait{background:var(--y);border-color:var(--y);color:#111}
+.bind:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.setfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.setfoot .ok{background:var(--y);color:#111}
+.setnote{font-size:13px;color:#aab3c5;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -69,7 +95,18 @@ body.touch #pad{display:block}
 <div id="start">
   <div class="card">
     <div class="vs"><b class="h">블루 FC</b><i>VS</i><b class="a">레드 유나이티드</b></div>
-    <p>11 대 11 · 4분 경기 · 컴퓨터, 폰, 태블릿, 게임패드 다 돼</p>
+    <p><span id="ruleTxt">11 대 11 · 4분 경기</span> · 컴퓨터, 폰, 태블릿, 게임패드 다 돼</p>
+    <div class="rule" id="rule">
+      <div class="seg mode" role="group" aria-label="경기 방식">
+        <button data-mode="time">⏱ 시간제</button><button data-mode="score">⚽ 점수제</button>
+      </div>
+      <div class="seg" id="segTime" role="group" aria-label="경기 시간">
+        <button data-len="120">2분</button><button data-len="240">4분</button><button data-len="360">6분</button><button data-len="600">10분</button>
+      </div>
+      <div class="seg" id="segGoal" role="group" aria-label="목표 골" hidden>
+        <button data-goals="1">먼저 1골</button><button data-goals="3">3골</button><button data-goals="5">5골</button><button data-goals="7">7골</button>
+      </div>
+    </div>
     <div id="menu" class="menu">
       <button id="solo" class="bb">혼자 하기<small>vs AI</small></button>
       <button id="online" class="bb alt">친구랑 1대1<small>온라인</small></button>
@@ -79,11 +116,13 @@ body.touch #pad{display:block}
       <div id="codeBox" class="codebox" hidden>방 코드<b id="codeShow"></b>
         <button id="invite" class="sb inv" hidden>📨 친구 초대하기 (링크 보내기)</button></div>
       <div class="join"><input id="code" maxlength="4" placeholder="방 코드" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="방 코드"><button id="jn" class="sb">들어가기</button></div>
+      <p id="ruleOnl" class="rule-note"></p>
       <p id="stat" class="stat" role="status"></p>
       <button id="back" class="link">← 뒤로</button>
     </div>
+    <button id="setBtn" class="link">⚙ 조작 설정 (키보드 · 패드 · 터치)</button>
     <p id="padNote" class="pad-note" hidden>🎮 게임패드 연결됨 · A 버튼으로 혼자 하기 시작</p>
-    <div class="keys key-only">
+    <div class="keys key-only" id="kkeys">
       <kbd>WASD / 방향키</kbd><span>이동 (Shift 누르면 스프린트)</span>
       <kbd>J</kbd><span>패스 (꾹 누를수록 세게) · 수비할 땐 선수 변경</span>
       <kbd>L</kbd><span>스루패스</span>
@@ -97,7 +136,7 @@ body.touch #pad{display:block}
       <kbd>왼쪽 화면</kbd><span>드래그해서 이동</span>
       <kbd>슛</kbd><span>꾹 누를수록 세짐 · 수비할 땐 태클</span>
       <kbd>패스 / 스루 / 로빙</kbd><span>꾹 누를수록 세게 (수비할 땐 패스 = 선수 변경)</span>
-      <kbd>질주 / 변경</kbd><span>스프린트 · 선수 변경</span>
+      <kbd>질주 / 변경</kbd><span>스프린트 · 선수 변경 (스틱 끝까지 밀면 자동 질주)</span>
     </div>
   </div>
 </div>
@@ -115,12 +154,27 @@ body.touch #pad{display:block}
     <div class="tb" data-k="Q">변경</div>
     <div class="tb" data-k="V">줌</div>
     <div class="tb" data-k="R">재시작</div>
+    <div class="tb" id="tset" aria-label="조작 설정">⚙</div>
+  </div>
+</div>
+
+<div id="set" hidden role="dialog" aria-modal="true" aria-label="조작 설정">
+  <div class="card setcard">
+    <h2>⚙ 조작 설정</h2>
+    <div class="seg tabs" role="tablist"><button data-tab="key">⌨ 키보드</button><button data-tab="pad">🎮 게임패드</button><button data-tab="touch">📱 터치</button></div>
+    <div id="setBody"></div>
+    <p id="setMsg" class="setnote" role="status"></p>
+    <div class="setfoot"><button id="setReset" class="sb">이 탭 기본값으로</button><button id="setClose" class="sb ok">완료</button></div>
   </div>
 </div>
 
 <script>
 {
 // ───────── 경기 설정 ─────────
+// 경기 방식: time = 시간제(len초), score = 점수제(goals골 먼저)
+const RULE = { mode: 'time', len: 240, goals: 3 };
+try { const r = JSON.parse(localStorage.getItem('soccerRule') || 'null'); if (r && (r.mode === 'time' || r.mode === 'score')) Object.assign(RULE, { mode: r.mode, len: [120, 240, 360, 600].includes(r.len) ? r.len : 240, goals: [1, 3, 5, 7].includes(r.goals) ? r.goals : 3 }); } catch (e) { }
+const ruleText = r => r.mode === 'score' ? `먼저 ${r.goals}골 넣으면 승리` : `${r.len / 60}분 경기`;
 const MATCH_LEN = 240, HOME = "블루 FC", AWAY = "레드 유나이티드", DIFF = 0.5;
 // 밸런스 값 (한곳에 모음)
 const BAL = {
@@ -156,12 +210,58 @@ const shade = (c, k) => c.map(v => Math.min(255, v * k));
 const CODES = { W: ['KeyW'], A: ['KeyA'], S: ['KeyS'], D: ['KeyD'], Up: ['ArrowUp'], Down: ['ArrowDown'], Left: ['ArrowLeft'], Right: ['ArrowRight'],
   Shift: ['ShiftLeft', 'ShiftRight'], J: ['KeyJ'], K: ['KeyK'], L: ['KeyL'], I: ['KeyI'], Q: ['KeyQ'], R: ['KeyR'], H: ['KeyH'], V: ['KeyV'] };
 const PADMAP = { 0: 'J', 1: 'K', 2: 'L', 3: 'I', 4: 'Q', 5: 'Shift', 6: 'Shift', 7: 'Shift', 8: 'V', 9: 'R' };   // 게임패드 버튼
+// ── 조작 설정 (저장됨) ──
+const DEF_KEYS = { W: 'KeyW', S: 'KeyS', A: 'KeyA', D: 'KeyD', J: 'KeyJ', K: 'KeyK', L: 'KeyL', I: 'KeyI', Q: 'KeyQ', Shift: 'ShiftLeft', V: 'KeyV', R: 'KeyR', H: 'KeyH' };
+const DEF_PAD = { J: [0], K: [1], L: [2], I: [3], Q: [4], Shift: [5, 6, 7], V: [8], R: [9] };
+const DEF_PADOPT = { dead: 0.22, rumble: true }, DEF_TOUCH = { tsize: 1, lefty: false, autoSprint: true, vibe: true };
+const CFG = { keys: { ...DEF_KEYS }, pad: JSON.parse(JSON.stringify(DEF_PAD)), ...DEF_PADOPT, ...DEF_TOUCH };
+try {
+  const c = JSON.parse(localStorage.getItem('soccerCfg') || 'null');
+  if (c && typeof c === 'object') {
+    for (const a in DEF_KEYS) if (c.keys && typeof c.keys[a] === 'string' && c.keys[a]) CFG.keys[a] = c.keys[a];
+    for (const a in DEF_PAD) if (c.pad && Array.isArray(c.pad[a]) && c.pad[a].length && c.pad[a].every(i => Number.isInteger(i) && i >= 0 && i < 12)) CFG.pad[a] = c.pad[a];
+    if ([0.12, 0.22, 0.32].includes(c.dead)) CFG.dead = c.dead;
+    if ([0.85, 1, 1.2].includes(c.tsize)) CFG.tsize = c.tsize;
+    for (const b of ['rumble', 'lefty', 'autoSprint', 'vibe']) if (typeof c[b] === 'boolean') CFG[b] = c[b];
+  }
+} catch (e) { }
+const saveCfg = () => { try { localStorage.setItem('soccerCfg', JSON.stringify(CFG)); } catch (e) { } };
+const PADN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3'];
+const KEYN = { ShiftLeft: 'Shift', ShiftRight: '오른쪽 Shift', ControlLeft: 'Ctrl', ControlRight: '오른쪽 Ctrl', AltLeft: 'Alt', AltRight: '오른쪽 Alt', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace',
+  Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', CapsLock: 'CapsLock' };
+const keyLabel = c => !c ? '—' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? '숫자패드 ' + c.slice(6) : KEYN[c] || c;
+const KL = a => keyLabel(CFG.keys[a]), PL = a => (CFG.pad[a] || []).map(i => PADN[i] || '#' + i).join('·');
+function applyCfg() {
+  for (const a in DEF_KEYS) if (a !== 'Shift') CODES[a] = [CFG.keys[a]];
+  CODES.Shift = CFG.keys.Shift === 'ShiftLeft' && !Object.values(CFG.keys).includes('ShiftRight') ? ['ShiftLeft', 'ShiftRight'] : [CFG.keys.Shift];
+  for (const k in PADMAP) delete PADMAP[k];
+  for (const a in CFG.pad) for (const i of CFG.pad[a]) PADMAP[i] = a;
+  document.documentElement.style.setProperty('--tbs', CFG.tsize);
+  document.body.classList.toggle('lefty', CFG.lefty);
+  if (typeof renderKeys === 'function') renderKeys();
+}
+const getPad = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.connected) || null; } catch (e) { return null; } };
+// 진동: 폰(터치)과 게임패드
+function fx(kind) {
+  if (CFG.vibe && document.body.classList.contains('touch') && navigator.vibrate) {
+    try { navigator.vibrate({ btn: 8, shot: 25, tackle: 30, goal: [70, 50, 70] }[kind] || 0); } catch (e) { }
+  }
+  if (CFG.rumble && local.hasPad && kind !== 'btn') {
+    const r = { shot: [0.5, 160], tackle: [0.6, 140], goal: [1, 450] }[kind], gp = getPad();
+    try { if (r && gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: r[1], strongMagnitude: r[0], weakMagnitude: r[0] * 0.7 }); } catch (e) { }
+  }
+}
+let padCap = null;   // 설정에서 패드 버튼 기다리는 중
 const local = {
-  held: new Set(), queue: new Set(), pressed: new Set(), stick: V(0, 0), padHeld: new Set(), padMove: V(0, 0), hasPad: false,
+  held: new Set(), queue: new Set(), pressed: new Set(), stick: V(0, 0), padHeld: new Set(), padMove: V(0, 0), hasPad: false, muted: false, raw: new Set(),
   begin() { this.pollPad(); this.pressed = this.queue; this.queue = new Set(); },
-  isHeld(k) { return CODES[k].some(c => this.held.has(c)) || this.held.has('T' + k) || this.padHeld.has(k); },
-  down(k) { return CODES[k].some(c => this.pressed.has(c)) || this.pressed.has('T' + k); },
+  isHeld(k) {
+    if (this.muted) return false;
+    return CODES[k].some(c => this.held.has(c)) || this.held.has('T' + k) || this.padHeld.has(k) || (k === 'Shift' && CFG.autoSprint && lsq(this.stick) > 0.85);
+  },
+  down(k) { return !this.muted && (CODES[k].some(c => this.pressed.has(c)) || this.pressed.has('T' + k)); },
   move() {
+    if (this.muted) return V(0, 0);
     let x = 0, y = 0;
     if (this.isHeld('A') || this.isHeld('Left')) x -= 1;
     if (this.isHeld('D') || this.isHeld('Right')) x += 1;
@@ -173,18 +273,22 @@ const local = {
   },
   // 게임패드 (엑스박스/플스 패드 등): 왼쪽 스틱·십자키 이동
   pollPad() {
-    let gp = null;
-    try { gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.connected) || null; } catch (e) { gp = null; }
-    const now = new Set(); let mv = V(0, 0);
+    const gp = getPad();
+    const now = new Set(), raw = new Set(); let mv = V(0, 0);
     if (gp) {
       this.hasPad = true;
       const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      for (let i = 0; i < Math.min(gp.buttons.length, 12); i++) if (b(i)) raw.add(i);
+      if (padCap) { for (const i of raw) if (!this.raw.has(i)) { padCap(i); break; } }
       for (const i in PADMAP) if (b(+i)) now.add(PADMAP[i]);
       let x = gp.axes[0] || 0, y = -(gp.axes[1] || 0);
-      if (Math.hypot(x, y) < 0.22) { x = 0; y = 0; }
+      const m = Math.hypot(x, y);
+      if (m < CFG.dead) { x = 0; y = 0; } else { const k = Math.min(1, (m - CFG.dead) / (1 - CFG.dead)) / m; x *= k; y *= k; }   // 데드존 밖은 부드럽게
       if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) y = 1; if (b(13)) y = -1;
       mv = V(x, y);
     }
+    this.raw = raw;
+    if (padCap) { this.padHeld = new Set(); this.padMove = V(0, 0); return; }
     for (const k of now) if (!this.padHeld.has(k)) this.queue.add('T' + k);
     this.padHeld = now; this.padMove = mv;
   }
@@ -402,6 +506,7 @@ class Player {
   }
   shoot(power, aimInput) {
     const g = this.g, ball = g.ball;
+    if (this.human && g.inputs[this.team] === local) fx('shot');
     let aimZ;
     if (this.human) aimZ = clamp(aimInput.y, -1, 1) * 2.9;
     else {
@@ -429,6 +534,7 @@ class Player {
       let chance = human ? 0.7 : lerp(BAL.aiTackle[0], BAL.aiTackle[1], DIFF);
       if (Math.random() < chance) {
         g.gainBall(this); o.stun = 0.6; o.pickup = 0.6;
+        if (human && g.inputs[this.team] === local) fx('tackle');
         if (g.inputs[this.team]) g.showMsg("태클 성공!", 0.8);
       } else this.stun = 0.9;   // 슬라이딩 후 넘어짐
     } else if (!o && d < 2.2 && ball.h < 1) g.gainBall(this);
@@ -569,7 +675,8 @@ class Game {
       chaser: [null, null], presser: [null, null], marks: [new Map(), new Map()], frame: 0, time: 0, zoomed: false, cam: V(0, 0), zoomK: 1 });
     this.startMatch();
   }
-  get minute() { return Math.min(90, this.clock / MATCH_LEN * 90); }
+  get rule() { return this.ruleOverride || RULE; }
+  get minute() { return Math.min(90, this.clock / this.rule.len * 90); }
   get(t, i) { return this.players[t * 11 + i]; }
   keeper(t) { return this.get(t, 0); }
 
@@ -630,8 +737,8 @@ class Game {
     if (this.passTimer > 0) { this.passTimer -= dt; if (this.passTimer <= 0) this.passTarget = null; }
     this.autoCd[0] -= dt; this.autoCd[1] -= dt;
     if (this.state === KICKOFF || this.state === SET_PIECE) { this.stateTimer -= dt; if (this.stateTimer <= 0) this.state = PLAYING; }
-    else if (this.state === GOAL_SCORED) { this.stateTimer -= dt; if (this.stateTimer <= 0) this.setupKickoff(this.lastConceded); }
-    else if (this.state === PLAYING) { this.clock += dt; if (this.minute >= 90) this.endMatch(); }
+    else if (this.state === GOAL_SCORED) { this.stateTimer -= dt; if (this.stateTimer <= 0) { if (this.rule.mode === 'score' && Math.max(...this.score) >= this.rule.goals) this.endMatch(); else this.setupKickoff(this.lastConceded); } }
+    else if (this.state === PLAYING) { this.clock += dt; if (this.rule.mode === 'time' && this.minute >= 90) this.endMatch(); }
     if (this.keeperCatch) {
       const kc = this.keeperCatch;
       if (this.state !== PLAYING || this.ball.owner !== kc.k) this.keeperCatch = null;
@@ -983,9 +1090,14 @@ function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
 const isTouch = () => document.body.classList.contains('touch');
 function drawUI() {
   const s = clamp(Math.min(W / 1440, H / 900), 0.45, 1.3);
-  const sb = [24 * s, 24 * s, Math.min(640 * s, W - 48 * s), 64 * s];
+  const clk = game.rule.mode === 'score' ? `먼저 ${game.rule.goals}골 · ${Math.floor(game.clock / 60)}:${String(Math.floor(game.clock % 60)).padStart(2, '0')}` : `${Math.floor(game.minute)}'`;
+  const sbt = `${HOME}   ${game.score[0]} : ${game.score[1]}   ${AWAY}     ${clk}`;
+  let sbf = 32 * s; ctx.font = font(sbf); const tw = ctx.measureText(sbt).width;
+  const sbw = Math.min(Math.max(640 * s, tw + 70 * s), W - 48 * s);
+  if (tw + 50 * s > sbw) sbf *= (sbw - 50 * s) / tw;   // 화면이 좁으면 글자를 줄여서 상자 안에
+  const sb = [24 * s, 24 * s, sbw, 64 * s];
   rect(...sb, 'rgba(0,0,0,.7)'); rect(sb[0], sb[1], 10 * s, sb[3], col(HOME_C)); rect(sb[0] + sb[2] - 10 * s, sb[1], 10 * s, sb[3], col(AWAY_C));
-  text(`${HOME}   ${game.score[0]} : ${game.score[1]}   ${AWAY}     ${Math.floor(game.minute)}'`, 32 * s, ...sb);
+  text(sbt, sbf, ...sb);
   if (net.mode !== 'solo') {   // 온라인: 내 팀 표시
     const me = game.localTeam, tag = `온라인 1대1 · 나는 ${me === 0 ? HOME : AWAY}` + (net.note ? `  ·  ${net.note}` : '');
     ctx.font = font(20 * s); const tw = ctx.measureText(tag).width + 28 * s;
@@ -1003,15 +1115,15 @@ function drawUI() {
   }
   if (game.msgTimer > 0 && game.msg) text(game.msg, 72 * s, 0, H * 0.3, W, 120 * s, { shadow: true, big: true });
   if (game.state === FULL_TIME) {
-    const t = net.mode === 'guest' ? "방장이 재시작하면 다시 시작돼" : isTouch() ? "재시작 버튼으로 다시 하기" : local.hasPad ? "R 키 / 패드 Start로 다시 하기" : "R 키로 다시 하기";
+    const t = net.mode === 'guest' ? "방장이 재시작하면 다시 시작돼" : isTouch() ? "재시작 버튼으로 다시 하기" : local.hasPad ? `${KL('R')} 키 / 패드 ${PL('R')}로 다시 하기` : `${KL('R')} 키로 다시 하기`;
     text(t, 32 * s, 0, H * 0.3 + 110 * s, W, 60 * s, { shadow: true });
   }
   if (game.showHelp && !isTouch()) {
     const hr = [24 * s, H - 190 * s, 600 * s, 166 * s];
     rect(...hr, 'rgba(0,0,0,.55)');
     text(local.hasPad
-      ? "[게임패드]  왼쪽 스틱/십자키 이동   RB·RT 스프린트\nA 패스   X 스루패스   Y 로빙패스 (꾹 누를수록 세게)\nB 슛 (꾹 누를수록 세짐, 위/아래로 조준)\n[수비]  B 태클   A / LB 선수 변경\nBack 카메라 줌   Start 재시작   H 도움말 숨기기"
-      : "[공격]  WASD/방향키 이동   Shift 스프린트\nJ 패스   L 스루패스   I 로빙패스 (꾹 누를수록 세게)\nK 슛 (꾹 누를수록 세짐, W/S로 좌우 조준)\n[수비]  K 태클   J / Q 선수 변경\nV 카메라 줌   R 재시작   H 도움말 숨기기",
+      ? `[게임패드]  왼쪽 스틱/십자키 이동   ${PL('Shift')} 스프린트\n${PL('J')} 패스   ${PL('L')} 스루패스   ${PL('I')} 로빙패스 (꾹 누를수록 세게)\n${PL('K')} 슛 (꾹 누를수록 세짐, 위/아래로 조준)\n[수비]  ${PL('K')} 태클   ${PL('J')} / ${PL('Q')} 선수 변경\n${PL('V')} 카메라 줌   ${PL('R')} 재시작   ${KL('H')} 도움말 숨기기   Esc 설정`
+      : `[공격]  ${KL('W')}${KL('A')}${KL('S')}${KL('D')}/방향키 이동   ${KL('Shift')} 스프린트\n${KL('J')} 패스   ${KL('L')} 스루패스   ${KL('I')} 로빙패스 (꾹 누를수록 세게)\n${KL('K')} 슛 (꾹 누를수록 세짐, ${KL('W')}/${KL('S')}로 좌우 조준)\n[수비]  ${KL('K')} 태클   ${KL('J')} / ${KL('Q')} 선수 변경\n${KL('V')} 카메라 줌   ${KL('R')} 재시작   ${KL('H')} 도움말 숨기기   Esc 설정`,
       20 * s, hr[0] + 14 * s, hr[1] + 12 * s, hr[2], hr[3], { left: true });
   }
 }
@@ -1182,7 +1294,7 @@ const CODE_CH = 'abcdefghjkmnpqrstuvwxyz23456789';
 async function leaveRoom() {
   if (net.unsub) net.unsub(); net.unsub = null;
   if (net.room) { try { await net.room.leave(); } catch (e) { } }
-  Object.assign(net, { mode: 'solo', room: null, guestPeer: null, hostPeer: null, note: '', charge: 0 });
+  Object.assign(net, { mode: 'solo', room: null, guestPeer: null, hostPeer: null, note: '', charge: 0 }); game.ruleOverride = null;
   game.inputs = [local, null]; game.localTeam = 0;
 }
 async function hostGame() {
@@ -1259,7 +1371,8 @@ function snap() {
   const b = game.ball, h1 = game.humans[1];
   return { p: pl, b: [Math.round(b.pos.x * 100), Math.round(b.pos.y * 100), Math.round(b.h * 100)], sc: game.score.slice(),
     cl: Math.round(game.clock * 10), st: game.state, m: game.msgTimer > 0 ? game.msg : '', mt: Math.round(Math.max(0, game.msgTimer) * 10),
-    ch: h1 ? Math.round(Math.max(h1.chargeVal, h1.passVal) * 100) : 0, cp: h1 && h1.passVal > 0 ? 1 : 0 };
+    ch: h1 ? Math.round(Math.max(h1.chargeVal, h1.passVal) * 100) : 0, cp: h1 && h1.passVal > 0 ? 1 : 0,
+    ru: [RULE.mode === 'score' ? 1 : 0, RULE.len, RULE.goals] };
 }
 function applySnap(s) {
   if (!s || !Array.isArray(s.p) || s.p.length !== 88 || !Array.isArray(s.b)) return;
@@ -1277,6 +1390,7 @@ function applySnap(s) {
   game.clock = (+s.cl || 0) / 10; game.state = (+s.st) | 0;
   game.msg = String(s.m || '').slice(0, 60); game.msgTimer = (+s.mt || 0) / 10;
   net.charge = clamp((+s.ch || 0) / 100, 0, 1); net.chargePass = !!s.cp;
+  if (Array.isArray(s.ru)) game.ruleOverride = { mode: s.ru[0] ? 'score' : 'time', len: clamp(+s.ru[1] || 240, 60, 1200), goals: clamp((+s.ru[2]) | 0, 1, 20) };
 }
 // 상대 화면: 받은 상태를 부드럽게 따라가며 그림
 function guestStep(dt) {
@@ -1300,6 +1414,7 @@ function guestStep(dt) {
   if (net.hostPeer && performance.now() - net.lastSnap > 3000) net.note = '연결이 느려…';
   // 내 입력을 방장에게
   DOWNK.forEach((key, j) => { if (local.down(key)) net.counts[j]++; });
+  if (local.down('K')) fx('shot');
   const m = local.move(), i = { m: [Math.round(m.x * 100) / 100, Math.round(m.y * 100) / 100], h: HOLDK.reduce((a, k, j) => a | (local.isHeld(k) ? 1 << j : 0), 0), c: net.counts.slice() };
   const key = JSON.stringify(i), now = performance.now();
   if (key !== net.sentKey && now - net.lastSend > 30) { net.sentKey = key; net.lastSend = now; net.room.presence({ i }).catch(() => { }); }
@@ -1311,6 +1426,23 @@ const startEl = $('start');
 function showGame() { started = true; startEl.classList.add('hide'); local.queue.clear(); }
 function begin() { if (started) return; showGame(); game.startMatch(); }
 async function solo() { await leaveRoom(); begin(); }
+function showRule() {
+  document.querySelectorAll('#rule [data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === RULE.mode));
+  document.querySelectorAll('#rule [data-len]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.len === RULE.len));
+  document.querySelectorAll('#rule [data-goals]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.goals === RULE.goals));
+  $('segTime').hidden = RULE.mode !== 'time'; $('segGoal').hidden = RULE.mode !== 'score';
+  $('ruleTxt').textContent = '11 대 11 · ' + ruleText(RULE);
+  $('ruleOnl').textContent = '방 만들면: ' + ruleText(RULE) + ' (바꾸려면 ← 뒤로) · 친구 방에 들어가면 방장 설정으로 해';
+  try { localStorage.setItem('soccerRule', JSON.stringify(RULE)); } catch (e) { }
+}
+$('rule').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mode) RULE.mode = b.dataset.mode;
+  if (b.dataset.len) RULE.len = +b.dataset.len;
+  if (b.dataset.goals) RULE.goals = +b.dataset.goals;
+  showRule();
+});
+showRule();
 $('solo').addEventListener('click', solo);
 $('online').addEventListener('click', () => { $('menu').hidden = true; $('onl').hidden = false; startEl.classList.add('onl'); stat(''); });
 $('back').addEventListener('click', async () => { await leaveRoom(); $('codeBox').hidden = true; $('onl').hidden = true; $('menu').hidden = false; startEl.classList.remove('onl'); });
@@ -1348,9 +1480,9 @@ const setTouch = () => { document.body.classList.add('touch'); $('tkeys').style.
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) setTouch();
 addEventListener('touchstart', setTouch, { once: true, passive: true });
 
-for (const b of document.querySelectorAll('.tb')) {
+for (const b of document.querySelectorAll('.tb[data-k]')) {
   const k = b.dataset.k;
-  const on = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); local.held.add('T' + k); local.queue.add('T' + k); b.classList.add('on'); };
+  const on = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); local.held.add('T' + k); local.queue.add('T' + k); b.classList.add('on'); fx('btn'); };
   const off = () => { local.held.delete('T' + k); b.classList.remove('on'); };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
 }
@@ -1361,20 +1493,132 @@ for (const b of document.querySelectorAll('.tb')) {
   area.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; area.setPointerCapture(e.pointerId); ox = e.clientX; oy = e.clientY; show(base, ox, oy); show(knob, ox, oy); });
   area.addEventListener('pointermove', e => {
     if (e.pointerId !== id) return;
-    let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy), m = 50;
+    let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy), m = 50 * CFG.tsize;
     if (l > m) { dx = dx / l * m; dy = dy / l * m; }
     show(knob, ox + dx, oy + dy);
     local.stick = l < 8 ? V(0, 0) : V(dx / m, -dy / m);
+    knob.style.background = CFG.autoSprint && l >= m * 0.92 ? 'rgba(255,230,26,.85)' : '';   // 끝까지 밀면 노란색 = 자동 질주
   });
   const end = e => { if (e.pointerId !== id) return; id = null; local.stick = V(0, 0); base.style.display = knob.style.display = 'none'; };
   area.addEventListener('pointerup', end); area.addEventListener('pointercancel', end);
 }
 
+// ───────── 조작 설정 화면 ─────────
+const KEY_ACTS = [['W', '위로 이동'], ['S', '아래로 이동'], ['A', '왼쪽 이동'], ['D', '오른쪽 이동'], ['J', '패스 · (수비) 선수 변경'], ['K', '슛 · (수비) 태클'],
+  ['L', '스루패스'], ['I', '로빙패스'], ['Q', '선수 변경'], ['Shift', '질주'], ['V', '카메라 줌'], ['R', '재시작'], ['H', '도움말']];
+const PAD_ACTS = [['J', '패스 · (수비) 선수 변경'], ['K', '슛 · (수비) 태클'], ['L', '스루패스'], ['I', '로빙패스'], ['Q', '선수 변경'], ['Shift', '질주'], ['V', '카메라 줌'], ['R', '재시작']];
+let setTab = 'key', keyCap = null, setOpen = false, setFrom = null;
+const segRow = (label, opt, items) => `<div class="setrow"><span>${label}</span><div class="seg">${items.map(([v, t]) =>
+  `<button data-opt="${opt}" data-val="${v}" aria-pressed="${String(CFG[opt]) === String(v)}">${t}</button>`).join('')}</div></div>`;
+function renderSet() {
+  document.querySelectorAll('#set [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === setTab));
+  let h = '';
+  if (setTab === 'key') {
+    h = KEY_ACTS.map(([a, n]) => `<div class="setrow"><span>${n}</span><button class="bind${keyCap === a ? ' wait' : ''}" data-key="${a}">${keyCap === a ? '키 눌러줘…' : KL(a)}</button></div>`).join('')
+      + '<p class="setnote">버튼을 누르고 쓸 키를 눌러. 다른 기능이랑 겹치면 서로 바뀌어. 방향키는 항상 이동이야. Esc = 취소 / 닫기 · 게임 중에 Esc 누르면 이 화면이 열려.</p>';
+  } else if (setTab === 'pad') {
+    h = PAD_ACTS.map(([a, n]) => `<div class="setrow"><span>${n}</span><button class="bind${padCapAct === a ? ' wait' : ''}" data-pad="${a}">${padCapAct === a ? '패드 버튼 눌러줘…' : PL(a)}</button></div>`).join('')
+      + segRow('스틱 감도', 'dead', [[0.12, '예민하게'], [0.22, '보통'], [0.32, '둔하게']])
+      + segRow('진동 (슛·태클·골)', 'rumble', [[true, '켜기'], [false, '끄기']])
+      + `<p class="setnote">${local.hasPad ? '🎮 패드 연결됨.' : '패드를 연결하고 아무 버튼이나 한 번 눌러줘.'} 버튼을 누르고 쓸 패드 버튼을 눌러. 십자키는 항상 이동이야.</p>`;
+  } else {
+    h = segRow('버튼 크기', 'tsize', [[0.85, '작게'], [1, '보통'], [1.2, '크게']])
+      + segRow('왼손 모드 (스틱 오른쪽, 버튼 왼쪽)', 'lefty', [[false, '끄기'], [true, '켜기']])
+      + segRow('스틱 끝까지 밀면 자동 질주', 'autoSprint', [[true, '켜기'], [false, '끄기']])
+      + segRow('진동', 'vibe', [[true, '켜기'], [false, '끄기']])
+      + '<p class="setnote">수비할 땐 버튼 글자가 태클 / 변경으로 바뀌어. 스틱을 끝까지 밀면 손잡이가 노랗게 되면서 질주해.</p>';
+  }
+  $('setBody').innerHTML = h;
+}
+let padCapAct = null;
+function stopCap() { keyCap = null; padCapAct = null; padCap = null; }
+function openSet(from) {
+  setOpen = true; setFrom = document.activeElement; stopCap(); $('setMsg').textContent = '';
+  if (document.body.classList.contains('touch') && !local.hasPad) setTab = 'touch'; else if (local.hasPad && setTab === 'key' && !started) setTab = 'pad';
+  local.held.clear(); local.stick = V(0, 0); local.muted = true;
+  renderSet(); $('set').hidden = false; $('setClose').focus();
+}
+function closeSet() {
+  setOpen = false; stopCap(); $('set').hidden = true; local.muted = false; local.held.clear(); local.queue.clear();
+  if (setFrom && setFrom.focus) setFrom.focus();
+}
+$('setBtn').addEventListener('click', () => openSet());
+$('tset').addEventListener('click', () => openSet());
+$('setClose').addEventListener('click', closeSet);
+$('set').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { setTab = b.dataset.tab; stopCap(); $('setMsg').textContent = ''; renderSet(); return; }
+  if (b.dataset.key) { padCapAct = null; padCap = null; keyCap = keyCap === b.dataset.key ? null : b.dataset.key; renderSet(); return; }
+  if (b.dataset.pad) {
+    keyCap = null; const a = b.dataset.pad;
+    if (padCapAct === a) { stopCap(); renderSet(); return; }
+    padCapAct = a;
+    padCap = i => {   // 새로 눌린 패드 버튼으로 바꾸기 (겹치면 서로 바꿈)
+      const prev = CFG.pad[a].slice();
+      for (const o in CFG.pad) if (o !== a && CFG.pad[o].includes(i)) { CFG.pad[o] = CFG.pad[o].filter(x => x !== i); if (!CFG.pad[o].length) CFG.pad[o] = prev.filter(x => x !== i).slice(0, 1); }
+      CFG.pad[a] = [i]; saveCfg(); applyCfg(); stopCap();
+      $('setMsg').textContent = `${PAD_ACTS.find(x => x[0] === a)[1]} → ${PADN[i]} 버튼`; renderSet();
+    };
+    renderSet(); return;
+  }
+  if (b.dataset.opt) {
+    const o = b.dataset.opt, v = b.dataset.val;
+    CFG[o] = v === 'true' ? true : v === 'false' ? false : +v; saveCfg(); applyCfg(); renderSet(); return;
+  }
+});
+$('setReset').addEventListener('click', () => {
+  stopCap();
+  if (setTab === 'key') CFG.keys = { ...DEF_KEYS };
+  else if (setTab === 'pad') { CFG.pad = JSON.parse(JSON.stringify(DEF_PAD)); Object.assign(CFG, DEF_PADOPT); }
+  else Object.assign(CFG, DEF_TOUCH);
+  saveCfg(); applyCfg(); renderSet(); $('setMsg').textContent = '기본값으로 돌렸어';
+});
+// 키 바꾸기: 다른 키 처리보다 먼저 가로챔
+addEventListener('keydown', e => {
+  if (!setOpen) { if (e.code === 'Escape' && started) { e.preventDefault(); openSet(); } return; }
+  if (keyCap) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.code === 'Escape') { stopCap(); renderSet(); return; }
+    if (e.code.startsWith('Arrow')) { $('setMsg').textContent = '방향키는 이동 전용이라 다른 키를 골라줘'; return; }
+    const a = keyCap, prev = CFG.keys[a];
+    for (const o in CFG.keys) if (o !== a && CFG.keys[o] === e.code) CFG.keys[o] = prev;   // 겹치면 서로 바꿈
+    CFG.keys[a] = e.code; saveCfg(); applyCfg(); stopCap();
+    $('setMsg').textContent = `${KEY_ACTS.find(x => x[0] === a)[1]} → ${keyLabel(e.code)}`; renderSet();
+    return;
+  }
+  e.stopImmediatePropagation();   // 설정 화면 열려 있으면 게임엔 안 들어감
+  if (e.code === 'Escape') { e.preventDefault(); closeSet(); }
+}, true);
+// 시작 화면 조작법 목록 (바꾼 키로 보여줌)
+function renderKeys() {
+  const rows = [[`${KL('W')}${KL('A')}${KL('S')}${KL('D')} / 방향키`, `이동 (${KL('Shift')} 누르면 스프린트)`], [KL('J'), '패스 (꾹 누를수록 세게) · 수비할 땐 선수 변경'],
+    [KL('L'), '스루패스'], [KL('I'), '로빙패스 (크로스)'], [KL('K'), `슛 (꾹 누를수록 세짐, ${KL('W')}/${KL('S')}로 좌우 조준) · 수비할 땐 태클`], [KL('Q'), '선수 변경'],
+    [`${KL('V')} · ${KL('R')} · ${KL('H')} · Esc`, '카메라 줌 · 재시작 · 도움말 · 조작 설정'],
+    ['🎮 게임패드', `스틱 이동 · ${PL('J')} 패스 · ${PL('L')} 스루 · ${PL('I')} 로빙 · ${PL('K')} 슛/태클 · ${PL('Shift')} 질주 · ${PL('Q')} 변경`]];
+  const el = $('kkeys'); el.textContent = '';
+  for (const [k, t] of rows) { const kb = document.createElement('kbd'); kb.textContent = k; const sp = document.createElement('span'); sp.textContent = t; el.append(kb, sp); }
+  $('padNote').textContent = `🎮 게임패드 연결됨 · ${PL('J')} 버튼으로 혼자 하기 시작`;
+}
+applyCfg();
+// 폰: 수비할 땐 버튼 글자를 태클 / 변경으로
+const tbK = document.querySelector('.tb[data-k="K"]'), tbJ = document.querySelector('.tb[data-k="J"]'), tbL = document.querySelector('.tb[data-k="L"]'), tbI = document.querySelector('.tb[data-k="I"]');
+let tbAtt = null;
+function touchLabels() {
+  const me = game.humans[game.localTeam];
+  const att = net.mode === 'guest' ? !!(me && len(sub(me.pos, game.ball.pos)) < 1.4) : !!(game.ball.owner && game.ball.owner.team === game.localTeam);
+  if (att === tbAtt) return; tbAtt = att;
+  tbK.textContent = att ? '슛' : '태클'; tbJ.textContent = att ? '패스' : '변경';
+  tbJ.classList.toggle('def', !att); tbL.classList.toggle('dim', !att); tbI.classList.toggle('dim', !att);
+}
+let goalSum = 0;
+
 // ───────── 메인 루프 ─────────
 let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
-  if (started) {
+  if (started && setOpen && net.mode === 'solo') {   // 혼자 할 땐 설정 보는 동안 멈춤
+    local.pollPad(); local.queue.clear();
+  } else if (started) {
     local.begin();
     if (net.mode === 'guest') guestStep(dt);
     else {
@@ -1385,9 +1629,13 @@ function loop(now) {
   } else {
     game.time += dt;
     local.pollPad();   // 패드 A 버튼으로 혼자 하기 시작
-    if (local.queue.has('TJ') && !$('menu').hidden) solo();
+    if (local.queue.has('TJ') && !$('menu').hidden && !setOpen) solo();
     local.queue.clear();
   }
+  const gs = game.score[0] + game.score[1];
+  if (started && gs > goalSum) fx('goal');
+  goalSum = gs;
+  if (started && isTouch()) touchLabels();
   updateCamera(dt);
   draw();
   requestAnimationFrame(loop);
