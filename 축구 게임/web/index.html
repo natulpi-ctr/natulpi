@@ -308,7 +308,7 @@ class Player {
     let r = [V(0, 0), V(0, 0)];
     const st = g.state;
     if (st === GOAL_SCORED || st === FULL_TIME || st === KICKOFF) { }
-    else if (st === SET_PIECE) { if (!this.hasBall && !this.isKeeper) r = [this.arrive(g.formationTarget(this), 7.5), sub(g.ball.pos, this.pos)]; }
+    else if (st === SET_PIECE) { if (!this.hasBall && !this.isKeeper) r = [this.arrive(g.setPieceTarget(this), 7.5), sub(g.ball.pos, this.pos)]; }
     else if (this.slide > 0) r = [mul(this.slideDir, 11), this.slideDir];
     else if (this.stun > 0) { }
     else if (this.human) r = this.humanControl(dt);
@@ -611,7 +611,7 @@ class Game {
     if (this.keeperCatch) {
       const kc = this.keeperCatch;
       if (this.state !== PLAYING || this.ball.owner !== kc.k) this.keeperCatch = null;
-      else if ((kc.t -= dt) <= 0) { this.keeperCatch = null; this.goalKick(kc.k.team); }
+      else if ((kc.t -= dt) <= 0) { this.keeperCatch = null; this.goalKick(kc.k.team, true); }
     }
     this.computeChasers();
     for (const p of this.players) p.tick(dt);
@@ -706,7 +706,7 @@ class Game {
     face = nrm(face);
     taker.resetAt(sub(spot, mul(face, taker.isKeeper ? 0.5 : 0.75)), face);
     this.ball.release(); this.ball.setOwner(taker); this.ball.followOwner(0);
-    taker.hold = 0; taker.decision = 0.3; this.passTarget = null; this.keeperCatch = null;
+    taker.hold = 0; taker.decision = 0.3; this.passTarget = null; this.keeperCatch = null; this.gkSpread = -1;
     this.state = SET_PIECE; this.stateTimer = wait; this.showMsg(msg, wait);
     if (this.inputs[taker.team] && !taker.isKeeper) this.setHuman(taker);
   }
@@ -715,7 +715,18 @@ class Game {
     const spot = V(s * (HALF_L - 0.4), zs * (HALF_W - 0.4));
     this.startSetPiece(this.nearestField(team, spot), spot, sub(V(s * (HALF_L - 11), 0), spot), "코너킥", 2.0);
   }
-  goalKick(team) { const s = team === 0 ? -1 : 1; this.startSetPiece(this.keeper(team), V(s * (HALF_L - 5.5), 0), V(-s, 0), "골킥", 1.2); }
+  goalKick(team, caught) {
+    const s = team === 0 ? -1 : 1;
+    this.startSetPiece(this.keeper(team), V(s * (HALF_L - 5.5), 0), V(-s, 0), "골킥", caught ? 2.0 : 1.2);
+    if (caught) this.gkSpread = team;   // 키퍼가 잡았을 땐 수비수들이 넓게 벌려서 패스 받을 자리로
+  }
+  setPieceTarget(p) {
+    if (this.gkSpread === p.team && p.index >= 1 && p.index <= 4) {
+      const s = p.team === 0 ? -1 : 1, side = p.home.y < 0 ? -1 : 1, wide = p.index === 1 || p.index === 4;
+      return wide ? V(s * 25, side * 27) : V(s * 33, side * 19);
+    }
+    return this.formationTarget(p);
+  }
   autoSwitch() {
     for (let t = 0; t < 2; t++) {
       const hu = this.humans[t];
