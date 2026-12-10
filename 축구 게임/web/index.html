@@ -456,18 +456,16 @@ class Player {
       const desired = this.arrive(add(add(o.pos, mul(o.vel, 0.3)), nrm(sub(this.ownGoal, o.pos))), 8.2 * this.spMul);
       if (len(sub(o.pos, this.pos)) < 1.8) {
         this.aiTackle += dt;
-        if (this.aiTackle > lerp(1.1, 0.6, DIFF)) { this.aiTackle = 0; this.tryTackle(false); }
+        if (this.aiTackle > lerp(0.8, 0.45, DIFF)) { this.aiTackle = 0; this.tryTackle(false); }
       }
       return [desired, face];
     }
     let ft = g.formationTarget(this);
-    if (this.index <= 4 && (!o || o.team !== this.team) && bp.x * this.ad < 8) {   // 우리 진영 수비: 근처 공격수 마크
-      let mk = null, md = 11;
-      for (const q of g.players) {
-        if (q.team === this.team || q.isKeeper || q === o) continue;
-        const d = len(sub(q.pos, ft)); if (d < md) { md = d; mk = q; }
-      }
-      if (mk) ft = add(mk.pos, mul(nrm(sub(add(this.ownGoal, V(0, (bp.y - mk.pos.y) * 0.3)), mk.pos)), 2.2));
+    const mk = g.marks[this.team].get(this);
+    if (mk) {   // 맡은 공격수한테 골대 쪽으로 바짝 붙기 (공 쪽으로 살짝)
+      const gs = nrm(sub(add(this.ownGoal, V(0, (bp.y - mk.pos.y) * 0.3)), mk.pos));
+      ft = add(add(mk.pos, mul(mk.vel, 0.25)), add(mul(gs, 1.3), mul(nrm(sub(bp, mk.pos)), 0.5)));
+      return [this.arrive(ft, 8.2 * this.spMul), face];
     }
     const dd = len(sub(ft, this.pos));
     return [this.arrive(ft, (dd > 6 ? 7.8 : 5.5) * this.spMul), face];
@@ -559,7 +557,7 @@ class Game {
     for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) this.players.push(new Player(this, t, i));
     Object.assign(this, { humans: [null, null], inputs: [local, null], localTeam: 0, passTarget: null, passPoint: V(0, 0), switchFrame: [-1, -1], state: KICKOFF, score: [0, 0],
       passTimer: 0, stateTimer: 0, clock: 0, autoCd: [0, 0], msgTimer: 0, msg: "", lastConceded: 0, showHelp: true,
-      chaser: [null, null], presser: [null, null], frame: 0, time: 0, zoomed: false, cam: V(0, 0), zoomK: 1 });
+      chaser: [null, null], presser: [null, null], marks: [new Map(), new Map()], frame: 0, time: 0, zoomed: false, cam: V(0, 0), zoomK: 1 });
     this.startMatch();
   }
   get minute() { return Math.min(90, this.clock / MATCH_LEN * 90); }
@@ -655,13 +653,28 @@ class Game {
       this.chaser[t] = best;
       this.presser[t] = null;
       const o = ball.owner;
-      if (o && o.team !== t && !o.isKeeper && o.pos.x * (t === 0 ? 1 : -1) < 5) {
-        let pb = null, pd = 18;
-        for (let i = 1; i <= 4; i++) {
+      if (o && o.team !== t && !o.isKeeper && o.pos.x * (t === 0 ? 1 : -1) < 10) {
+        let pb = null, pd = 22;
+        for (let i = 1; i <= 8; i++) {
           const p = this.get(t, i); if (p.human || p.stun > 0 || p === best) continue;
           const d = len(sub(p.pos, o.pos)); if (d < pd) { pd = d; pb = p; }
         }
         this.presser[t] = pb;
+      }
+      const mk = this.marks[t]; mk.clear();
+      const dir = t === 0 ? 1 : -1;
+      if (ball.pos.x * dir < 12 && (!o || o.team !== t)) {
+        const own = V(-HALF_L * dir, 0);
+        const atk = this.players.filter(q => q.team !== t && !q.isKeeper && q !== o && q.pos.x * dir < 18)
+          .sort((a, b) => lsq(sub(a.pos, own)) - lsq(sub(b.pos, own)));
+        const free = [1, 2, 3, 4].map(i => this.get(t, i)).filter(q => !q.human && q.stun <= 0 && q !== best && q !== this.presser[t]);
+        for (const a of atk) {
+          let pick = null, pdd = 26;
+          for (const d of free) { const dd = len(sub(d.pos, a.pos)); if (dd < pdd) { pdd = dd; pick = d; } }
+          if (!pick) continue;
+          mk.set(pick, a); free.splice(free.indexOf(pick), 1);
+          if (!free.length) break;
+        }
       }
     }
   }
@@ -690,7 +703,7 @@ class Game {
     }
     if (!best) return;
     if (bHands) {
-      const save = spd > 28 ? 0.55 : spd > 20 ? 0.75 : spd > 12 ? 0.9 : 0.97;
+      const save = (spd > 28 ? 0.55 : spd > 20 ? 0.75 : spd > 12 ? 0.9 : 0.97) - (this.inputs[best.team] ? 0.05 : 0);   // 사람 팀 키퍼는 아주 조금 약하게
       if (Math.random() > save) {
         if (spd < 20 || Math.random() < 0.5) {   // 놓침: 공이 그대로 지나감
           best.pickup = 0.6; if (spd > 12) this.showMsg("놓쳤다!", 0.8); return;
