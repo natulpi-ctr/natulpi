@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>축구 게임</title>
+<meta name="claude:search" content="블루 FC와 레드 유나이티드가 11대11로 붙는 축구 게임이야. 키보드나 화면 터치 버튼으로 선수를 움직이고 패스, 스루패스, 로빙패스, 꾹 눌러 세게 차는 슛, 태클을 할 수 있어. 살짝 기울어진 중계 카메라 시점으로 초록 잔디 경기장과 관중석, 골대 그물이 그려지는 아케이드 스포츠 게임이야.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 저녁 경기 중계 화면, 신나고 또렷하게
+   IDEA: TV 축구 중계 화면 그 자체 (스코어보드, 중계 카메라)
+   PICTURE: 경기장 전체가 화면을 꽉 채우는 캔버스
+   COLOUR and TYPE: 잔디 초록 + 블루/레드 팀 컬러, 노랑 강조 / Black Han Sans + Noto Sans KR
+   LAYOUT: 풀스크린 경기 화면, 시작 카드는 가운데, 터치 버튼은 양쪽 아래 */
+:root{color-scheme:dark;--ink:#fff;--y:#ffe61a;--blue:#2666f2;--red:#e62626}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#181a22;color:var(--ink);font:16px/1.5 'Noto Sans KR',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(10,30,15,.55),rgba(5,8,12,.85));z-index:5;padding:16px}
+#start.hide{display:none}
+.card{width:min(560px,100%);background:rgba(12,16,24,.92);border-radius:20px;padding:clamp(20px,4vw,34px);box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center;border:1px solid rgba(255,255,255,.08)}
+.vs{display:flex;align-items:center;justify-content:center;gap:14px;font-family:'Black Han Sans',sans-serif;font-size:clamp(26px,6vw,44px);line-height:1.05}
+.vs b{font-weight:400}.vs .h{color:#5b8cff}.vs .a{color:#ff5252}.vs i{font-style:normal;font-size:.55em;color:#aab}
+.card p{margin:10px 0 18px;color:#c9cfdb;font-size:15px}
+#go{font:inherit;font-family:'Black Han Sans',sans-serif;font-size:26px;padding:12px 44px;border:0;border-radius:999px;background:var(--y);color:#1a1a1a;cursor:pointer;min-height:56px;box-shadow:0 6px 0 #b8a200}
+#go:active{transform:translateY(3px);box-shadow:0 3px 0 #b8a200}
+#go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;margin:20px auto 0;max-width:420px;font-size:14px;color:#dfe3ea}
+.keys kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#2a3040;border-radius:6px;padding:2px 8px;white-space:nowrap;justify-self:end}
+.touch-only{display:none}
+body.touch .touch-only{display:block}body.touch .key-only{display:none}
+/* 터치 버튼 */
+#pad{position:fixed;inset:0;pointer-events:none;z-index:3;display:none}
+body.touch #pad{display:block}
+#stick{position:absolute;left:0;bottom:0;width:45%;height:60%;pointer-events:auto}
+#knobBase,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none}
+#knobBase{width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18)}
+#knob{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(255,255,255,.55)}
+.btns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:10px;pointer-events:auto}
+.tb{border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(10,14,22,.45);color:#fff;font:700 14px 'Noto Sans KR',sans-serif;display:grid;place-items:center;touch-action:none}
+.tb.on{background:rgba(255,230,26,.7);color:#111}
+.tb.big{grid-column:3;grid-row:1/3;align-self:center;width:84px;height:84px;margin-left:-10px;background:rgba(230,38,38,.55);font-size:17px}
+.top{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+.top .tb{width:48px;height:48px;font-size:13px}
+@media (max-width:600px){.keys{font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="start">
+  <div class="card">
+    <div class="vs"><b class="h">블루 FC</b><i>VS</i><b class="a">레드 유나이티드</b></div>
+    <p>11 대 11 · 4분 경기 (경기 시간 90분)</p>
+    <button id="go">킥오프!</button>
+    <div class="keys key-only">
+      <kbd>WASD / 방향키</kbd><span>이동 (Shift 누르면 스프린트)</span>
+      <kbd>J</kbd><span>패스 · 수비할 땐 선수 변경</span>
+      <kbd>L</kbd><span>스루패스</span>
+      <kbd>I</kbd><span>로빙패스 (크로스)</span>
+      <kbd>K</kbd><span>슛 (꾹 누를수록 세짐, W/S로 좌우 조준) · 수비할 땐 태클</span>
+      <kbd>Q</kbd><span>선수 변경</span>
+      <kbd>V · R · H</kbd><span>카메라 줌 · 재시작 · 도움말</span>
+    </div>
+    <div class="keys touch-only" style="display:none" id="tkeys">
+      <kbd>왼쪽 화면</kbd><span>드래그해서 이동</span>
+      <kbd>슛</kbd><span>꾹 누를수록 세짐 · 수비할 땐 태클</span>
+      <kbd>패스 / 스루 / 로빙</kbd><span>패스 종류 (수비할 땐 패스 = 선수 변경)</span>
+      <kbd>질주 / 변경</kbd><span>스프린트 · 선수 변경</span>
+    </div>
+  </div>
+</div>
+
+<div id="pad">
+  <div id="stick"></div><div id="knobBase"></div><div id="knob"></div>
+  <div class="btns">
+    <div class="tb" data-k="J">패스</div>
+    <div class="tb" data-k="L">스루</div>
+    <div class="tb big" data-k="K">슛</div>
+    <div class="tb" data-k="I">로빙</div>
+    <div class="tb" data-k="Shift">질주</div>
+  </div>
+  <div class="top">
+    <div class="tb" data-k="Q">변경</div>
+    <div class="tb" data-k="V">줌</div>
+    <div class="tb" data-k="R">재시작</div>
+  </div>
+</div>
+
+<script>
+{
+// ───────── 경기 설정 ─────────
+const MATCH_LEN = 240, HOME = "블루 FC", AWAY = "레드 유나이티드", DIFF = 0.5;
+const HOME_C = [38, 102, 242], AWAY_C = [230, 38, 38];
+const HALF_L = 50, HALF_W = 32, GOAL_HW = 3.66, GOAL_H = 2.44, BOX_D = 16.5, BOX_HW = 20.15, GOAL_D = 2, BR = 0.22, GRAV = 9.81;
+const KICKOFF = 0, PLAYING = 1, SET_PIECE = 2, GOAL_SCORED = 3, FULL_TIME = 4;
+const GROUND = 0, THROUGH = 1, LOB = 2;
+const FORM = [[-0.95, 0], [-0.62, -0.62], [-0.68, -0.2], [-0.68, 0.2], [-0.62, 0.62],
+  [-0.25, -0.66], [-0.3, -0.22], [-0.3, 0.22], [-0.25, 0.66], [0.12, -0.2], [0.12, 0.2]];
+const KZ = 0.72, KH = 0.85, FIG = 1.3;
+
+// ───────── 수학 도우미 ─────────
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, c01 = v => clamp(v, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * c01(t), ilerp = (a, b, x) => a === b ? 0 : c01((x - a) / (b - a));
+const sgn = x => x >= 0 ? 1 : -1, rnd = (a, b) => a + Math.random() * (b - a);
+const V = (x, y) => ({ x, y }), add = (a, b) => V(a.x + b.x, a.y + b.y), sub = (a, b) => V(a.x - b.x, a.y - b.y);
+const mul = (a, k) => V(a.x * k, a.y * k), dot = (a, b) => a.x * b.x + a.y * b.y, len = a => Math.hypot(a.x, a.y), lsq = a => a.x * a.x + a.y * a.y;
+const nrm = a => { const l = len(a); return l > 1e-6 ? V(a.x / l, a.y / l) : V(0, 0); };
+const lerpV = (a, b, t) => V(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+const rot = (a, d) => { const r = d * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return V(a.x * c - a.y * s, a.x * s + a.y * c); };
+const mt = (c, t, m) => { const d = sub(t, c), l = len(d); return (l <= m || l < 1e-9) ? V(t.x, t.y) : add(c, mul(d, m / l)); };
+const col = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const shade = (c, k) => c.map(v => Math.min(255, v * k));
+
+// ───────── 입력 (키보드 + 터치) ─────────
+const CODES = { W: ['KeyW'], A: ['KeyA'], S: ['KeyS'], D: ['KeyD'], Up: ['ArrowUp'], Down: ['ArrowDown'], Left: ['ArrowLeft'], Right: ['ArrowRight'],
+  Shift: ['ShiftLeft', 'ShiftRight'], J: ['KeyJ'], K: ['KeyK'], L: ['KeyL'], I: ['KeyI'], Q: ['KeyQ'], R: ['KeyR'], H: ['KeyH'], V: ['KeyV'] };
+const inp = {
+  held: new Set(), queue: new Set(), pressed: new Set(), stick: V(0, 0),
+  begin() { this.pressed = this.queue; this.queue = new Set(); },
+  isHeld(k) { return CODES[k].some(c => this.held.has(c)) || this.held.has('T' + k); },
+  down(k) { return CODES[k].some(c => this.pressed.has(c)) || this.pressed.has('T' + k); },
+  move() {
+    let x = 0, y = 0;
+    if (this.isHeld('A') || this.isHeld('Left')) x -= 1;
+    if (this.isHeld('D') || this.isHeld('Right')) x += 1;
+    if (this.isHeld('S') || this.isHeld('Down')) y -= 1;
+    if (this.isHeld('W') || this.isHeld('Up')) y += 1;
+    x += this.stick.x; y += this.stick.y;
+    const v = V(x, y);
+    return lsq(v) > 1 ? nrm(v) : v;
+  }
+};
+
+// ───────── 공 ─────────
+class Ball {
+  constructor(g) { this.g = g; this.pos = V(0, 0); this.h = BR; this.vel = V(0, 0); this.vh = 0; this.owner = null; this.lastTouch = null; this.roll = 0; }
+  speed() { return Math.sqrt(lsq(this.vel) + this.vh * this.vh); }
+  setOwner(p) { this.owner = p; this.lastTouch = p; this.vel = V(0, 0); this.vh = 0; }
+  kick(vel, vy, kicker) { this.owner = null; this.lastTouch = kicker; this.vel = V(vel.x, vel.y); this.vh = vy; }
+  release() { this.owner = null; this.vel = V(0, 0); this.vh = 0; }
+  // 드리블 중이면 공을 선수 발 앞에 붙여둠 (키퍼는 손에 듦)
+  followOwner(dt) {
+    const o = this.owner; if (!o) return;
+    const hands = o.isKeeper && this.g.inBox(o.pos, o.team), spd = len(o.vel);
+    const touch = hands ? 0 : Math.sin(this.g.time * (4 + spd * 1.3)) * 0.12 * c01(spd / 8);
+    this.pos = add(o.pos, mul(o.fwd, (hands ? 0.5 : 0.75) + touch));
+    this.h = hands ? 1.1 : BR;
+    if (!hands) this.roll += spd / BR * dt;
+  }
+  physics(dt) {
+    if (this.owner) return;
+    const prev = V(this.pos.x, this.pos.y), prevH = this.h;
+    this.vh -= GRAV * dt;
+    this.pos = add(this.pos, mul(this.vel, dt));
+    this.h += this.vh * dt;
+    if (this.h < BR) {
+      this.h = BR;
+      if (this.vh < -1) { this.vh = -this.vh * 0.55; this.vel = mul(this.vel, 0.9); } else this.vh = 0;
+    }
+    // 땅에서 구를 땐 마찰 크게, 공중에선 거의 없게
+    const grounded = this.h < BR + 0.08, k = Math.max(0, 1 - (grounded ? 0.6 : 0.04) * dt);
+    this.vel = mul(this.vel, k);
+    if (!grounded) this.vh *= k;
+    this.collideGoals(prev, prevH);
+    if (Math.abs(this.pos.x) > HALF_L + 18 || Math.abs(this.pos.y) > HALF_W + 18) {
+      this.pos = V(clamp(this.pos.x, -HALF_L - 18, HALF_L + 18), clamp(this.pos.y, -HALF_W - 18, HALF_W + 18));
+      this.vel = V(0, 0);
+    }
+    this.roll += len(this.vel) / BR * dt;
+  }
+  collideGoals(prev, prevH) {
+    const R = BR;
+    for (const s of [1, -1]) {
+      const gx = s * HALF_L;
+      if (this.h < GOAL_H + 0.06) for (const pz of [-GOAL_HW, GOAL_HW]) {   // 골대 기둥
+        const post = V(gx, pz), d = sub(this.pos, post), dist = len(d);
+        if (dist > 1e-6 && dist < 0.06 + R) {
+          const n = mul(d, 1 / dist); this.pos = add(post, mul(n, 0.06 + R));
+          const vn = dot(this.vel, n); if (vn < 0) this.vel = sub(this.vel, mul(n, vn * 1.55));
+        }
+      }
+      if (Math.abs(this.pos.y) < GOAL_HW) {   // 크로스바
+        const dx = this.pos.x - gx, dy = this.h - GOAL_H, dist = Math.hypot(dx, dy);
+        if (dist > 1e-6 && dist < 0.06 + R) {
+          const nx = dx / dist, ny = dy / dist;
+          this.pos = V(gx + nx * (0.06 + R), this.pos.y); this.h = GOAL_H + ny * (0.06 + R);
+          const vn = this.vel.x * nx + this.vh * ny;
+          if (vn < 0) { this.vel = V(this.vel.x - 1.55 * vn * nx, this.vel.y); this.vh -= 1.55 * vn * ny; }
+        }
+      }
+      const a = s * this.pos.x, pa = s * prev.x, back = HALF_L + GOAL_D;   // 골망
+      if (a > HALF_L && a < back + 0.5) {
+        const cameIn = Math.abs(prev.y) < GOAL_HW && prevH < GOAL_H && pa < back;
+        if (cameIn) {
+          if (a > back - R) this.pos = V(s * (back - R), this.pos.y), this.vel = V(this.vel.x * -0.15, this.vel.y * 0.5);
+          if (Math.abs(this.pos.y) > GOAL_HW - R) this.pos = V(this.pos.x, sgn(this.pos.y) * (GOAL_HW - R)), this.vel = V(this.vel.x, this.vel.y * -0.15);
+          if (this.h > GOAL_H - R) { this.h = GOAL_H - R; this.vh = -Math.abs(this.vh) * 0.15; }
+        } else if (prevH >= GOAL_H && this.h < GOAL_H + R && Math.abs(this.pos.y) < GOAL_HW + R) {
+          this.h = GOAL_H + R; this.vh = Math.abs(this.vh) * 0.3;
+        } else if (Math.abs(prev.y) >= GOAL_HW && Math.abs(this.pos.y) < GOAL_HW + R && this.h < GOAL_H) {
+          this.pos = V(this.pos.x, sgn(prev.y) * (GOAL_HW + R)); this.vel = V(this.vel.x, this.vel.y * -0.15);
+        } else if (pa >= back + R && a < back + R && Math.abs(this.pos.y) < GOAL_HW && this.h < GOAL_H) {
+          this.pos = V(s * (back + R), this.pos.y); this.vel = V(this.vel.x * -0.15, this.vel.y);
+        }
+      }
+    }
+  }
+}
+
+// ───────── 선수 ─────────
+class Player {
+  constructor(g, team, idx) {
+    Object.assign(this, { g, team, index: idx, isKeeper: idx === 0, home: V(FORM[idx][0], FORM[idx][1]), human: false,
+      pos: V(0, 0), vel: V(0, 0), stun: 0, pickup: 0, tackleCd: 0, decision: 0, hold: 0, slide: 0, slideDir: V(1, 0),
+      charging: false, charge: 0, aiTackle: 0, phase: Math.random() * 6.28 });
+    this.fwd = V(this.ad, 0); this.lastAim = V(this.ad, 0);
+    this.shirt = this.isKeeper ? (team === 0 ? [26, 217, 77] : [255, 217, 26]) : (team === 0 ? HOME_C : AWAY_C);
+    this.shorts = team === 0 ? [255, 255, 255] : [26, 26, 31];
+  }
+  get ad() { return this.team === 0 ? 1 : -1; }
+  get hasBall() { return this.g.ball.owner === this; }
+  get oppGoal() { return V(HALF_L * this.ad, 0); }
+  get ownGoal() { return V(-HALF_L * this.ad, 0); }
+  get chargeVal() { return this.charging ? this.charge : 0; }
+  get spMul() { return this.team === 1 ? lerp(0.9, 1.06, DIFF) : 1; }
+  resetAt(p, f) { this.pos = V(p.x, p.y); this.vel = V(0, 0); if (lsq(f) > 0.001) this.fwd = nrm(f); this.stun = this.slide = this.pickup = 0; this.charging = false; }
+  turn(look, maxDeg) {
+    const cur = Math.atan2(this.fwd.y, this.fwd.x), tgt = Math.atan2(look.y, look.x);
+    let diff = ((tgt - cur + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const m = maxDeg * Math.PI / 180, a = cur + clamp(diff, -m, m);
+    this.fwd = V(Math.cos(a), Math.sin(a));
+  }
+  tick(dt) {
+    const g = this.g;
+    this.pickup -= dt; this.tackleCd -= dt; this.stun -= dt; this.decision -= dt; this.slide -= dt;
+    if (this.hasBall) this.hold += dt;
+    let r = [V(0, 0), V(0, 0)];
+    const st = g.state;
+    if (st === GOAL_SCORED || st === FULL_TIME || st === KICKOFF) { }
+    else if (st === SET_PIECE) { if (!this.hasBall && !this.isKeeper) r = [this.arrive(g.formationTarget(this), 7.5), sub(g.ball.pos, this.pos)]; }
+    else if (this.slide > 0) r = [mul(this.slideDir, 11), this.slideDir];
+    else if (this.stun > 0) { }
+    else if (this.human) r = this.humanControl(dt);
+    else if (this.isKeeper) r = this.keeperAI(dt);
+    else r = this.fieldAI(dt);
+    const [desired, face] = r;
+    const accel = this.slide > 0 ? 60 : (this.hasBall ? 30 : 40);
+    this.vel = mt(this.vel, desired, accel * dt);
+    const p = add(this.pos, mul(this.vel, dt));
+    this.pos = V(clamp(p.x, -HALF_L - 2, HALF_L + 2), clamp(p.y, -HALF_W - 2, HALF_W + 2));
+    this.phase += len(this.vel) * dt * 1.9;
+    const look = lsq(face) > 0.001 ? face : this.vel;
+    if (lsq(look) > 0.04) this.turn(look, (this.hasBall ? 540 : 720) * dt);
+  }
+  arrive(t, ms) { const to = sub(t, this.pos), d = len(to); return d < 0.3 ? V(0, 0) : mul(to, Math.min(ms, d * 2) / d); }
+
+  // ── 사람 조작 ──
+  humanControl(dt) {
+    const g = this.g, d = inp.move(), sprint = inp.isHeld('Shift');
+    const canAct = g.switchFrame !== g.frame;   // 같은 프레임 중복 입력 방지
+    if (lsq(d) > 0.01) this.lastAim = nrm(d);
+    if (this.hasBall) {
+      const r = [mul(d, sprint ? 9.3 : 7.0), d];
+      if (!canAct || g.state !== PLAYING) return r;
+      if (inp.down('J')) { this.passTo(this.choosePass(this.lastAim), GROUND); return r; }
+      if (inp.down('L')) { this.passTo(this.choosePass(this.lastAim), THROUGH); return r; }
+      if (inp.down('I')) { this.passTo(this.choosePass(this.lastAim), LOB); return r; }
+      if (inp.down('K')) { this.charging = true; this.charge = 0; }
+      if (this.charging) {
+        this.charge = Math.min(1, this.charge + dt * 1.2);
+        if (!inp.isHeld('K') || this.charge >= 1) { const power = Math.max(0.2, this.charge); this.charging = false; this.shoot(power, d); }
+      }
+      return r;
+    }
+    this.charging = false;
+    let desired = mul(d, sprint ? 10.2 : 7.4);
+    // 패스 받을 때 손 안 대면 자동으로 공 쪽으로 감
+    if (lsq(d) < 0.01 && g.passTarget === this && !g.ball.owner) desired = this.arrive(this.intercept(), 8.5);
+    if (!canAct) return [desired, d];
+    if (inp.down('Q') || inp.down('J')) { g.manualSwitch(); return [desired, d]; }
+    if (inp.down('K')) this.tryTackle(true);
+    return [desired, d];
+  }
+  choosePass(aim) {
+    const g = this.g; if (lsq(aim) < 0.01) aim = this.fwd;
+    let best = null, bs = -Infinity;
+    for (const m of g.players) {
+      if (m.team !== this.team || m === this) continue;
+      const to = sub(m.pos, this.pos), d = len(to); if (d < 1.5) continue;
+      let s = dot(mul(to, 1 / d), aim) * 4 - d * 0.04 + Math.min(g.laneOpen(this.pos, m.pos, this.team), 5) * 0.15;
+      if (m.isKeeper) s -= 1.5;
+      if (s > bs) { bs = s; best = m; }
+    }
+    return best;
+  }
+
+  // ── 패스 / 슛 / 태클 ──
+  passTo(target, kind) {
+    const g = this.g, ball = g.ball;
+    if (!target) { ball.kick(mul(this.fwd, 14), 0, this); this.afterKick(); return; }
+    let tp = target.pos;
+    tp = kind === THROUGH ? add(add(tp, V(target.ad * 7, 0)), mul(target.vel, 0.4)) : add(tp, mul(target.vel, 0.5));
+    tp = V(clamp(tp.x, -HALF_L + 1, HALF_L - 1), clamp(tp.y, -HALF_W + 1, HALF_W - 1));
+    const to = sub(tp, ball.pos), d = Math.max(0.5, len(to)), dr = mul(to, 1 / d);
+    let hv, vy;
+    if (kind === LOB) { const t = clamp(d / 15, 0.7, 2.2); hv = mul(dr, d / t); vy = 0.5 * GRAV * t; }
+    else { hv = mul(dr, clamp(5 + d * 0.65, 8, 30)); vy = 0; }
+    hv = rot(hv, (this.human ? 1.5 : lerp(4, 1.2, DIFF)) * rnd(-1, 1));
+    ball.kick(hv, vy, this); this.afterKick(); g.onPass(this, target, tp);
+  }
+  shoot(power, aimInput) {
+    const g = this.g, ball = g.ball;
+    let aimZ;
+    if (this.human) aimZ = clamp(aimInput.y, -1, 1) * 2.9;
+    else {
+      let side = g.keeper(1 - this.team).pos.y > 0 ? -1 : 1;
+      if (Math.random() < 0.3) side = -side;
+      aimZ = side * rnd(1.2, 3.1);
+    }
+    const dist = len(sub(this.oppGoal, ball.pos));
+    const err = (0.25 + dist * 0.035 + power * power * 0.7) * (this.human ? 1 : lerp(1.4, 0.8, DIFF));
+    const tgtH = lerp(0.4, 1.9, power) + rnd(0, err * 0.5);
+    const tgt = add(this.oppGoal, V(0, aimZ + rnd(-err, err)));
+    const speed = lerp(15, 31, power), flat = sub(tgt, ball.pos), dh = Math.max(1, len(flat)), t = dh / speed;
+    ball.kick(mul(flat, speed / dh), (tgtH - ball.h) / t + 0.5 * GRAV * t, this);
+    this.afterKick(); g.passTarget = null; g.showMsg("슛!", 0.6);
+  }
+  afterKick() { this.pickup = 0.35; this.hold = 0; this.charging = false; }
+  tryTackle(human) {
+    const g = this.g, ball = g.ball;
+    if (this.tackleCd > 0) return;
+    this.tackleCd = human ? 0.9 : 1.2;
+    const o = ball.owner, to = sub(ball.pos, this.pos), d = len(to);
+    this.slideDir = d > 0.1 ? mul(to, 1 / d) : this.fwd; this.slide = 0.3;
+    if (o && o.team !== this.team && d < 2.4) {
+      let chance = human ? 0.7 : lerp(0.3, 0.55, DIFF);
+      if (o.isKeeper) chance *= 0.3;
+      if (Math.random() < chance) {
+        g.gainBall(this); o.stun = 0.6; o.pickup = 0.6;
+        if (this.team === 0) g.showMsg("태클 성공!", 0.8);
+      } else this.stun = 0.9;   // 슬라이딩 후 넘어짐
+    } else if (!o && d < 2.2 && ball.h < 1) g.gainBall(this);
+  }
+  intercept() {
+    const g = this.g, ball = g.ball;
+    if (g.passTarget === this && ball.h > 1) return g.passPoint;   // 로빙이면 떨어지는 지점
+    const bp = ball.pos, v = ball.vel;
+    if (lsq(v) < 1) return bp;
+    const vn = nrm(v); let along = dot(sub(this.pos, bp), vn);
+    if (along < 0) return bp;
+    along = Math.min(along, len(v) / 0.6);
+    return add(bp, mul(vn, along));
+  }
+
+  // ── 필드 플레이어 AI ──
+  fieldAI(dt) {
+    const g = this.g;
+    if (this.hasBall) return this.aiWithBall();
+    const o = g.ball.owner, bp = g.ball.pos, face = sub(bp, this.pos);
+    if (g.passTarget === this && !o) return [this.arrive(this.intercept(), 8.5), face];
+    if (g.chaser[this.team] === this) {
+      let target;
+      if (o) target = add(add(o.pos, mul(o.vel, 0.3)), nrm(sub(this.ownGoal, o.pos)));   // 골대 쪽에서 막기
+      else target = add(bp, mul(g.ball.vel, 0.3));
+      const desired = this.arrive(target, 8.4 * this.spMul);
+      if (o && o.team !== this.team && len(sub(o.pos, this.pos)) < 1.8) {
+        this.aiTackle += dt;
+        if (this.aiTackle > lerp(1.0, 0.5, DIFF)) { this.aiTackle = 0; this.tryTackle(false); }
+      }
+      return [desired, face];
+    }
+    const ft = g.formationTarget(this), dd = len(sub(ft, this.pos));
+    return [this.arrive(ft, (dd > 6 ? 7.8 : 5.5) * this.spMul), face];
+  }
+  aiWithBall() {
+    const g = this.g, toGoal = sub(this.oppGoal, this.pos), dGoal = len(toGoal);
+    let dr = mul(toGoal, 1 / Math.max(0.1, dGoal));
+    const [near, pressure] = g.nearestOpp(this);
+    if (near && pressure < 5) {
+      const away = sub(this.pos, near.pos);
+      if (dot(mul(nrm(away), -1), dr) > 0.2) {   // 앞에 수비가 있으면 옆으로 피함
+        let side = V(dr.y, -dr.x);
+        if (dot(side, away) < 0) side = mul(side, -1);
+        dr = nrm(add(dr, mul(side, 1.1)));
+      }
+    }
+    if (Math.abs(this.pos.y) > HALF_W - 4) dr = V(dr.x, dr.y - sgn(this.pos.y) * 0.8);
+    dr = nrm(dr);
+    const spt = this.hold < 2.5 && (Math.abs(this.pos.x) > HALF_L - 2.5 || Math.abs(this.pos.y) > HALF_W - 1.5);
+    const r = [spt ? V(0, 0) : mul(dr, 7 * this.spMul), spt ? this.fwd : dr];
+    if (g.state !== PLAYING || this.decision > 0) return r;
+    this.decision = rnd(0.25, 0.5);
+    // 슛 판단
+    if (dGoal < 24 && Math.abs(this.pos.y) < 20 && !spt) {
+      const p = dGoal < 13 ? 0.75 : dGoal < 18 ? 0.4 : 0.15;
+      if (Math.random() < p) { this.shoot(rnd(0.45, 0.95), V(0, 0)); return r; }
+    }
+    // 패스 판단
+    const [best, score, through] = this.bestAIPass();
+    let urge = pressure < 2.2 ? 0.85 : pressure < 4 ? 0.45 : 0.12;
+    if (this.hold > 3) urge += 0.3;
+    if (spt) urge = 1;
+    if (best && score > -0.5 && Math.random() < urge) {
+      const d = len(sub(best.pos, this.pos));
+      const corner = Math.abs(this.pos.x) > HALF_L - 2.5 && Math.abs(this.pos.y) > HALF_W - 2.5;
+      this.passTo(best, through ? THROUGH : (d > 28 || corner) ? LOB : GROUND);
+    }
+    return r;
+  }
+  bestAIPass() {
+    const g = this.g; let bs = -Infinity, through = false, best = null;
+    for (const m of g.players) {
+      if (m.team !== this.team || m === this || m.isKeeper) continue;
+      const d = len(sub(m.pos, this.pos)); if (d < 5 || d > 45) continue;
+      const lane = g.laneOpen(this.pos, m.pos, this.team); if (lane < 1.6) continue;
+      const mark = g.nearestOpp(m)[1], gain = (m.pos.x - this.pos.x) * this.ad;
+      let s = gain * 0.06 + Math.min(lane, 6) * 0.12 + Math.min(mark, 8) * 0.12 - d * 0.015, th = false;
+      if (gain > 0 && mark > 3) {
+        const tp = add(m.pos, V(this.ad * 7, 0));
+        if (Math.abs(tp.x) < HALF_L - 3 && g.laneOpen(this.pos, tp, this.team) > 2 && g.nearestOppDist(tp, this.team) > 4) { s += 0.5; th = true; }
+      }
+      if (s > bs) { bs = s; best = m; through = th; }
+    }
+    return [best, bs, through];
+  }
+
+  // ── 골키퍼 AI ──
+  keeperAI(dt) {
+    const g = this.g, ball = g.ball, goal = this.ownGoal, bpf = ball.pos, face = sub(bpf, this.pos);
+    if (this.hasBall) {
+      if (g.state === PLAYING && this.hold > 1.2) {
+        let best = this.bestAIPass()[0];
+        if (!best) best = g.nearestMate(this);
+        if (best) this.passTo(best, len(sub(best.pos, this.pos)) > 25 ? LOB : GROUND);
+      }
+      return [V(0, 0), V(this.ad, 0)];
+    }
+    const v = ball.vel, dgb = len(sub(bpf, goal));
+    let spot = add(goal, V(this.ad * lerp(1.2, 4, ilerp(35, 12, dgb)), clamp(bpf.y * 0.18, -2.8, 2.8)));
+    let spd = 6.5;
+    const vxToward = v.x * this.ad;   // 음수면 우리 골대 쪽으로 오는 중
+    if (!ball.owner && vxToward < -6 && dgb < 30 && Math.abs(v.x) > 0.01) {
+      const t = (this.pos.x - bpf.x) / v.x;
+      if (t > 0 && t < 2) { spot = V(this.pos.x, clamp(bpf.y + v.y * t, -4, 4)); spd = 11; }   // 다이빙
+    } else if (!ball.owner && g.inBox(bpf, this.team) && len(v) < 8) { spot = bpf; spd = 8.5; }   // 박스 안 루즈볼
+    else if (ball.owner && ball.owner.team !== this.team && g.inBox(bpf, this.team) && dgb < 14) {
+      spot = lerpV(goal, bpf, 0.55); spd = 8;   // 1대1 각 좁히기
+      if (len(sub(ball.owner.pos, this.pos)) < 1.6) this.tryTackle(false);
+    }
+    const to = sub(spot, this.pos), dist = len(to);
+    return [dist < 0.2 ? V(0, 0) : mul(to, Math.min(spd, dist * 5) / dist), face];
+  }
+}
+
+// ───────── 게임 ─────────
+class Game {
+  constructor() {
+    this.ball = new Ball(this); this.players = [];
+    for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) this.players.push(new Player(this, t, i));
+    Object.assign(this, { human: null, passTarget: null, passPoint: V(0, 0), switchFrame: -1, state: KICKOFF, score: [0, 0],
+      passTimer: 0, stateTimer: 0, clock: 0, autoCd: 0, msgTimer: 0, msg: "", lastConceded: 0, showHelp: true,
+      chaser: [null, null], frame: 0, time: 0, zoomed: false, cam: V(0, 0), zoomK: 1 });
+    this.startMatch();
+  }
+  get minute() { return Math.min(90, this.clock / MATCH_LEN * 90); }
+  get(t, i) { return this.players[t * 11 + i]; }
+  keeper(t) { return this.get(t, 0); }
+
+  startMatch() { this.score = [0, 0]; this.clock = 0; this.setupKickoff(0); }
+  setupKickoff(team) {
+    this.ball.release();
+    for (const p of this.players) {
+      const x = p.isKeeper ? p.home.x : Math.min(p.home.x, -0.2);
+      p.resetAt(V(x * HALF_L * p.ad, p.home.y * HALF_W), V(p.ad, 0)); p.hold = 0;
+    }
+    const k = this.get(team, 9), m = this.get(team, 10);
+    k.resetAt(V(-k.ad * 0.75, 0), V(k.ad, 0)); m.resetAt(V(-m.ad * 2, 5), V(m.ad, 0));
+    this.ball.setOwner(k); this.ball.followOwner(0); k.decision = 0.4;
+    this.setHuman(team === 0 ? k : this.get(0, 9));
+    this.passTarget = null; this.state = KICKOFF; this.stateTimer = 1.5; this.showMsg("킥오프!", 1.5);
+  }
+  endMatch() {
+    this.state = FULL_TIME; if (this.ball.owner) this.ball.release();
+    const r = this.score[0] > this.score[1] ? HOME + " 승리!" : this.score[0] < this.score[1] ? AWAY + " 승리!" : "무승부!";
+    this.showMsg("경기 종료 - " + r, 9999);
+  }
+  showMsg(m, t) { this.msg = m; this.msgTimer = t; }
+  setHuman(p) {
+    if (!p || p === this.human) return;
+    if (this.human) this.human.human = false;
+    this.human = p; p.human = true; this.switchFrame = this.frame;
+  }
+  manualSwitch() {
+    let best = null, bd = Infinity;
+    for (let i = 1; i < 11; i++) {
+      const p = this.get(0, i); if (p === this.human) continue;
+      const d = lsq(sub(p.pos, this.ball.pos)); if (d < bd) { bd = d; best = p; }
+    }
+    this.setHuman(best); this.autoCd = 1.5;
+  }
+  gainBall(p) {
+    this.ball.setOwner(p); p.hold = 0; p.decision = rnd(0.2, 0.5); this.passTarget = null;
+    if (p.team === 0 && !p.isKeeper) this.setHuman(p);
+  }
+  onPass(from, to, point) {
+    this.passTarget = to; this.passPoint = point; this.passTimer = 2.5;
+    if (to.team === 0 && !to.isKeeper) this.setHuman(to);   // 피파처럼 받는 선수로 조작 전환
+  }
+  step(dt) {
+    this.frame++; this.time += dt;
+    const n = Math.max(1, Math.ceil(dt / 0.005));   // 공 물리는 잘게 나눠서
+    for (let i = 0; i < n; i++) this.ball.physics(dt / n);
+    this.update(dt);
+  }
+  update(dt) {
+    if (inp.down('R')) { this.startMatch(); return; }
+    if (inp.down('H')) this.showHelp = !this.showHelp;
+    if (inp.down('V')) this.zoomed = !this.zoomed;
+    if (this.msgTimer > 0) this.msgTimer -= dt;
+    if (this.passTimer > 0) { this.passTimer -= dt; if (this.passTimer <= 0) this.passTarget = null; }
+    this.autoCd -= dt;
+    if (this.state === KICKOFF || this.state === SET_PIECE) { this.stateTimer -= dt; if (this.stateTimer <= 0) this.state = PLAYING; }
+    else if (this.state === GOAL_SCORED) { this.stateTimer -= dt; if (this.stateTimer <= 0) this.setupKickoff(this.lastConceded); }
+    else if (this.state === PLAYING) { this.clock += dt; if (this.minute >= 90) this.endMatch(); }
+    this.computeChasers();
+    for (const p of this.players) p.tick(dt);
+    this.separate();
+    if (this.state === PLAYING) this.handlePickup();
+    this.ball.followOwner(dt);
+    if (this.state === PLAYING) this.checkBallOut();
+    if (this.state === PLAYING) this.autoSwitch();
+  }
+  computeChasers() {
+    const ball = this.ball; let target = ball.pos;
+    if (!ball.owner) target = add(target, mul(ball.vel, 0.35));
+    for (let t = 0; t < 2; t++) {
+      this.chaser[t] = null;
+      if (ball.owner && ball.owner.team === t) continue;   // 우리 공이면 쫓을 필요 없음
+      let best = null, bd = Infinity;
+      for (let i = 1; i < 11; i++) {
+        const p = this.get(t, i); if (p.human || p.stun > 0) continue;
+        const d = len(sub(p.pos, target)); if (d < bd) { bd = d; best = p; }
+      }
+      // 사람 팀: 상대 공일 땐 사람이 직접 압박, 루즈볼은 AI가 확실히 가까울 때만
+      if (t === 0 && this.human) { if (ball.owner) best = null; else if (bd > len(sub(this.human.pos, target)) - 3) best = null; }
+      this.chaser[t] = best;
+    }
+  }
+  separate() {
+    const ps = this.players, mn = 0.8;
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      const d = sub(ps[i].pos, ps[j].pos), m = len(d);
+      if (m < mn && m > 0.0001) { const push = mul(d, (mn - m) * 0.5 / m); ps[i].pos = add(ps[i].pos, push); ps[j].pos = sub(ps[j].pos, push); }
+    }
+  }
+  inBox(pos, team) {
+    const gx = team === 0 ? -HALF_L : HALF_L;
+    return Math.abs(pos.y) < BOX_HW && Math.abs(pos.x - gx) < BOX_D && Math.abs(pos.x) <= HALF_L + 0.5;
+  }
+  handlePickup() {
+    const ball = this.ball; if (ball.owner) return;
+    const bp = ball.pos; if (Math.abs(bp.x) > HALF_L || Math.abs(bp.y) > HALF_W) return;   // 이미 나간 공은 못 잡음
+    const spd = ball.speed();
+    let best = null, bd = Infinity, bHands = false;
+    for (const p of this.players) {
+      if (p.pickup > 0 || p.stun > 0) continue;
+      const hands = p.isKeeper && this.inBox(p.pos, p.team);
+      if (ball.h > (hands ? 2.7 : 1.1)) continue;
+      const d = len(sub(p.pos, bp));
+      if (d < (hands ? 1.6 : 0.95) && d < bd) { bd = d; best = p; bHands = hands; }
+    }
+    if (!best) return;
+    if (bHands) {
+      const save = spd > 30 ? 0.55 : spd > 24 ? 0.75 : 0.95;
+      if (Math.random() > save) {
+        const d3 = V(best.ad * 0.6, bp.y >= 0 ? 1 : -1), k = Math.max(6, spd * 0.4) / Math.sqrt(lsq(d3) + 0.35 * 0.35);
+        ball.kick(mul(d3, k), 0.35 * k, best); best.pickup = 0.6; this.showMsg("선방!", 1); return;
+      }
+      this.gainBall(best); if (spd > 15) this.showMsg("캐치!", 0.8); return;
+    }
+    if (spd > 22 && Math.random() < 0.5) {   // 강한 공은 몸에 맞고 튕김
+      const v = ball.vel;
+      ball.kick(V(-v.x * 0.3 + rnd(-3, 3), -v.y * 0.3 + rnd(-3, 3)), Math.abs(ball.vh) * 0.3 + 1, best);
+      best.pickup = 0.4; return;
+    }
+    this.gainBall(best);
+  }
+  checkBallOut() {
+    const ball = this.ball, bp = ball.pos, last = ball.owner || ball.lastTouch;
+    if (Math.abs(bp.x) > HALF_L + BR) {
+      const s = bp.x > 0 ? 1 : -1;
+      if (Math.abs(bp.y) < GOAL_HW && ball.h < GOAL_H) { this.goal(s > 0 ? 0 : 1); return; }
+      const defending = s > 0 ? 1 : 0;
+      if (last && last.team === defending) this.corner(1 - defending, s, bp.y >= 0 ? 1 : -1);
+      else this.goalKick(defending);
+    } else if (Math.abs(bp.y) > HALF_W + BR) {
+      this.throwIn(last ? 1 - last.team : 0, clamp(bp.x, -HALF_L + 1, HALF_L - 1), bp.y > 0 ? 1 : -1);
+    }
+  }
+  goal(team) {
+    if (this.ball.owner) this.ball.release();
+    this.score[team]++; this.lastConceded = 1 - team; this.state = GOAL_SCORED; this.stateTimer = 3; this.passTarget = null;
+    this.showMsg("골!!!  " + (team === 0 ? HOME : AWAY), 3);
+  }
+  nearestField(team, pos) {
+    let best = null, bd = Infinity;
+    for (let i = 1; i < 11; i++) { const p = this.get(team, i), d = lsq(sub(p.pos, pos)); if (d < bd) { bd = d; best = p; } }
+    return best;
+  }
+  startSetPiece(taker, spot, face, msg, wait) {
+    face = nrm(face);
+    taker.resetAt(sub(spot, mul(face, taker.isKeeper ? 0.5 : 0.75)), face);
+    this.ball.release(); this.ball.setOwner(taker); this.ball.followOwner(0);
+    taker.hold = 0; taker.decision = 0.3; this.passTarget = null;
+    this.state = SET_PIECE; this.stateTimer = wait; this.showMsg(msg, wait);
+    if (taker.team === 0 && !taker.isKeeper) this.setHuman(taker);
+  }
+  throwIn(team, x, side) { const spot = V(x, side * (HALF_W - 0.3)); this.startSetPiece(this.nearestField(team, spot), spot, V(0, -side), "스로인", 1.0); }
+  corner(team, s, zs) {
+    const spot = V(s * (HALF_L - 0.4), zs * (HALF_W - 0.4));
+    this.startSetPiece(this.nearestField(team, spot), spot, sub(V(s * (HALF_L - 11), 0), spot), "코너킥", 2.0);
+  }
+  goalKick(team) { const s = team === 0 ? -1 : 1; this.startSetPiece(this.keeper(team), V(s * (HALF_L - 5.5), 0), V(-s, 0), "골킥", 1.2); }
+  autoSwitch() {
+    if (!this.human || this.autoCd > 0) return;
+    const ball = this.ball, oppHas = ball.owner && ball.owner.team === 1, loose = !ball.owner && !this.passTarget;
+    if (!oppHas && !loose) return;
+    const hd = len(sub(this.human.pos, ball.pos)), c = this.nearestField(0, ball.pos);
+    if (c !== this.human && hd > 18 && len(sub(c.pos, ball.pos)) < hd - 8) { this.setHuman(c); this.autoCd = 1.5; }
+  }
+  // ── AI 도우미 ──
+  formationTarget(p) {
+    const b = this.ball.pos, bx = clamp(b.x / HALF_L * p.ad, -1, 1), bz = clamp(b.y / HALF_W, -1, 1);
+    const teamHas = this.ball.owner && this.ball.owner.team === p.team, oppHas = this.ball.owner && this.ball.owner.team !== p.team;
+    let x = p.home.x + bx * 0.45 + (teamHas ? 0.15 : oppHas ? -0.06 : 0);
+    if (p.index >= 9 && teamHas) x += 0.08;
+    if (oppHas && p.index <= 4) x = Math.min(x, bx - 0.05);   // 수비는 공보다 뒤에
+    x = clamp(x, -0.9, 0.86);
+    const z = clamp(p.home.y * 0.85 + bz * 0.3, -0.92, 0.92);
+    return V(x * HALF_L * p.ad, z * HALF_W);
+  }
+  laneOpen(a, b, team) {
+    const ab = sub(b, a), l2 = lsq(ab); let mn = 99;
+    for (const o of this.players) {
+      if (o.team === team) continue;
+      const t = l2 > 0.001 ? c01(dot(sub(o.pos, a), ab) / l2) : 0, d = len(sub(add(a, mul(ab, t)), o.pos));
+      if (d < mn) mn = d;
+    }
+    return mn;
+  }
+  nearestOpp(me) {
+    let best = null, dist = 99;
+    for (const o of this.players) { if (o.team === me.team) continue; const d = len(sub(o.pos, me.pos)); if (d < dist) { dist = d; best = o; } }
+    return [best, dist];
+  }
+  nearestOppDist(pos, team) {
+    let dist = 99;
+    for (const o of this.players) { if (o.team === team) continue; const d = len(sub(o.pos, pos)); if (d < dist) dist = d; }
+    return dist;
+  }
+  nearestMate(me) {
+    let best = null, bd = Infinity;
+    for (const o of this.players) { if (o.team !== me.team || o === me || o.isKeeper) continue; const d = lsq(sub(o.pos, me.pos)); if (d < bd) { bd = d; best = o; } }
+    return best;
+  }
+}
+
+// ───────── 그리기 ─────────
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0, S = 16;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+
+const game = new Game();
+const P = (x, z, h = 0) => [W / 2 + (x - game.cam.x) * S, H / 2 - (z - game.cam.y) * S * KZ - h * S * KH];
+const poly = (pts, c) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
+const seg = (a, b, c, w) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); };
+const ell = (x, y, rx, ry, c) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); };
+
+// 경기장 선 / 관중 (한 번만 만들어 둠)
+const LINES = [], SPOTS = [[0, 0, 0.2]];
+{
+  const line = (a, b) => LINES.push([a, b]);
+  const circle = (c, r, n, keep) => { for (let i = 0; i < n; i++) { const a0 = i * Math.PI * 2 / n, a1 = (i + 1) * Math.PI * 2 / n;
+    const p0 = [c[0] + Math.cos(a0) * r, c[1] + Math.sin(a0) * r], p1 = [c[0] + Math.cos(a1) * r, c[1] + Math.sin(a1) * r];
+    if (!keep || (keep(p0) && keep(p1))) line(p0, p1); } };
+  const a = [-HALF_L, -HALF_W], b = [HALF_L, -HALF_W], c = [HALF_L, HALF_W], d = [-HALF_L, HALF_W];
+  line(a, b); line(b, c); line(c, d); line(d, a); line([0, -HALF_W], [0, HALF_W]); circle([0, 0], 9.15, 48);
+  for (const s of [-1, 1]) {
+    const x0 = s * HALF_L, x1 = s * (HALF_L - BOX_D), x2 = s * (HALF_L - 5.5);
+    line([x0, -BOX_HW], [x1, -BOX_HW]); line([x1, -BOX_HW], [x1, BOX_HW]); line([x1, BOX_HW], [x0, BOX_HW]);
+    line([x0, -9.16], [x2, -9.16]); line([x2, -9.16], [x2, 9.16]); line([x2, 9.16], [x0, 9.16]);
+    SPOTS.push([s * (HALF_L - 11), 0, 0.15]);
+    circle([s * (HALF_L - 11), 0], 9.15, 48, p => Math.abs(p[0]) < HALF_L - BOX_D);
+  }
+}
+const FANS = [[], [], [], []];
+{
+  let seed = 7; const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const cols = [HOME_C, AWAY_C, [255, 255, 255], [255, 217, 51], [51, 51, 51]];
+  for (let i = 0; i < 450; i++) {
+    const tier = Math.floor(r() * 4), off = 10 + tier * 4 + (r() * 2.8 - 1.4), h = 1.5 + tier * 2 + 0.35, side = Math.floor(r() * 3);
+    const pos = side === 0 ? [r() * (2 * HALF_L + 24) - HALF_L - 12, HALF_W + off] : [(side === 1 ? 1 : -1) * (HALF_L + off), r() * (2 * HALF_W + 16) - HALF_W - 8];
+    FANS[tier].push([pos, h, col(cols[Math.floor(r() * cols.length)]), r() * 6.28]);
+  }
+}
+function box(x0, x1, z0, z1, h, top, front) {
+  poly([P(x0, z0), P(x1, z0), P(x1, z0, h), P(x0, z0, h)], front);
+  poly([P(x0, z0, h), P(x1, z0, h), P(x1, z1, h), P(x0, z1, h)], top);
+}
+function drawWorld() {
+  ctx.fillStyle = '#181a22'; ctx.fillRect(0, 0, W, H);
+  poly([P(-HALF_L - 20, -HALF_W - 20), P(HALF_L + 20, -HALF_W - 20), P(HALF_L + 20, HALF_W + 20), P(-HALF_L - 20, HALF_W + 20)], '#2b8033');
+  const w = HALF_L * 2 / 12;
+  for (let i = 0; i < 12; i += 2) { const xa = -HALF_L + w * i; poly([P(xa, -HALF_W), P(xa + w, -HALF_W), P(xa + w, HALF_W), P(xa, HALF_W)], '#38943d'); }
+  const lw = Math.max(1, 0.15 * S);
+  ctx.lineCap = 'round';
+  for (const [a, b] of LINES) seg(P(a[0], a[1]), P(b[0], b[1]), '#fff', lw);
+  for (const [x, z, r] of SPOTS) { const [sx, sy] = P(x, z); ell(sx, sy, r * S, r * S * KZ, '#fff'); }
+  // 관중석 (건너편 + 양 끝)
+  const sc = [[70, 72, 84], [78, 80, 92], [86, 88, 100], [94, 96, 108]];
+  for (let t = 3; t >= 0; t--) { const off = 10 + t * 4, h = 1.5 + t * 2, wd = HALF_L * 2 + 30 + t * 8; box(-wd / 2, wd / 2, HALF_W + off - 2, HALF_W + off + 2, h, col(sc[t]), col(shade(sc[t], 0.7))); }
+  for (let t = 0; t < 4; t++) { const off = 10 + t * 4, h = 1.5 + t * 2;
+    for (const s of [-1, 1]) box(s * (HALF_L + off) - 2, s * (HALF_L + off) + 2, -HALF_W - 10, HALF_W + 10, h, col(sc[t]), col(shade(sc[t], 0.7))); }
+  const fs = Math.max(2, 0.6 * S), cheer = game.state === GOAL_SCORED ? 3 : 1;
+  for (let t = 0; t < 4; t++) for (const [pos, h, c, ph] of FANS[t]) {
+    const [x, y] = P(pos[0], pos[1], h + Math.max(0, Math.sin(game.time * 6 * cheer + ph)) * 0.15 * cheer);
+    if (x > -fs && x < W + fs && y > -fs && y < H + fs) { ctx.fillStyle = c; ctx.fillRect(x - fs / 2, y - fs, fs, fs); }
+  }
+  const ads = [[26, 77, 204], [242, 191, 26], [217, 26, 51], [26, 179, 102]];
+  for (let x = -HALF_L, k = 0; x < HALF_L; x += 8, k++) { const c = ads[k % 4]; box(x + 0.1, x + 7.9, HALF_W + 3.9, HALF_W + 4.1, 1, col(shade(c, 1.2)), col(c)); }
+}
+function drawGoal(s, front) {
+  const gx = s * HALF_L, bx = s * (HALF_L + GOAL_D), net = 'rgba(230,230,230,.85)';
+  if (!front) {
+    ctx.globalAlpha = 0.25;
+    poly([P(gx, GOAL_HW), P(bx, GOAL_HW), P(bx, GOAL_HW, GOAL_H), P(gx, GOAL_HW, GOAL_H)], '#e6e6e6');
+    poly([P(bx, -GOAL_HW), P(bx, GOAL_HW), P(bx, GOAL_HW, GOAL_H), P(bx, -GOAL_HW, GOAL_H)], '#e6e6e6');
+    poly([P(gx, -GOAL_HW, GOAL_H), P(bx, -GOAL_HW, GOAL_H), P(bx, GOAL_HW, GOAL_H), P(gx, GOAL_HW, GOAL_H)], '#e6e6e6');
+    ctx.globalAlpha = 1;
+    for (let z = -GOAL_HW; z <= GOAL_HW + 0.01; z += 0.5) { seg(P(gx, z, GOAL_H), P(bx, z, GOAL_H), net, 1); seg(P(bx, z), P(bx, z, GOAL_H), net, 1); }
+    for (let h = 0; h <= GOAL_H + 0.01; h += 0.5) { seg(P(bx, -GOAL_HW, h), P(bx, GOAL_HW, h), net, 1); seg(P(gx, GOAL_HW, h), P(bx, GOAL_HW, h), net, 1); }
+    for (let x = 0; x <= GOAL_D + 0.01; x += 0.5) seg(P(gx + s * x, -GOAL_HW, GOAL_H), P(gx + s * x, GOAL_HW, GOAL_H), net, 1);
+  } else {
+    const pw = Math.max(2, 0.14 * S);
+    for (const pz of [-GOAL_HW, GOAL_HW]) { seg(P(gx, pz), P(gx, pz, GOAL_H), '#fff', pw); seg(P(gx, pz, GOAL_H), P(bx, pz, GOAL_H), net, 1); seg(P(bx, pz), P(bx, pz, GOAL_H), net, 1); }
+    seg(P(gx, -GOAL_HW, GOAL_H), P(gx, GOAL_HW, GOAL_H), '#fff', pw);
+    for (let h = 0; h <= GOAL_H + 0.01; h += 0.5) seg(P(gx, -GOAL_HW, h), P(bx, -GOAL_HW, h), net, 1);
+  }
+}
+const shadow = (x, z, rx, rz, a = 0.35) => { const [sx, sy] = P(x, z); ell(sx + 2, sy + 1, rx, rz, `rgba(0,0,0,${a})`); };
+const SKIN = '#f2c79e', DARK = '#141419';
+function drawPlayer(p) {
+  const s = S * FIG, hk = S * KH, [gx, gy] = P(p.pos.x, p.pos.y);
+  shadow(p.pos.x, p.pos.y, 0.5 * s, 0.22 * s);
+  if (p.slide > 0 || p.stun > 0) {   // 넘어지거나 슬라이딩: 누운 자세
+    const dx = p.fwd.x >= 0 ? 1 : -1;
+    ell(gx, gy - 0.3 * hk, 0.55 * s, 0.22 * s, col(p.shirt));
+    ctx.fillStyle = SKIN; ctx.fillRect(gx - dx * 0.95 * s - (dx > 0 ? 0.25 * s : 0), gy - 0.3 * hk - 0.06 * s, 0.5 * s, 0.12 * s);
+    ell(gx + dx * 0.6 * s, gy - 0.35 * hk, 0.18 * s, 0.18 * s, SKIN);
+    if (p.slide > 0) for (let i = 0; i < 3; i++) ell(gx - p.slideDir.x * (0.6 + i * 0.35) * s, gy + 0.05 * s, (0.15 - i * 0.03) * s, (0.15 - i * 0.03) * s, 'rgba(190,170,120,.8)');
+    return;
+  }
+  const spd = len(p.vel), stride = Math.sin(p.phase) * c01(spd / 7) * 0.12, lw = Math.max(2, 0.17 * s);
+  for (const [side, lift] of [[-1, Math.max(0, stride)], [1, Math.max(0, -stride)]]) {
+    const lx = gx + side * 0.14 * s - lw / 2, top = gy - 0.54 * hk, bot = gy - lift * hk;
+    ctx.fillStyle = SKIN; ctx.fillRect(lx, top, lw, Math.max(1, bot - top));
+    ctx.fillStyle = DARK; ctx.fillRect(lx, bot - 0.08 * hk, lw, 0.08 * hk + 1);   // 축구화
+  }
+  ctx.fillStyle = col(p.shorts); ctx.beginPath(); ctx.roundRect(gx - 0.29 * s, gy - 0.76 * hk, 0.58 * s, 0.3 * hk, 0.06 * s); ctx.fill();
+  const arm = Math.sin(p.phase) * c01(spd / 7) * 0.1 * hk;
+  for (const side of [-1, 1]) { const ax = gx + side * 0.36 * s; ctx.lineCap = 'round'; seg([ax, gy - 1.25 * hk], [ax + side * 0.04 * s, gy - 0.85 * hk + side * arm], SKIN, Math.max(2, 0.12 * s)); }
+  ell(gx, gy - 1.01 * hk, 0.33 * s, 0.35 * hk, col(p.shirt));
+  ctx.lineWidth = Math.max(1, 0.04 * s); ctx.strokeStyle = col(shade(p.shirt, 0.6)); ctx.stroke();
+  const hr = Math.max(3, 0.2 * s), hx = gx + p.fwd.x * 0.05 * s, hy = gy - 1.7 * hk;
+  ell(hx, hy, hr, hr, SKIN);
+  ctx.beginPath(); ctx.arc(hx - p.fwd.x * 0.06 * s, hy - (p.fwd.y > -0.3 ? 0.06 : 0.1) * s, hr, Math.PI, 0); ctx.fillStyle = '#3c2819'; ctx.fill();
+  if (p.fwd.y < 0.35) { ctx.fillStyle = '#fff'; ctx.fillRect(gx + p.fwd.x * 0.18 * s - 0.11 * s, gy - 1.08 * hk - 0.1 * hk, 0.22 * s, 0.2 * hk); }   // 가슴 패치
+}
+function drawBall() {
+  const b = game.ball, r = Math.max(4, 0.38 * S), sc = 1 + Math.max(0, b.h - BR) * 0.05;
+  shadow(b.pos.x, b.pos.y, r * 1.1 / sc, r * 0.5 / sc, 0.43 / sc);
+  let [x, y] = P(b.pos.x, b.pos.y, b.h); y -= r * 0.4;
+  const rr = r * sc;
+  ell(x, y, rr, rr, '#fff');
+  for (let i = 0; i < 3; i++) { const a = b.roll + i * 2.1; ell(x + Math.cos(a) * rr * 0.5, y + Math.sin(a * 0.7) * rr * 0.45, rr * 0.33, rr * 0.33, '#191919'); }
+  ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.lineWidth = 1; ctx.strokeStyle = '#282828'; ctx.stroke();
+}
+function drawIndicators(below) {
+  const h = game.human; if (!h) return;
+  const s = S * FIG;
+  if (below) {
+    const [x, y] = P(h.pos.x, h.pos.y);
+    ctx.beginPath(); ctx.ellipse(x, y, 0.7 * s, 0.7 * s * KZ, 0, 0, Math.PI * 2); ctx.lineWidth = Math.max(2, 0.08 * s); ctx.strokeStyle = '#ffe61a'; ctx.stroke();
+    return;
+  }
+  const [x, y] = P(h.pos.x, h.pos.y, (2.4 + Math.sin(game.time * 5) * 0.12) * FIG);
+  const hw = Math.max(1, 0.22 * s * Math.abs(Math.cos(game.time * Math.PI))), hh = 0.25 * s;   // 빙글빙글
+  poly([[x - hw, y - hh], [x + hw, y - hh], [x, y + hh * 0.6]], '#ffe61a');
+}
+
+// ── UI ──
+const font = (px, big) => big ? `${px | 0}px 'Black Han Sans', 'Noto Sans KR', sans-serif` : `700 ${px | 0}px 'Noto Sans KR', sans-serif`;
+function text(t, px, x, y, w, h, opt = {}) {
+  ctx.font = font(px, opt.big); ctx.textBaseline = 'middle';
+  const lines = t.split('\n'), lh = px * 1.45;
+  lines.forEach((ln, i) => {
+    let tx, ty;
+    if (opt.left) { ctx.textAlign = 'left'; tx = x; ty = y + lh * (i + 0.5); }
+    else { ctx.textAlign = 'center'; tx = x + w / 2; ty = y + h / 2 - (lines.length - 1) * lh / 2 + i * lh; }
+    if (opt.shadow) { ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillText(ln, tx + 3, ty + 3); }
+    ctx.fillStyle = '#fff'; ctx.fillText(ln, tx, ty);
+  });
+}
+function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+function drawUI() {
+  const s = clamp(Math.min(W / 1440, H / 900), 0.45, 1.3);
+  const sb = [24 * s, 24 * s, Math.min(640 * s, W - 48 * s), 64 * s];
+  rect(...sb, 'rgba(0,0,0,.7)'); rect(sb[0], sb[1], 10 * s, sb[3], col(HOME_C)); rect(sb[0] + sb[2] - 10 * s, sb[1], 10 * s, sb[3], col(AWAY_C));
+  text(`${HOME}   ${game.score[0]} : ${game.score[1]}   ${AWAY}     ${Math.floor(game.minute)}'`, 32 * s, ...sb);
+  const h = game.human;
+  if (h && h.chargeVal > 0) {   // 슛 파워 게이지
+    const c = h.chargeVal, pb = [W / 2 - 200 * s, H - 110 * s - (document.body.classList.contains('touch') ? 120 : 0), 400 * s, 26 * s];
+    rect(...pb, 'rgba(0,0,0,.6)');
+    rect(pb[0] + 3 * s, pb[1] + 3 * s, (pb[2] - 6 * s) * c, pb[3] - 6 * s, col([51 + 204 * c, 230 - 179 * c, 77 - 51 * c]));
+    text("슛 파워", 32 * s, pb[0], pb[1] - 40 * s, pb[2], 36 * s, { shadow: true });
+  }
+  if (game.msgTimer > 0 && game.msg) text(game.msg, 72 * s, 0, H * 0.3, W, 120 * s, { shadow: true, big: true });
+  if (game.state === FULL_TIME) text(document.body.classList.contains('touch') ? "재시작 버튼으로 다시 하기" : "R 키로 다시 하기", 32 * s, 0, H * 0.3 + 110 * s, W, 60 * s, { shadow: true });
+  if (game.showHelp && !document.body.classList.contains('touch')) {
+    const hr = [24 * s, H - 190 * s, 600 * s, 166 * s];
+    rect(...hr, 'rgba(0,0,0,.55)');
+    text("[공격]  WASD/방향키 이동   Shift 스프린트\nJ 패스   L 스루패스   I 로빙패스(크로스)\nK 슛 (꾹 누를수록 세짐, W/S로 좌우 조준)\n[수비]  K 태클   J / Q 선수 변경\nV 카메라 줌   R 재시작   H 도움말 숨기기",
+      20 * s, hr[0] + 14 * s, hr[1] + 12 * s, hr[2], hr[3], { left: true });
+  }
+}
+function updateCamera(dt) {
+  game.zoomK += ((game.zoomed ? 1.5 : 1) - game.zoomK) * (1 - Math.exp(-5 * dt));
+  S = Math.max(Math.min(H / 45, W / 56), 10) * game.zoomK;
+  const hw = W / 2 / S, hh = H / 2 / (S * KZ), b = game.ball.pos;
+  const mx = Math.max(0, HALF_L + 12 - hw), mz = Math.max(0, HALF_W + 12 - hh);
+  game.cam = lerpV(game.cam, V(clamp(b.x, -mx, mx), clamp(b.y * 0.9, -mz, mz)), 1 - Math.exp(-3 * dt));
+}
+function draw() {
+  drawWorld(); drawGoal(1, false); drawGoal(-1, false); drawIndicators(true);
+  const things = game.players.map(p => [p.pos.y, p]); things.push([game.ball.pos.y - 0.01, null]);
+  things.sort((a, b) => b[0] - a[0]);
+  for (const [, o] of things) o ? drawPlayer(o) : drawBall();
+  drawGoal(1, true); drawGoal(-1, true); drawIndicators(false); drawUI();
+}
+
+// ───────── 키보드 / 터치 연결 ─────────
+let started = false;
+const startEl = document.getElementById('start');
+function begin() { if (started) return; started = true; startEl.classList.add('hide'); game.startMatch(); inp.queue.clear(); }
+document.getElementById('go').addEventListener('click', begin);
+addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (!started) { if (e.code === 'Enter' || e.code === 'Space') begin(); return; }
+  if (!e.repeat) inp.queue.add(e.code);
+  inp.held.add(e.code);
+});
+addEventListener('keyup', e => inp.held.delete(e.code));
+addEventListener('blur', () => inp.held.clear());
+
+const setTouch = () => { document.body.classList.add('touch'); document.getElementById('tkeys').style.display = 'grid'; };
+if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) setTouch();
+addEventListener('touchstart', setTouch, { once: true, passive: true });
+
+for (const b of document.querySelectorAll('.tb')) {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); inp.held.add('T' + k); inp.queue.add('T' + k); b.classList.add('on'); };
+  const off = () => { inp.held.delete('T' + k); b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+}
+{
+  const area = document.getElementById('stick'), base = document.getElementById('knobBase'), knob = document.getElementById('knob');
+  let id = null, ox = 0, oy = 0;
+  const show = (el, x, y) => { el.style.display = 'block'; el.style.left = x + 'px'; el.style.top = y + 'px'; };
+  area.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; area.setPointerCapture(e.pointerId); ox = e.clientX; oy = e.clientY; show(base, ox, oy); show(knob, ox, oy); });
+  area.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy), m = 50;
+    if (l > m) { dx = dx / l * m; dy = dy / l * m; }
+    show(knob, ox + dx, oy + dy);
+    inp.stick = l < 8 ? V(0, 0) : V(dx / m, -dy / m);
+  });
+  const end = e => { if (e.pointerId !== id) return; id = null; inp.stick = V(0, 0); base.style.display = knob.style.display = 'none'; };
+  area.addEventListener('pointerup', end); area.addEventListener('pointercancel', end);
+}
+
+// ───────── 메인 루프 ─────────
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
+  if (started) { inp.begin(); game.step(dt); }
+  else { game.time += dt; }
+  updateCamera(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).finally(() => requestAnimationFrame(loop));
+}
+</script>
+</body>
+</html>
