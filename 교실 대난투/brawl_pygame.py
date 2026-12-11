@@ -18,9 +18,9 @@
 
 조작법
   ★ 한 칸씩 움직이고, 공격은 정해진 칸에만 맞음 (내 앞에 점선 칸으로 보여줌)
-  [혼자]  WASD/방향키 이동, J/Space 공격(꾹 = 연속), K/Shift 대시(2칸), L/E 특수 공격
-  [2명]   1P: WASD 이동, F 공격, G 대시, H 특수
-          2P: 방향키 이동, . 공격, / 대시, , 특수  (숫자패드 1 / 2 / 3 도 됨)
+  [혼자]  WASD/방향키 이동, J/Space 공격(꾹 = 연속), K/Shift/L 특수 공격
+  [2명]   1P: WASD 이동, F 공격, G 특수
+          2P: 방향키 이동, . 공격, / 특수  (숫자패드 1 / 2 도 됨)
   처음 화면: M 방식, T 시간, P 맵, B 봇 수, L 봇 실력, Z 1P 직업, X 2P 직업
   R 다시 하기, ESC 처음 화면 / 종료
 """
@@ -178,7 +178,7 @@ JOBS = [
     dict(n='과학부', w=3, hp=100, step=0.19, cd=9, dmg=8, sk='얼음 폭탄', info='2칸 앞 3x3칸 꽁꽁 (1.5초) + 8'),
     dict(n='태권도부', w=4, hp=100, step=0.19, cd=7, dmg=16, sk='돌려차기', info='내 주변 8칸 전부 16 + 1칸 밀치기')]
 JOB_COL = [(255, 200, 40), (255, 120, 40), (255, 230, 60), (170, 235, 255), (255, 90, 160)]
-DASH_STEPS, DASH_STEP, DASH_CD = 2, 0.07, 2.2      # 대시: 2칸, 칸당 시간, 쿨타임
+DASH_STEP = 0.07                                   # 박치기 돌진: 칸당 시간
 LOCK, STUN = 0.12, 0.18                            # 공격 후 못 움직이는 시간, 맞으면 멈칫하는 시간
 RESPAWN, INV, ITEM_RE, R = 3.0, 1.5, 16.0, 0.36
 BOT_CD, BOT_REACT = [1.8, 1.3, 1.0], [0.6, 0.35, 0.15]
@@ -421,10 +421,10 @@ class Ctl:
 
 KEYSETS = {
     'one': dict(u=[pygame.K_w, pygame.K_UP], d=[pygame.K_s, pygame.K_DOWN], l=[pygame.K_a, pygame.K_LEFT], r=[pygame.K_d, pygame.K_RIGHT],
-                a=[pygame.K_j, pygame.K_SPACE], s=[pygame.K_k, pygame.K_LSHIFT, pygame.K_RSHIFT], k=[pygame.K_l, pygame.K_e]),
-    'p1': dict(u=[pygame.K_w], d=[pygame.K_s], l=[pygame.K_a], r=[pygame.K_d], a=[pygame.K_f, pygame.K_c], s=[pygame.K_g, pygame.K_v], k=[pygame.K_h, pygame.K_b]),
+                a=[pygame.K_j, pygame.K_SPACE], k=[pygame.K_k, pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_l, pygame.K_e]),
+    'p1': dict(u=[pygame.K_w], d=[pygame.K_s], l=[pygame.K_a], r=[pygame.K_d], a=[pygame.K_f, pygame.K_c], k=[pygame.K_g, pygame.K_v, pygame.K_h, pygame.K_b]),
     'p2': dict(u=[pygame.K_UP], d=[pygame.K_DOWN], l=[pygame.K_LEFT], r=[pygame.K_RIGHT],
-               a=[pygame.K_PERIOD, pygame.K_KP1, pygame.K_RETURN, pygame.K_KP_ENTER], s=[pygame.K_SLASH, pygame.K_KP2, pygame.K_RSHIFT], k=[pygame.K_COMMA, pygame.K_KP3]),
+               a=[pygame.K_PERIOD, pygame.K_KP1, pygame.K_RETURN, pygame.K_KP_ENTER], k=[pygame.K_SLASH, pygame.K_KP2, pygame.K_RSHIFT, pygame.K_COMMA, pygame.K_KP3]),
 }
 
 
@@ -448,7 +448,7 @@ class KeyCtl:
                 self.order = [c] + [x for x in self.order if x != c]
         kd = self.order[0] if self.order else tap
         mv = V2(dict(u=(0, -1), d=(0, 1), l=(-1, 0), r=(1, 0))[kd]) if kd else V2(0, 0)
-        return Ctl(mv, H('a'), P('a'), P('s'), skill=P('k'))
+        return Ctl(mv, H('a'), P('a'), skill=P('k'))
 
 
 # ───────────────────────── 게임 ─────────────────────────
@@ -658,13 +658,6 @@ class Game:
         for a in ('inv', 'cd', 'dash_cd', 'slow', 'shoes', 'buf', 'lock', 'stun', 'skcd', 'frz'):
             setattr(p, a, max(0.0, getattr(p, a) - dt))
         mv, turn = c.mv, c.turn
-        # 대시: 보는 방향(또는 누른 방향)으로 2칸 슝
-        if c.dash and p.dash_cd <= 0 and p.stun <= 0 and not p.charge:
-            d = quant(mv, -1)
-            if d >= 0 and not p.moving:
-                p.dir = d
-            p.dash, p.dash_cd = DASH_STEPS, DASH_CD
-            self.puff(p.pos, 8, (230, 230, 230), 2, 0.35, 0.1)
         # 직업 특수 공격
         if c.skill and p.skcd <= 0 and p.stun <= 0 and not p.charge:
             self.skill(p, turn if turn >= 0 else quant(mv, -1))
@@ -1335,8 +1328,6 @@ class Game:
             pygame.draw.rect(sc, (60, 50, 80), (gx, gy, gw, 16), border_radius=6)
             pygame.draw.rect(sc, (190, 110, 255) if sk >= 1 else (120, 80, 170), (gx, gy, gw * sk, 16), border_radius=6)
             self.text(sc, J['sk'] + (' OK!' if sk >= 1 else f' {int(math.ceil(p.skcd))}'), 13, (gx + gw / 2, gy + 8), shadow=False)
-            dk = 1 - p.dash_cd / DASH_CD
-            pygame.draw.arc(sc, (95, 168, 255) if dk >= 1 else (120, 120, 130), (bx + bw - 36, by + 28, 22, 22), math.pi / 2, math.pi / 2 + math.pi * 2 * max(0.01, dk), 3)
             if p.dead and self.state == 'play':
                 self.text(sc, f'{max(1, int(math.ceil(p.respawn)))}초 뒤 부활', 24, (bx + bw / 2, by - 20))
         # 킬 로그
@@ -1414,7 +1405,7 @@ class Game:
             pygame.draw.rect(sc, (255, 225, 77) if k == '1' else (59, 123, 255), b, border_radius=14)
             self.text(sc, f'{k} 키 : {n}', 22, b.center, (26, 26, 26) if k == '1' else (255, 255, 255), shadow=False)
             y += 58
-        self.text(sc, '1P: WASD · J 공격 · K 대시 · L 특수   (2명: 1P F/G/H, 2P 방향키 . / ,)', 15, (W / 2, r.bottom - 26), (210, 230, 215), shadow=False)
+        self.text(sc, '1P: WASD 이동 · J 공격 · K/Shift/L 특수   (2명: 1P F 공격 G 특수, 2P 방향키 . 공격 / 특수)', 15, (W / 2, r.bottom - 26), (210, 230, 215), shadow=False)
 
     def key_title(self, k):
         ru = self.rule
@@ -1581,11 +1572,8 @@ def bot_think(g, p, dt):
             out.mv, out.turn = V2(0, 0), atk_dir
             out.atk = react and p.cd <= 0
         md = abs(tc[0] - cx) + abs(tc[1] - cy)
-        if p.weapon == 1 and atk_dir < 0 and 3 <= md <= 4 and (tc[0] == cx or tc[1] == cy) and react and random.random() < 0.03 * (lvl + 1):
-            out.dash = True
-            out.mv = V2((tc[0] > cx) - (tc[0] < cx), (tc[1] > cy) - (tc[1] < cy))
         if p.hp < 30 and tgt.hp > 50 and md <= 2 and random.random() < 0.02 * (lvl + 1):
-            out.mv, out.turn, out.atk, out.dash = V2(((cx > tc[0]) - (cx < tc[0])) or 1, 0), -1, False, True
+            out.mv, out.turn, out.atk = V2(((cx > tc[0]) - (cx < tc[0])) or 1, 0), -1, False
         # 특수 공격 (봇 실력에 따라 자주/가끔)
         if p.skcd <= 0 and react and random.random() < [0.04, 0.1, 0.25][lvl]:
             sd = bot_skill(p, tc, cx, cy, md)

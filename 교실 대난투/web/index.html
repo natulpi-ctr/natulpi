@@ -75,8 +75,7 @@ body.touch.playing #pad{display:block}
 .btns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:14px;pointer-events:auto}
 .tb{border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(10,14,22,.45);color:#fff;font:400 18px 'Black Han Sans',sans-serif;display:grid;place-items:center;touch-action:none}
 .tb.atk{width:96px;height:96px;background:rgba(230,50,50,.6);font-size:24px}
-.tb.dash{width:68px;height:68px;background:rgba(59,123,255,.6)}
-.tb.skill{width:68px;height:68px;background:rgba(160,70,255,.65);font-size:15px}
+.tb.skill{width:76px;height:76px;background:rgba(160,70,255,.65);font-size:16px;margin-bottom:56px}
 .tb.skill.wait{background:rgba(60,40,90,.55);color:#cbb}
 .tcol{display:flex;flex-direction:column;gap:12px}
 /* 직업 고르기 */
@@ -134,16 +133,14 @@ body.touch.playing #pad{display:block}
     <div class="keys key-only" id="kkeys">
       <kbd>WASD / 방향키</kbd><span>한 칸씩 이동 (보는 방향으로 공격)</span>
       <kbd>J / Space</kbd><span>공격 · 점선 칸에만 맞아 (꾹 = 연속)</span>
-      <kbd>K / Shift</kbd><span>대시 (2칸 슝)</span>
-      <kbd>L / E</kbd><span>특수 공격 (보라색 동그라미 차면)</span>
-      <kbd>2명 모드</kbd><span>1P: WASD · F 공격 · G 대시 · H 스킬<br>2P: 방향키 · . 공격 · / 대시 · , 스킬</span>
-      <kbd>🎮 게임패드</kbd><span>스틱 이동 · A 공격 · B 대시 · X 스킬</span>
+      <kbd>K / Shift / L</kbd><span>특수 공격 (보라색 동그라미 차면)</span>
+      <kbd>2명 모드</kbd><span>1P: WASD · F 공격 · G 특수<br>2P: 방향키 · . 공격 · / 특수</span>
+      <kbd>🎮 게임패드</kbd><span>스틱 이동 · A 공격 · B / X 특수</span>
     </div>
     <div class="keys touch-only" id="tkeys">
       <kbd>왼쪽 화면</kbd><span>드래그한 방향으로 한 칸씩 이동</span>
       <kbd>공격</kbd><span>점선 칸에만 맞아 · 옆에 붙은 적은 자동으로 돌아서 때림</span>
-      <kbd>대시</kbd><span>보는 방향으로 2칸 슝</span>
-      <kbd>스킬</kbd><span>직업 특수 공격 · 숫자는 남은 시간</span>
+      <kbd>특수</kbd><span>직업 특수 공격 · 숫자는 남은 시간</span>
     </div>
   </div>
 </div>
@@ -153,7 +150,7 @@ body.touch.playing #pad{display:block}
 
 <div id="pad">
   <div id="stick"></div><div id="knobBase"></div><div id="knob"></div>
-  <div class="btns"><div class="tcol"><div class="tb skill" data-k="k" id="skBtn">스킬</div><div class="tb dash" data-k="s">대시</div></div><div class="tb atk" data-k="a">공격</div></div>
+  <div class="btns"><div class="tb skill" data-k="k" id="skBtn">특수</div><div class="tb atk" data-k="a">공격</div></div>
 </div>
 
 <script>
@@ -448,9 +445,9 @@ const vibe = ms => { try { if (document.body.classList.contains('touch') && navi
 // ───────── 입력 ─────────
 const keys = { held: new Set(), q: new Set(), pr: new Set() };
 const SCHEMES = {
-  one: { u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], a: ['KeyJ', 'Space'], s: ['KeyK', 'ShiftLeft', 'ShiftRight'], k: ['KeyL', 'KeyE'] },
-  p1: { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], a: ['KeyF', 'KeyC'], s: ['KeyG', 'KeyV'], k: ['KeyH', 'KeyB'] },
-  p2: { u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], a: ['Period', 'Numpad1', 'Enter', 'NumpadEnter'], s: ['Slash', 'Numpad2', 'ShiftRight'], k: ['Comma', 'Numpad3'] } };
+  one: { u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], a: ['KeyJ', 'Space'], k: ['KeyK', 'ShiftLeft', 'ShiftRight', 'KeyL', 'KeyE'] },
+  p1: { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], a: ['KeyF', 'KeyC'], k: ['KeyG', 'KeyV', 'KeyH', 'KeyB'] },
+  p2: { u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], a: ['Period', 'Numpad1', 'Enter', 'NumpadEnter'], k: ['Slash', 'Numpad2', 'ShiftRight', 'Comma', 'Numpad3'] } };
 const touch = { stick: V(0, 0), held: new Set(), q: new Set(), pr: new Set() };
 const padPrev = [];
 function readPad(i) {   // i번째로 연결된 게임패드
@@ -474,11 +471,11 @@ class LocalCtl {
     }
     const kd = this.ord[0] || tap, KV = { u: V(0, -1), d: V(0, 1), l: V(-1, 0), r: V(1, 0) };
     let mv = kd ? KV[kd] : V(0, 0);
-    let atkH = H('a'), atk = P('a'), dash = P('s'), skill = P('k');
-    if (this.touch) { mv = add(mv, touch.stick); atkH = atkH || touch.held.has('a'); atk = atk || touch.pr.has('a'); dash = dash || touch.pr.has('s'); skill = skill || touch.pr.has('k'); }
-    if (this.pad !== null) { const p = readPad(this.pad); if (p) { mv = add(mv, p.mv); atkH = atkH || p.a; atk = atk || p.aP; dash = dash || p.sP; skill = skill || p.kP; } }
+    let atkH = H('a'), atk = P('a'), skill = P('k');
+    if (this.touch) { mv = add(mv, touch.stick); atkH = atkH || touch.held.has('a'); atk = atk || touch.pr.has('a'); skill = skill || touch.pr.has('k'); }
+    if (this.pad !== null) { const p = readPad(this.pad); if (p) { mv = add(mv, p.mv); atkH = atkH || p.a; atk = atk || p.aP; skill = skill || p.kP || p.sP; } }
     if (len(mv) > 1) mv = nrm(mv);
-    return { mv, atkH, atk, dash, skill, aim: null };
+    return { mv, atkH, atk, dash: false, skill, aim: null };
   }
 }
 // 온라인 친구 입력 (친구 화면에서 보내온 값)
@@ -575,11 +572,6 @@ const game = {
     if (p.dead) { if (live) { p.respawn -= dt; if (p.respawn <= 0) this.spawn(p); } return; }
     for (const k of ['inv', 'cd', 'dashCd', 'slow', 'shoes', 'buf', 'lock', 'stun', 'skCd', 'frz']) p[k] = Math.max(0, p[k] - dt);
     const mv = ctl.mv || V(0, 0), turn = ctl.turn >= 0 ? ctl.turn : -1;
-    // 대시: 보는 방향(또는 누른 방향)으로 2칸 슝
-    if (ctl.dash && p.dashCd <= 0 && p.stun <= 0 && !p.charge) {
-      const d = quant(mv, -1); if (d >= 0 && !p.moving) p.dir = d;
-      p.dash = BAL.dashSteps; p.dashCd = BAL.dashCd; this.emit(7, p.pos.x, p.pos.y, p.slot);
-    }
     // 직업 스킬
     if (ctl.skill && p.skCd <= 0 && p.stun <= 0 && !p.charge) this.skill(p, turn >= 0 ? turn : quant(mv, -1));
     // 한 칸씩 이동
@@ -750,8 +742,7 @@ function botThink(p, dt) {
     }
     if (atkDir >= 0) { out.mv = V(0, 0); out.turn = atkDir; if (react && p.cd <= 0) out.atk = true; }
     const md = Math.abs(tc[0] - cx) + Math.abs(tc[1] - cy);
-    if (p.weapon === 1 && atkDir < 0 && md >= 3 && md <= 4 && (tc[0] === cx || tc[1] === cy) && react && Math.random() < 0.03 * (lvl + 1)) { out.dash = true; out.mv = V(Math.sign(tc[0] - cx), Math.sign(tc[1] - cy)); }
-    if (p.hp < 30 && tgt.hp > 50 && md <= 2 && Math.random() < 0.02 * (lvl + 1)) { out.mv = V(Math.sign(cx - tc[0]) || 1, 0); out.turn = -1; out.atk = false; out.dash = true; }
+    if (p.hp < 30 && tgt.hp > 50 && md <= 2 && Math.random() < 0.02 * (lvl + 1)) { out.mv = V(Math.sign(cx - tc[0]) || 1, 0); out.turn = -1; out.atk = false; }
   }
   // 직업 스킬 (봇 실력에 따라 자주/가끔)
   if (p.skCd <= 0 && (!tgt || b.seen > BAL.botReact[lvl]) && Math.random() < [0.04, 0.1, 0.25][lvl]) {
@@ -1168,16 +1159,14 @@ function drawHUD(dt, focus, mine, visible) {
     if (!p.weapon || p.weapon === 4) txt(p.weapon ? '🦶' : '👊', bx + 28 * s, by + 44 * s, 18 * s, '#fff', 'center', false);
     ctx.font = FONT(14 * s); ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
     ctx.fillText(WEAP[p.weapon].n, bx + 48 * s, by + 44 * s, 110 * s);
-    const dk = net.mode === 'guest' ? (p.dashReady ? 1 : 0.3) : 1 - p.dashCd / BAL.dashCd;
-    ctx.strokeStyle = dk >= 1 ? '#5fa8ff' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.arc(bx + bw - 22 * s, by + 44 * s, 9 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(dk, 0, 1)); ctx.stroke();
     // 직업 스킬 (다 차면 반짝)
-    const J = jobOf(p), sk = clamp(1 - p.skCd / J.cd, 0, 1), skx = bx + bw - 58 * s, sky = by + 44 * s;
+    const J = jobOf(p), sk = clamp(1 - p.skCd / J.cd, 0, 1), skx = bx + bw - 26 * s, sky = by + 44 * s;
     ctx.fillStyle = sk >= 1 ? 'rgba(180,90,255,.55)' : 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.arc(skx, sky, 14 * s, 0, 7); ctx.fill();
     ctx.strokeStyle = sk >= 1 ? '#e0b0ff' : 'rgba(200,150,255,.6)'; ctx.lineWidth = 3.5 * s; ctx.beginPath(); ctx.arc(skx, sky, 14 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sk); ctx.stroke();
     ctx.globalAlpha = sk >= 1 ? 1 : 0.5; txt(J.ic, skx, sky + 1, 15 * s, '#fff', 'center', false); ctx.globalAlpha = 1;
     if (sk < 1) txt(String(Math.ceil(p.skCd)), skx + 12 * s, sky + 10 * s, 11 * s, '#fff', 'center', false);
-    if (p.shoes > 0) txt('👟', bx + bw - 88 * s, by + 44 * s, 15 * s, '#fff', 'center', false);
-    if (i === 0 && local.mode !== 'duo') { const el = $('skBtn'); if (el) { const t = J.ic + (sk >= 1 ? ' 스킬' : ' ' + Math.ceil(p.skCd)); if (el.textContent !== t) el.textContent = t; el.classList.toggle('wait', sk < 1); } }
+    if (p.shoes > 0) txt('👟', bx + bw - 58 * s, by + 44 * s, 15 * s, '#fff', 'center', false);
+    if (i === 0 && local.mode !== 'duo') { const el = $('skBtn'); if (el) { const t = J.ic + (sk >= 1 ? ' 특수' : ' ' + Math.ceil(p.skCd)); if (el.textContent !== t) el.textContent = t; el.classList.toggle('wait', sk < 1); } }
     if (p.dead && game.state === 'play') txt(`${Math.max(1, Math.ceil(p.respawn))}초 뒤 부활`, local.mode === 'duo' ? bx + bw / 2 : W / 2, local.mode === 'duo' ? by - 20 * s : H * 0.62, 26 * s, '#fff');
   });
   // 방 이름 알림
