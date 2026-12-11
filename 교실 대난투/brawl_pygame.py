@@ -1366,7 +1366,7 @@ class Game:
         dim = pygame.Surface((W, H), pygame.SRCALPHA)
         dim.fill((5, 12, 8, 175))
         sc.blit(dim, (0, 0))
-        cw, ch = 660, 690
+        cw, ch = 660, 800
         r = pygame.Rect(W / 2 - cw / 2, H / 2 - ch / 2, cw, ch)
         pygame.draw.rect(sc, (30, 66, 50), r, border_radius=18)
         pygame.draw.rect(sc, (138, 90, 43), r, 6, border_radius=18)
@@ -1392,6 +1392,13 @@ class Game:
         if J:
             self.text(sc, f"1P {J['n']}: {WEAP[J['w']]['n']} ({WEAP[J['w']]['info']})", 15, (W / 2, y + 6), (225, 210, 255), shadow=False)
             self.text(sc, f"특수 {J['sk']}: {J['info']}", 15, (W / 2, y + 26), (225, 210, 255), shadow=False)
+            # 공격 범위 칸 그림 (기본 / 특수)
+            for i, sp in enumerate((False, True)):
+                px = int(W / 2 - 206 + i * 220)
+                draw_job_pic(sc, job_pic(self.picks[0], sp), px, y + 44, 16)
+                self.text(sc, (J['sk'] if sp else WEAP[J['w']]['n']), 14, (px + 96, y + 136), (225, 210, 255), shadow=False)
+            self.text(sc, '파란 동그라미 = 나(오른쪽 봄) · 칠한 칸 = 맞는 칸 · 점선 = 날아가는 길 · 화살표 = 밀려남', 13, (W / 2, y + 156), (180, 205, 190), shadow=False)
+            y += 132
         y += 48
         for k, n in (('1', '혼자 하기 (vs 봇)'), ('2', '한 키보드로 2명')):
             b = pygame.Rect(r.x + 70, y, cw - 140, 46)
@@ -1426,6 +1433,80 @@ class Game:
             self.setup('solo')
         elif k in (pygame.K_2, pygame.K_KP2):
             self.setup('duo')
+
+
+# ───────────────────────── 직업 공격 범위 그림 ─────────────────────────
+def job_pic(j, sp):
+    # 12x5칸 그림 정보 (나는 왼쪽, 오른쪽을 봄)
+    J = JOBS[j]
+    o = dict(me=1, hit=[], path=[], push=[], desk=[], tgt=None, dash=False, c=JOB_COL[j] if sp else (255, 90, 90))
+
+    def row(a, b, y):
+        o['hit'].extend((x, y) for x in range(a, b + 1))
+    if not sp:
+        w = J['w']
+        if w == 0:
+            row(2, 2, 2)
+        elif w == 1:
+            for y in (1, 2, 3):
+                row(2, 2, y)
+            o['push'].append((2, 2, 1, 0, 1))
+        elif w == 2:
+            row(2, 8, 2)
+        elif w == 3:
+            for y in (1, 2, 3):
+                row(4, 6, y)
+            o['path'], o['tgt'] = [(4, 2)], (5, 2)
+        else:
+            row(2, 3, 2)
+    elif j == 0:
+        for y in (1, 2, 3):
+            row(2, 2, y)
+            o['push'].append((2, y, 1, 0, 3))
+    elif j == 1:
+        row(2, 4, 2)
+        o['push'].append((4, 2, 1, 0, 2))
+        o['dash'] = True
+    elif j == 2:
+        row(2, 11, 2)
+        o['desk'] = [(5, 2), (8, 2)]
+    elif j == 3:
+        for y in (1, 2, 3):
+            row(2, 4, y)
+        o['path'], o['tgt'] = [(3, 2)], (3, 2)
+    else:
+        o['me'] = 2
+        o['hit'] = [(x, y) for y in (1, 2, 3) for x in (1, 2, 3) if (x, y) != (2, 2)]
+        o['push'] = [(3, 2, 1, 0, 1), (1, 2, -1, 0, 1), (2, 1, 0, -1, 1), (2, 3, 0, 1, 1)]
+    return o
+
+
+def draw_job_pic(sc, o, X, Y, cs):
+    pygame.draw.rect(sc, (22, 36, 29), (X, Y, 12 * cs, 5 * cs), border_radius=6)
+    for y in range(5):
+        for x in range(12):
+            pygame.draw.rect(sc, (45, 62, 54), (X + x * cs, Y + y * cs, cs, cs), 1)
+    for x, y in o['hit']:
+        pygame.draw.rect(sc, tuple(int(v * 0.65) for v in o['c']), (X + x * cs + 1, Y + y * cs + 1, cs - 2, cs - 2))
+        pygame.draw.rect(sc, o['c'], (X + x * cs + 1, Y + y * cs + 1, cs - 2, cs - 2), 1)
+    for x, y in o['desk']:   # 책상 (뚫고 지나감)
+        pygame.draw.rect(sc, (139, 90, 43), (X + x * cs + 4, Y + y * cs + 4, cs - 8, cs - 8))
+    mx, my = X + (o['me'] + 0.5) * cs, Y + 2.5 * cs
+    if o['path']:   # 날아가는 길 (점선)
+        ex = X + (o['path'][-1][0] + 0.5) * cs
+        for k in range(int(mx), int(ex), 6):
+            pygame.draw.line(sc, (230, 230, 230), (k, my), (min(k + 3, ex), my), 1)
+    if o['tgt']:
+        pygame.draw.circle(sc, (255, 255, 255), (int(X + (o['tgt'][0] + 0.5) * cs), int(Y + (o['tgt'][1] + 0.5) * cs)), 3)
+    if o['dash']:
+        pygame.draw.line(sc, (230, 230, 230), (mx + 6, my), (X + 4.2 * cs, my), 2)
+    for x, y, dx, dy, n in o['push']:   # 밀려나는 화살표
+        x0, y0 = X + (x + 0.5) * cs, Y + (y + 0.5) * cs
+        x1, y1 = x0 + dx * n * cs, y0 + dy * n * cs
+        pygame.draw.line(sc, (255, 255, 255), (x0, y0), (x1, y1), 2)
+        pygame.draw.polygon(sc, (255, 255, 255), [(x1 + dx * 3, y1 + dy * 3), (x1 - dx * 4 - dy * 4, y1 - dy * 4 - dx * 4), (x1 - dx * 4 + dy * 4, y1 - dy * 4 + dx * 4)])
+    pygame.draw.circle(sc, (59, 123, 255), (int(mx), int(my)), int(cs * 0.4))
+    pygame.draw.polygon(sc, (255, 255, 255), [(mx + 5, my), (mx - 1, my - 4), (mx - 1, my + 4)])
 
 
 # ───────────────────────── 봇 ─────────────────────────
