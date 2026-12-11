@@ -368,7 +368,7 @@ const JOBS = [
   { n: '씨름부', ic: '💪', w: 0, hp: 100, step: 0.19, cd: 7, dmg: 20, sk: '박치기', info: '앞으로 3칸 돌진! 부딪힌 적 20 + 2칸 밀치기 + 기절' },
   { n: '양궁부', ic: '🎯', w: 2, hp: 100, step: 0.19, cd: 8, dmg: 18, sk: '관통샷', info: '일직선 10칸, 책상 뚫고 줄에 선 적 다 맞힘 (18)' },
   { n: '과학부', ic: '🧪', w: 3, hp: 100, step: 0.19, cd: 9, dmg: 8, sk: '얼음 폭탄', info: '2칸 앞 3×3칸 꽁꽁 얼리기 (1.5초) + 8' },
-  { n: '태권도부', ic: '🥋', w: 4, hp: 100, step: 0.18, cd: 7, dmg: 16, sk: '돌려차기', info: '내 주변 8칸 전부 16 + 1칸 밀치기' }];
+  { n: '태권도부', ic: '🥋', w: 4, hp: 100, step: 0.19, cd: 7, dmg: 16, sk: '돌려차기', info: '내 주변 8칸 전부 16 + 1칸 밀치기' }];
 const jobOf = p => JOBS[p && p.job] || JOBS[0];
 const maxHp = p => jobOf(p).hp;
 const stepOf = p => jobOf(p).step * (p.slow > 0 ? 1.6 : 1) * (p.shoes > 0 ? 0.7 : 1);
@@ -1608,7 +1608,7 @@ function showJobs() {
     row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.job === myJob[who]));
     const J = JOBS[myJob[who]];
     const el = $('jinfo' + who);
-    el.innerHTML = J ? `<b>${J.ic} ${J.n}</b> · 체력 ${J.hp}${J.step > 0.2 ? ' · 좀 느려' : J.step < 0.19 ? ' · 조금 빨라' : ''}<br>👊 기본 <b>${WEAP[J.w].n}</b>: ${WEAP[J.w].info}<br>✨ 특수 <b>${J.sk}</b>: ${J.info} (${J.cd}초)` : '🎲 판마다 아무 직업이나 랜덤으로!';
+    el.innerHTML = J ? `<b>${J.ic} ${J.n}</b> · 체력 ${J.hp}<br>👊 기본 <b>${WEAP[J.w].n}</b>: ${WEAP[J.w].info}<br>✨ 특수 <b>${J.sk}</b>: ${J.info} (${J.cd}초)` : '🎲 판마다 아무 직업이나 랜덤으로!';
     if (J) {   // 칸 그림
       const box = document.createElement('div'); box.className = 'jpics';
       for (const sp of [0, 1]) {
