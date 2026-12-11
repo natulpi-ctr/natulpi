@@ -66,6 +66,7 @@ body.lefty #stick{left:auto;right:0}
 body.lefty .btns{right:auto;left:max(12px,env(safe-area-inset-left));direction:rtl}
 .tb{border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(10,14,22,.45);color:#fff;font:700 calc(14px*var(--tbs,1)) 'Noto Sans KR',sans-serif;display:grid;place-items:center;touch-action:none}
 .tb.on{background:rgba(255,230,26,.7);color:#111}
+.tb.lock{background:rgba(255,138,26,.85);color:#111;box-shadow:0 0 14px rgba(255,138,26,.8)}
 .tb.big{grid-column:3;grid-row:1/3;align-self:center;width:calc(84px*var(--tbs,1));height:calc(84px*var(--tbs,1));justify-self:center;background:rgba(230,38,38,.55);font-size:calc(17px*var(--tbs,1))}
 .tb.dim{opacity:.45}
 .tb.def{background:rgba(59,123,255,.6)}
@@ -123,7 +124,7 @@ body.lefty .btns{right:auto;left:max(12px,env(safe-area-inset-left));direction:r
     <button id="setBtn" class="link">⚙ 조작 설정 (키보드 · 패드 · 터치)</button>
     <p id="padNote" class="pad-note" hidden>🎮 게임패드 연결됨 · A 버튼으로 혼자 하기 시작</p>
     <div class="keys key-only" id="kkeys">
-      <kbd>WASD / 방향키</kbd><span>이동 (Shift 누르면 스프린트)</span>
+      <kbd>WASD / 방향키</kbd><span>이동 (Shift 한 번 누르면 스프린트 켜짐/꺼짐)</span>
       <kbd>J</kbd><span>패스 (꾹 누를수록 세게) · 수비할 땐 선수 변경</span>
       <kbd>L</kbd><span>스루패스</span>
       <kbd>I</kbd><span>로빙패스 (크로스)</span>
@@ -136,7 +137,7 @@ body.lefty .btns{right:auto;left:max(12px,env(safe-area-inset-left));direction:r
       <kbd>왼쪽 화면</kbd><span>드래그해서 이동</span>
       <kbd>슛</kbd><span>꾹 누를수록 세짐 · 수비할 땐 태클</span>
       <kbd>패스 / 스루 / 로빙</kbd><span>꾹 누를수록 세게 (수비할 땐 패스 = 선수 변경)</span>
-      <kbd>질주 / 변경</kbd><span>스프린트 · 선수 변경 (스틱 끝까지 밀면 자동 질주)</span>
+      <kbd>질주 / 변경</kbd><span>질주 켜기/끄기 · 선수 변경 (스틱 끝까지 밀면 자동 질주)</span>
     </div>
   </div>
 </div>
@@ -213,8 +214,8 @@ const PADMAP = { 0: 'J', 1: 'K', 2: 'L', 3: 'I', 4: 'Q', 5: 'Shift', 6: 'Shift',
 // ── 조작 설정 (저장됨) ──
 const DEF_KEYS = { W: 'KeyW', S: 'KeyS', A: 'KeyA', D: 'KeyD', J: 'KeyJ', K: 'KeyK', L: 'KeyL', I: 'KeyI', Q: 'KeyQ', Shift: 'ShiftLeft', V: 'KeyV', R: 'KeyR', H: 'KeyH' };
 const DEF_PAD = { J: [0], K: [1], L: [2], I: [3], Q: [4], Shift: [5, 6, 7], V: [8], R: [9] };
-const DEF_PADOPT = { dead: 0.22, rumble: true }, DEF_TOUCH = { tsize: 1, lefty: false, autoSprint: true, vibe: true };
-const CFG = { keys: { ...DEF_KEYS }, pad: JSON.parse(JSON.stringify(DEF_PAD)), ...DEF_PADOPT, ...DEF_TOUCH };
+const DEF_PADOPT = { dead: 0.22, rumble: true }, DEF_TOUCH = { tsize: 1, lefty: false, autoSprint: true, vibe: true }, DEF_SPRINT = { sprintToggle: true };
+const CFG = { keys: { ...DEF_KEYS }, pad: JSON.parse(JSON.stringify(DEF_PAD)), ...DEF_PADOPT, ...DEF_TOUCH, ...DEF_SPRINT };
 try {
   const c = JSON.parse(localStorage.getItem('soccerCfg') || 'null');
   if (c && typeof c === 'object') {
@@ -222,7 +223,7 @@ try {
     for (const a in DEF_PAD) if (c.pad && Array.isArray(c.pad[a]) && c.pad[a].length && c.pad[a].every(i => Number.isInteger(i) && i >= 0 && i < 12)) CFG.pad[a] = c.pad[a];
     if ([0.12, 0.22, 0.32].includes(c.dead)) CFG.dead = c.dead;
     if ([0.85, 1, 1.2].includes(c.tsize)) CFG.tsize = c.tsize;
-    for (const b of ['rumble', 'lefty', 'autoSprint', 'vibe']) if (typeof c[b] === 'boolean') CFG[b] = c[b];
+    for (const b of ['rumble', 'lefty', 'autoSprint', 'vibe', 'sprintToggle']) if (typeof c[b] === 'boolean') CFG[b] = c[b];
   }
 } catch (e) { }
 const saveCfg = () => { try { localStorage.setItem('soccerCfg', JSON.stringify(CFG)); } catch (e) { } };
@@ -252,12 +253,27 @@ function fx(kind) {
   }
 }
 let padCap = null;   // 설정에서 패드 버튼 기다리는 중
+const tbSprint = document.querySelector('.tb[data-k="Shift"]');
 const local = {
   held: new Set(), queue: new Set(), pressed: new Set(), stick: V(0, 0), padHeld: new Set(), padMove: V(0, 0), hasPad: false, muted: false, raw: new Set(),
-  begin() { this.pollPad(); this.pressed = this.queue; this.queue = new Set(); },
+  sprintOn: false, movedAt: 0,
+  begin() {
+    this.pollPad(); this.pressed = this.queue; this.queue = new Set();
+    // 질주 토글: 한 번 누르면 켜지고, 다시 누르거나 0.6초 넘게 멈춰 있으면 꺼짐
+    const now = performance.now();
+    if (!CFG.sprintToggle || this.muted) this.sprintOn = false;
+    else if (this.down('Shift')) { this.sprintOn = !this.sprintOn; this.movedAt = now; }
+    if (lsq(this.move()) > 0.04) this.movedAt = now;
+    else if (this.sprintOn && now - this.movedAt > 600) this.sprintOn = false;
+    if (tbSprint) tbSprint.classList.toggle('lock', this.sprintOn);
+  },
   isHeld(k) {
     if (this.muted) return false;
-    return CODES[k].some(c => this.held.has(c)) || this.held.has('T' + k) || this.padHeld.has(k) || (k === 'Shift' && CFG.autoSprint && lsq(this.stick) > 0.85);
+    if (k === 'Shift') {
+      if (CFG.autoSprint && lsq(this.stick) > 0.85) return true;
+      if (CFG.sprintToggle) return this.sprintOn;
+    }
+    return CODES[k].some(c => this.held.has(c)) || this.held.has('T' + k) || this.padHeld.has(k);
   },
   down(k) { return !this.muted && (CODES[k].some(c => this.pressed.has(c)) || this.pressed.has('T' + k)); },
   move() {
@@ -1070,7 +1086,7 @@ function drawIndicators(below) {
   if (!mine) return;
   const [x, y] = P(mine.pos.x, mine.pos.y, (2.4 + Math.sin(game.time * 5) * 0.12) * FIG);
   const hw = Math.max(1, 0.22 * s * Math.abs(Math.cos(game.time * Math.PI))), hh = 0.25 * s;   // 빙글빙글
-  poly([[x - hw, y - hh], [x + hw, y - hh], [x, y + hh * 0.6]], '#ffe61a');
+  poly([[x - hw, y - hh], [x + hw, y - hh], [x, y + hh * 0.6]], local.isHeld('Shift') ? '#ff8a1a' : '#ffe61a');   // 질주 중이면 주황
 }
 
 // ── UI ──
@@ -1122,8 +1138,8 @@ function drawUI() {
     const hr = [24 * s, H - 190 * s, 600 * s, 166 * s];
     rect(...hr, 'rgba(0,0,0,.55)');
     text(local.hasPad
-      ? `[게임패드]  왼쪽 스틱/십자키 이동   ${PL('Shift')} 스프린트\n${PL('J')} 패스   ${PL('L')} 스루패스   ${PL('I')} 로빙패스 (꾹 누를수록 세게)\n${PL('K')} 슛 (꾹 누를수록 세짐, 위/아래로 조준)\n[수비]  ${PL('K')} 태클   ${PL('J')} / ${PL('Q')} 선수 변경\n${PL('V')} 카메라 줌   ${PL('R')} 재시작   ${KL('H')} 도움말 숨기기   Esc 설정`
-      : `[공격]  ${KL('W')}${KL('A')}${KL('S')}${KL('D')}/방향키 이동   ${KL('Shift')} 스프린트\n${KL('J')} 패스   ${KL('L')} 스루패스   ${KL('I')} 로빙패스 (꾹 누를수록 세게)\n${KL('K')} 슛 (꾹 누를수록 세짐, ${KL('W')}/${KL('S')}로 좌우 조준)\n[수비]  ${KL('K')} 태클   ${KL('J')} / ${KL('Q')} 선수 변경\n${KL('V')} 카메라 줌   ${KL('R')} 재시작   ${KL('H')} 도움말 숨기기   Esc 설정`,
+      ? `[게임패드]  왼쪽 스틱/십자키 이동   ${PL('Shift')} 스프린트${CFG.sprintToggle ? ' (켜기/끄기)' : ''}\n${PL('J')} 패스   ${PL('L')} 스루패스   ${PL('I')} 로빙패스 (꾹 누를수록 세게)\n${PL('K')} 슛 (꾹 누를수록 세짐, 위/아래로 조준)\n[수비]  ${PL('K')} 태클   ${PL('J')} / ${PL('Q')} 선수 변경\n${PL('V')} 카메라 줌   ${PL('R')} 재시작   ${KL('H')} 도움말 숨기기   Esc 설정`
+      : `[공격]  ${KL('W')}${KL('A')}${KL('S')}${KL('D')}/방향키 이동   ${KL('Shift')} 스프린트${CFG.sprintToggle ? ' (켜기/끄기)' : ''}\n${KL('J')} 패스   ${KL('L')} 스루패스   ${KL('I')} 로빙패스 (꾹 누를수록 세게)\n${KL('K')} 슛 (꾹 누를수록 세짐, ${KL('W')}/${KL('S')}로 좌우 조준)\n[수비]  ${KL('K')} 태클   ${KL('J')} / ${KL('Q')} 선수 변경\n${KL('V')} 카메라 줌   ${KL('R')} 재시작   ${KL('H')} 도움말 숨기기   Esc 설정`,
       20 * s, hr[0] + 14 * s, hr[1] + 12 * s, hr[2], hr[3], { left: true });
   }
 }
@@ -1515,15 +1531,17 @@ function renderSet() {
   let h = '';
   if (setTab === 'key') {
     h = KEY_ACTS.map(([a, n]) => `<div class="setrow"><span>${n}</span><button class="bind${keyCap === a ? ' wait' : ''}" data-key="${a}">${keyCap === a ? '키 눌러줘…' : KL(a)}</button></div>`).join('')
-      + '<p class="setnote">버튼을 누르고 쓸 키를 눌러. 다른 기능이랑 겹치면 서로 바뀌어. 방향키는 항상 이동이야. Esc = 취소 / 닫기 · 게임 중에 Esc 누르면 이 화면이 열려.</p>';
+      + segRow('질주 방식', 'sprintToggle', [[true, '토글 (한 번 누르면 켜짐)'], [false, '누르고 있기']]) + '<p class="setnote">버튼을 누르고 쓸 키를 눌러. 다른 기능이랑 겹치면 서로 바뀌어. 방향키는 항상 이동이야. Esc = 취소 / 닫기 · 게임 중에 Esc 누르면 이 화면이 열려.</p>';
   } else if (setTab === 'pad') {
     h = PAD_ACTS.map(([a, n]) => `<div class="setrow"><span>${n}</span><button class="bind${padCapAct === a ? ' wait' : ''}" data-pad="${a}">${padCapAct === a ? '패드 버튼 눌러줘…' : PL(a)}</button></div>`).join('')
       + segRow('스틱 감도', 'dead', [[0.12, '예민하게'], [0.22, '보통'], [0.32, '둔하게']])
+      + segRow('질주 방식', 'sprintToggle', [[true, '토글 (한 번 누르면 켜짐)'], [false, '누르고 있기']])
       + segRow('진동 (슛·태클·골)', 'rumble', [[true, '켜기'], [false, '끄기']])
       + `<p class="setnote">${local.hasPad ? '🎮 패드 연결됨.' : '패드를 연결하고 아무 버튼이나 한 번 눌러줘.'} 버튼을 누르고 쓸 패드 버튼을 눌러. 십자키는 항상 이동이야.</p>`;
   } else {
     h = segRow('버튼 크기', 'tsize', [[0.85, '작게'], [1, '보통'], [1.2, '크게']])
       + segRow('왼손 모드 (스틱 오른쪽, 버튼 왼쪽)', 'lefty', [[false, '끄기'], [true, '켜기']])
+      + segRow('질주 방식', 'sprintToggle', [[true, '토글 (한 번 누르면 켜짐)'], [false, '누르고 있기']])
       + segRow('스틱 끝까지 밀면 자동 질주', 'autoSprint', [[true, '켜기'], [false, '끄기']])
       + segRow('진동', 'vibe', [[true, '켜기'], [false, '끄기']])
       + '<p class="setnote">수비할 땐 버튼 글자가 태클 / 변경으로 바뀌어. 스틱을 끝까지 밀면 손잡이가 노랗게 되면서 질주해.</p>';
@@ -1591,7 +1609,7 @@ addEventListener('keydown', e => {
 }, true);
 // 시작 화면 조작법 목록 (바꾼 키로 보여줌)
 function renderKeys() {
-  const rows = [[`${KL('W')}${KL('A')}${KL('S')}${KL('D')} / 방향키`, `이동 (${KL('Shift')} 누르면 스프린트)`], [KL('J'), '패스 (꾹 누를수록 세게) · 수비할 땐 선수 변경'],
+  const rows = [[`${KL('W')}${KL('A')}${KL('S')}${KL('D')} / 방향키`, `이동 (${KL('Shift')} ${CFG.sprintToggle ? '한 번 누르면 스프린트 켜짐/꺼짐' : '누르고 있으면 스프린트'})`], [KL('J'), '패스 (꾹 누를수록 세게) · 수비할 땐 선수 변경'],
     [KL('L'), '스루패스'], [KL('I'), '로빙패스 (크로스)'], [KL('K'), `슛 (꾹 누를수록 세짐, ${KL('W')}/${KL('S')}로 좌우 조준) · 수비할 땐 태클`], [KL('Q'), '선수 변경'],
     [`${KL('V')} · ${KL('R')} · ${KL('H')} · Esc`, '카메라 줌 · 재시작 · 도움말 · 조작 설정'],
     ['🎮 게임패드', `스틱 이동 · ${PL('J')} 패스 · ${PL('L')} 스루 · ${PL('I')} 로빙 · ${PL('K')} 슛/태클 · ${PL('Shift')} 질주 · ${PL('Q')} 변경`]];
