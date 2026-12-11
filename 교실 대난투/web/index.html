@@ -463,10 +463,17 @@ function readPad(i) {   // i번째로 연결된 게임패드
   return { mv: V(x, y), a, s, aP: a && !pv.a, sP: s && !pv.s, kP: kk && !pv.kk };
 }
 class LocalCtl {
-  constructor(scheme, padIdx, useTouch) { this.k = SCHEMES[scheme]; this.pad = padIdx; this.touch = useTouch; }
+  constructor(scheme, padIdx, useTouch) { this.k = SCHEMES[scheme]; this.pad = padIdx; this.touch = useTouch; this.ord = []; }
   read() {
     const k = this.k, H = c => k[c].some(x => keys.held.has(x)), P = c => k[c].some(x => keys.pr.has(x));
-    let mv = V((H('r') ? 1 : 0) - (H('l') ? 1 : 0), (H('d') ? 1 : 0) - (H('u') ? 1 : 0));
+    // 방향키: 나중에 누른 키가 이김 (누르고 있다가 다른 키 누르면 바로 그쪽으로)
+    let tap = null;
+    for (const c of ['u', 'd', 'l', 'r']) {
+      if (!H(c)) { this.ord = this.ord.filter(x => x !== c); if (P(c)) tap = c; }   // 아주 짧게 톡 누른 것도 한 번은 들어가게
+      else if (P(c) || !this.ord.includes(c)) { this.ord = this.ord.filter(x => x !== c); this.ord.unshift(c); }
+    }
+    const kd = this.ord[0] || tap, KV = { u: V(0, -1), d: V(0, 1), l: V(-1, 0), r: V(1, 0) };
+    let mv = kd ? KV[kd] : V(0, 0);
     let atkH = H('a'), atk = P('a'), dash = P('s'), skill = P('k');
     if (this.touch) { mv = add(mv, touch.stick); atkH = atkH || touch.held.has('a'); atk = atk || touch.pr.has('a'); dash = dash || touch.pr.has('s'); skill = skill || touch.pr.has('k'); }
     if (this.pad !== null) { const p = readPad(this.pad); if (p) { mv = add(mv, p.mv); atkH = atkH || p.a; atk = atk || p.aP; dash = dash || p.sP; skill = skill || p.kP; } }

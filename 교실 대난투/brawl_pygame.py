@@ -431,14 +431,23 @@ KEYSETS = {
 class KeyCtl:
     def __init__(self, scheme, game):
         self.k, self.g = KEYSETS[scheme], game
+        self.order = []   # 누르고 있는 방향키 (나중에 누른 게 앞)
 
     def read(self):
         held, pr = self.g.held, self.g.pressed
         H = lambda c: any(held[k] for k in self.k[c])
         P = lambda c: any(k in pr for k in self.k[c])
-        mv = V2((1 if H('r') else 0) - (1 if H('l') else 0), (1 if H('d') else 0) - (1 if H('u') else 0))
-        if mv.length() > 1:
-            mv = mv.normalize()
+        # 방향키: 나중에 누른 키가 이김 (누르고 있다가 다른 키 누르면 바로 그쪽으로)
+        tap = None
+        for c in 'udlr':
+            if not H(c):
+                self.order = [x for x in self.order if x != c]
+                if P(c):
+                    tap = c   # 아주 짧게 톡 누른 것도 한 번은 들어가게
+            elif P(c) or c not in self.order:
+                self.order = [c] + [x for x in self.order if x != c]
+        kd = self.order[0] if self.order else tap
+        mv = V2(dict(u=(0, -1), d=(0, 1), l=(-1, 0), r=(1, 0))[kd]) if kd else V2(0, 0)
         return Ctl(mv, H('a'), P('a'), P('s'), skill=P('k'))
 
 
