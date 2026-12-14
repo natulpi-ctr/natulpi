@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>교실 대난투</title>
-<meta name="claude:search" content="위에서 내려다보는 학교 맵에서 최대 4명이 싸우는 대난투 게임이야. 맵은 본관, 도서관 동, 운동장 중에 고르고, 방마다 칸이 나뉘어 있어서 내가 있는 방만 보여. 직업(동아리)을 골라: 야구부 배트, 씨름부 주먹, 양궁부 새총, 과학부 물풍선, 태권도부 발차기, 펜싱부 찌르기, 테니스부 테니스공, 방송부 확성기, 농구부 농구공, 직업마다 특수 공격(홈런, 박치기, 관통샷, 얼음 폭탄, 돌려차기, 연속 찌르기, 트리플 서브, 고막 방송, 덩크슛)도 있어. 한 칸씩 움직이고 공격은 정해진 칸에만 맞아. 혼자 봇이랑, 방 코드로 친구랑 온라인 4인, 한 컴퓨터로 2명 다 돼.">
+<meta name="claude:search" content="위에서 내려다보는 학교 맵에서 최대 4명이 싸우는 대난투 게임이야. 맵은 본관, 도서관 동, 운동장, 예술동, 옥상 중에 고르고, 방마다 칸이 나뉘어 있어서 내가 있는 방만 보여. 직업(동아리)을 골라: 야구부 배트, 씨름부 주먹, 양궁부 새총, 과학부 물풍선, 태권도부 발차기, 펜싱부 찌르기, 테니스부 테니스공, 방송부 확성기, 농구부 농구공, 복싱부 잽, 낚시부 낚싯대, 미술부 물감 총, 축구부 축구공, 직업마다 특수 공격(홈런, 박치기, 관통샷, 얼음 폭탄, 돌려차기, 연속 찌르기, 트리플 서브, 고막 방송, 덩크슛, 어퍼컷, 낚아채기, 물감 웅덩이, 강슛)도 있어. 한 칸씩 움직이고 공격은 정해진 칸에만 맞아. 혼자 봇이랑, 방 코드로 친구랑 온라인 4인, 한 컴퓨터로 2명 다 돼.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -108,7 +108,7 @@ body.touch.playing #pad{display:block}
       <div class="seg"><span>방식</span><button data-mode="time">⏱ 시간제</button><button data-mode="ko">💥 KO 먼저</button></div>
       <div class="seg" id="segTime"><span>시간</span><button data-len="120">2분</button><button data-len="180">3분</button><button data-len="300">5분</button></div>
       <div class="seg" id="segKo" hidden><span>목표</span><button data-ko="5">5 KO</button><button data-ko="10">10 KO</button><button data-ko="15">15 KO</button></div>
-      <div class="seg"><span>맵</span><button data-map="0">🏫 본관</button><button data-map="1">📚 도서관</button><button data-map="2">⚽ 운동장</button><button data-map="3">🎲 랜덤</button></div>
+      <div class="seg"><span>맵</span><button data-map="0">🏫 본관</button><button data-map="1">📚 도서관</button><button data-map="2">⚽ 운동장</button><button data-map="3">🎨 예술동</button><button data-map="4">🌇 옥상</button><button data-map="5">🎲 랜덤</button></div>
       <div class="seg"><span>봇</span><button data-bots="0">없음</button><button data-bots="1">1명</button><button data-bots="2">2명</button><button data-bots="3">3명</button></div>
       <div class="seg"><span>봇 실력</span><button data-lvl="0">쉬움</button><button data-lvl="1">보통</button><button data-lvl="2">어려움</button></div>
     </div>
@@ -287,7 +287,85 @@ const MAPS = [
       { n: '운동장', x: 1, y: 1, w: 32, h: 22, f: [196, 160, 110], p: 'dirt', d: 'gym', t: 'bench', l: 'goal', deco: 'field' },
       { n: '매점', x: 34, y: 1, w: 11, h: 9, f: [230, 200, 150], p: 'check', d: 'box', t: 'counter', l: 'locker' },
       { n: '창고', x: 34, y: 11, w: 11, h: 12, f: [140, 130, 120], p: 'tile', d: 'box', t: 'table', l: 'shelf' },
-      { n: '화단', x: 1, y: 24, w: 44, h: 7, f: [110, 170, 90], p: 'grass', d: 'box', t: 'bench', l: 'locker' }] }];
+      { n: '화단', x: 1, y: 24, w: 44, h: 7, f: [110, 170, 90], p: 'grass', d: 'box', t: 'bench', l: 'locker' }] },
+  { n: '예술동', ic: '🎨', rows: [
+    '##############################################',
+    '#*............*#*.....LLL...*#*TTTTT....TTTT*#',
+    '#..TT..TT..TT..#.............#...............#',
+    '#..............#..DD.....DD..#...............#',
+    '#..TT..TT..TT..#..DD.....DD..#..DD...DD...DD.#',
+    '#......+..............+......#...............#',
+    '#............................#S..............#',
+    '#..TT..TT..TT..#....TTTTT....#..DD...DD...DD.#',
+    '#..............#.....................+.......#',
+    '#S.............#......S......................#',
+    '#LLLL......LL.*#*...........*#*.............*#',
+    '####...##############...#############...######',
+    '#*....................+.....................*#',
+    '#............................................#',
+    '#.S...#.....#.....*......*.....#.....#....S..#',
+    '#............................................#',
+    '#............................................#',
+    '#..+..#.....#.....*......*.....#.....#.......#',
+    '#............................................#',
+    '#*.........................................+*#',
+    '#########...##################...#############',
+    '#*...................*#*....................*#',
+    '#.....................#......................#',
+    '#..TTT....TTT....TTT..#..DDD..DDD....DDD..DD.#',
+    '#..TTT....TTT....TTT..#......................#',
+    '#..............................TTTTTT........#',
+    '#S.........+...................TTTTTT.....S..#',
+    '#..TTT....TTT....TTT..#......................#',
+    '#..TTT....TTT....TTT..#..DDD..DDD....DDD..DD.#',
+    '#.....................#...........+..........#',
+    '#LLLLL..........LLLL.*#*LLL..............LLL*#',
+    '##############################################'],
+    rooms: [
+      { n: '미술실', x: 1, y: 1, w: 14, h: 10, f: [222, 200, 160], p: 'wood', d: 'desk', t: 'table', l: 'shelf' },
+      { n: '방송실', x: 16, y: 1, w: 13, h: 10, f: [78, 88, 128], p: 'carpet', d: 'pc', t: 'stage', l: 'rack' },
+      { n: '조리실', x: 30, y: 1, w: 15, h: 10, f: [232, 226, 214], p: 'check', d: 'box', t: 'counter', l: 'locker' },
+      { n: '중앙 홀', x: 1, y: 12, w: 44, h: 8, f: [186, 176, 160], p: 'tile', d: 'desk', t: 'table', l: 'locker', deco: 'border', lab: [17.5, 0.15] },
+      { n: '탁구장', x: 1, y: 21, w: 21, h: 10, f: [86, 132, 186], p: 'gym', d: 'gym', t: 'table', l: 'locker' },
+      { n: '동아리방', x: 23, y: 21, w: 22, h: 10, f: [196, 150, 118], p: 'carpet', d: 'chair', t: 'table', l: 'locker' }] },
+  { n: '옥상', ic: '🌇', rows: [
+    '##############################################',
+    '#*.....LL............................LL.....*#',
+    '#......LL............................LL......#',
+    '#..............DD............DD..............#',
+    '#..S......................................S..#',
+    '#........*.........+......+.........*........#',
+    '#..LLLL................................LLLL..#',
+    '#..LLLL.......DD......LL......DD.......LLLL..#',
+    '#............................................#',
+    '#..........*..........LL..........*..........#',
+    '#...+....................................+...#',
+    '#..........*..........LL..........*..........#',
+    '#............................................#',
+    '#..LLLL.......DD......LL......DD.......LLLL..#',
+    '#..LLLL................................LLLL..#',
+    '#........*..........................*........#',
+    '#..S...........DD............DD...........S..#',
+    '#............................................#',
+    '#......LL............................LL......#',
+    '#*.....LL............................LL.....*#',
+    '########...##########....##########...########',
+    '#*...........*#*..............*#*...........*#',
+    '#.............#..**..**..**..**#.............#',
+    '#....TTTT.....#................#.....TTTT....#',
+    '#..............................#.............#',
+    '#S......D.............S........#.....D......S#',
+    '#.............#..............................#',
+    '#......+......#..**..**..**..**.......+......#',
+    '#.............#................#.............#',
+    '#...........L.#.......+........#.L...........#',
+    '#*..........L*#*..............*#*L..........*#',
+    '##############################################'],
+    rooms: [
+      { n: '옥상', x: 1, y: 1, w: 44, h: 19, f: [92, 148, 104], p: 'roof', d: 'ac', t: 'table', l: 'tank', lab: [19.5, 0.15] },
+      { n: '계단실', x: 1, y: 21, w: 13, h: 10, f: [168, 170, 176], p: 'tile', d: 'box', t: 'table', l: 'locker' },
+      { n: '텃밭', x: 15, y: 21, w: 16, h: 10, f: [118, 168, 92], p: 'grass', d: 'box', t: 'bench', l: 'locker' },
+      { n: '창고', x: 32, y: 21, w: 13, h: 10, f: [146, 136, 124], p: 'tile', d: 'box', t: 'table', l: 'shelf' }] }];
 const TW = 46, TH = 32;
 let MAP = MAPS[0].rows, ROOMS = MAPS[0].rooms, curMap = -1;
 const ROOMID = new Int8Array(TW * TH).fill(-1), SPAWNS = [], SPOTS = [], WANDER = [];
@@ -356,7 +434,11 @@ const WEAP = [
   { n: '플뢰레', melee: 1, dmg: 12, cd: 0.55, push: 0, info: '앞으로 일직선 3칸 찌르기' },
   { n: '테니스공', dmg: 13, cd: 0.55, rng: 8, spd: 13, info: '일직선 8칸, 벽에 맞으면 한 번 튕겨서 돌아옴' },
   { n: '확성기', melee: 1, dmg: 13, cd: 0.5, push: 0, info: '앞 1칸 + 그 뒤 3칸 (부채꼴 4칸)' },
-  { n: '농구공', dmg: 15, cd: 0.65, rng: 3, info: '최대 3칸 앞 (적이 있으면 그 자리)에 떨어져서 십자 5칸 펑' }];
+  { n: '농구공', dmg: 15, cd: 0.65, rng: 3, info: '최대 3칸 앞 (적이 있으면 그 자리)에 떨어져서 십자 5칸 펑' },
+  { n: '잽', melee: 1, dmg: 8, cd: 0.28, push: 0, info: '바로 앞 1칸을 엄청 빠르게 (공격 속도 1등)' },
+  { n: '낚싯대', melee: 1, dmg: 15, cd: 0.55, push: 0, info: '앞 2~3칸 (바로 앞 칸은 안 맞음)' },
+  { n: '물감 총', dmg: 10, cd: 0.5, rng: 6, spd: 12, slow: 1.5, info: '일직선 6칸, 맞으면 1.5초 느려짐' },
+  { n: '축구공', dmg: 12, cd: 0.6, rng: 6, spd: 11, info: '일직선 6칸 굴러가서 처음 맞은 적 + 1칸 밀치기' }];
 // 아이템은 가끔만: 우유(회복), 운동화(잠깐 빨라짐)
 const ITEMS = [null, null, null, null, { n: '우유', heal: 30 }, { n: '운동화', spd: 5 }];
 const ITEM_P = [0, 0, 0, 0, 55, 45];   // 나올 확률(가중치)
@@ -374,9 +456,15 @@ const JOBS = [
   { n: '테니스부', ic: '🎾', w: 6, hp: 100, step: 0.19, cd: 8, dmg: 14, sk: '트리플 서브', info: '앞 + 양쪽 대각선으로 공 3개 (각 14, 6칸)' },
   { n: '방송부', ic: '📢', w: 7, hp: 100, step: 0.19, cd: 9, dmg: 12, sk: '고막 방송', info: '앞 부채꼴 9칸에 12 + 1초 기절' },
   { n: '농구부', ic: '🏀', w: 8, hp: 100, step: 0.19, cd: 8, dmg: 22, sk: '덩크슛', info: '앞으로 최대 3칸 점프 (책상·사람 넘음) → 착지한 곳 주변 8칸 22 + 1칸 밀치기' }];
+JOBS.push(
+  { n: '복싱부', ic: '🥊', w: 9, hp: 100, step: 0.19, cd: 7, dmg: 26, sk: '어퍼컷', info: '바로 앞 1칸 26 + 1초 기절' },
+  { n: '낚시부', ic: '🎣', w: 10, hp: 100, step: 0.19, cd: 8, dmg: 10, sk: '낚아채기', info: '일직선 7칸 안 첫 적을 내 앞 2번째 칸으로 끌어오기 + 10 + 잠깐 기절' },
+  { n: '미술부', ic: '🎨', w: 11, hp: 100, step: 0.19, cd: 9, dmg: 7, sk: '물감 웅덩이', info: '2칸 앞 3×3칸에 4초 동안 웅덩이: 위에 있으면 0.5초마다 7 + 느려짐' },
+  { n: '축구부', ic: '⚽', w: 12, hp: 100, step: 0.19, cd: 8, dmg: 16, sk: '강슛', info: '일직선 9칸, 맞은 적 16 + 3칸 날려버리기 (날아가다 벽에 꽝 하면 +12 + 1초 기절)' });
 const RJ = JOBS.length;   // 이 번호 = 랜덤
 const jobOf = p => JOBS[p && p.job] || JOBS[0];
-const WICON = ['👊', '🏏', '🪨', '💦', '🦶', '🤺', '🎾', '📢', '🏀'];   // 기본 공격 아이콘
+const PAINT = [[255, 92, 160], [255, 210, 60], [80, 170, 255], [110, 220, 120]];   // 물감 색
+const WICON = ['👊', '🏏', '🪨', '💦', '🦶', '🤺', '🎾', '📢', '🏀', '🥊', '🎣', '🎨', '⚽'];   // 기본 공격 아이콘
 const maxHp = p => jobOf(p).hp;
 const stepOf = p => jobOf(p).step * (p.slow > 0 ? 1.6 : 1) * (p.shoes > 0 ? 0.7 : 1);
 const PCOL = [[59, 123, 255], [255, 77, 77], [46, 204, 113], [255, 196, 0]];
@@ -385,6 +473,7 @@ const BOT_NAMES = ['로봇 반장', '로봇 부반장', '로봇 전학생', '로
 const wallish = (x, y) => { const c = tileAt(x, y); return c === '#' || c === 'L'; };
 function attackCells(cx, cy, d, w) {
   const D = DIRS[d], fx = cx + D.x, fy = cy + D.y;
+  if (w === 10) { const out = []; for (let i = 1; i <= 3; i++) { const x = cx + D.x * i, y = cy + D.y * i; if (wallish(x, y)) break; if (i >= 2) out.push([x, y]); } return out; }   // 낚싯대: 앞 2~3칸
   if (wallish(fx, fy)) return [];
   const out = [[fx, fy]];
   if (w === 1) for (const s of [1, -1]) { const x = fx - D.y * s, y = fy + D.x * s; if (!wallish(x, y)) out.push([x, y]); }
@@ -417,7 +506,7 @@ function dunkTarget(cx, cy, d, p) {   // 덩크: 3칸 → 2칸 → 1칸 중 착�
 function weapCells(p, cx, cy, d) {
   const w = p.weapon;
   if (WEAP[w].melee) return attackCells(cx, cy, d, w);
-  if (w === 2 || w === 6) return lineCells(cx, cy, d, WEAP[w].rng);
+  if (w === 2 || w === 6 || w === 11 || w === 12) return lineCells(cx, cy, d, WEAP[w].rng);
   if (w === 8) return crossCells(...basketTarget(cx, cy, d, p));
   return blastCells(...balloonTarget(cx, cy, d, p));
 }
@@ -451,12 +540,13 @@ const cellOf = p => [Math.floor(p.pos.x), Math.floor(p.pos.y)];
 const RULE = { mode: 'time', len: 180, ko: 10, bots: 2, lvl: 1, map: 0 };
 try { const r = JSON.parse(localStorage.getItem('brawlRule') || 'null'); if (r) {
   if (['time', 'ko'].includes(r.mode)) RULE.mode = r.mode; if ([120, 180, 300].includes(r.len)) RULE.len = r.len;
-  if ([5, 10, 15].includes(r.ko)) RULE.ko = r.ko; if ([0, 1, 2, 3].includes(r.bots)) RULE.bots = r.bots; if ([0, 1, 2].includes(r.lvl)) RULE.lvl = r.lvl; if ([0, 1, 2, 3].includes(r.map)) RULE.map = r.map; } } catch (e) { }
+  if ([5, 10, 15].includes(r.ko)) RULE.ko = r.ko; if ([0, 1, 2, 3].includes(r.bots)) RULE.bots = r.bots; if ([0, 1, 2].includes(r.lvl)) RULE.lvl = r.lvl; if (Number.isInteger(r.map) && r.map >= 0 && r.map <= MAPS.length) RULE.map = r.v === 2 ? r.map : r.map === 3 ? MAPS.length : r.map; } } catch (e) { }
 let myName = ''; try { myName = (localStorage.getItem('brawlName') || '').slice(0, 8); } catch (e) { }
 const myJob = [0, RJ];   // 1P, 2P 직업 (RJ = 랜덤)
 try {
-  let j = JSON.parse(localStorage.getItem('brawlJob2') || 'null');
-  if (!Array.isArray(j)) { j = JSON.parse(localStorage.getItem('brawlJob') || 'null'); if (Array.isArray(j)) j = j.map(v => v === 5 ? RJ : v); }   // 예전 저장값 (5 = 랜덤)
+  let j = JSON.parse(localStorage.getItem('brawlJob3') || 'null');
+  if (!Array.isArray(j)) { j = JSON.parse(localStorage.getItem('brawlJob2') || 'null'); if (Array.isArray(j)) j = j.map(v => v === 9 ? RJ : v); }   // 예전 저장값 (9 = 랜덤)
+  if (!Array.isArray(j)) { j = JSON.parse(localStorage.getItem('brawlJob') || 'null'); if (Array.isArray(j)) j = j.map(v => v === 5 ? RJ : v); }   // 더 예전 (5 = 랜덤)
   if (Array.isArray(j)) j.forEach((v, i) => { if (i < 2 && v >= 0 && v <= RJ) myJob[i] = v | 0; });
 } catch (e) { }
 
@@ -545,7 +635,7 @@ class RemoteCtl {
 
 // ───────── 게임 (방장/혼자 화면에서 계산) ─────────
 const game = {
-  players: [null, null, null, null], proj: [], items: [],
+  players: [null, null, null, null], proj: [], items: [], zones: [],
   state: 'title', time: 0, clock: 0, cd: 0, ev: [], evId: 0, feed: [], ctl: [null, null, null, null], ids: ['', '', '', ''], marks: [],
   emit(t, x, y, a = -1, b = -1, c = 0) { const e = [++this.evId, t, Math.round(x * 100), Math.round(y * 100), a, b, c]; this.ev.push(e); if (this.ev.length > 24) this.ev.shift(); onEvent(e); },
   setPlayer(slot, name, bot, pick = RJ) {
@@ -581,7 +671,7 @@ const game = {
     if (!quiet) this.emit(8, p.pos.x, p.pos.y, p.slot);
   },
   start() {
-    this.proj = []; this.feed = []; this.marks = []; this.state = 'count'; this.cd = 3.2; this.clock = RULE.mode === 'time' ? RULE.len : 0; this.winner = null;
+    this.proj = []; this.zones = []; this.feed = []; this.marks = []; this.state = 'count'; this.cd = 3.2; this.clock = RULE.mode === 'time' ? RULE.len : 0; this.winner = null;
     for (const it of this.items) { it.type = 0; it.t = rnd(0.5, 3); }
     for (const p of this.players) if (p) { p.dead = true; p.job = p.pick < RJ && !p.bot ? p.pick : rndi(RJ); }
     for (const p of this.players) if (p) { p.kills = 0; p.deaths = 0; this.spawn(p, true); }
@@ -605,7 +695,7 @@ const game = {
       const c = this.ctl[p.slot], ctl = p.bot ? (live ? botThink(p, dt) : { mv: V(0, 0) }) : c && live ? c.read() : { mv: V(0, 0) };
       this.updatePlayer(p, ctl, dt, live);
     }
-    this.stepProj(dt);
+    this.stepProj(dt); this.stepZones(dt);
     this.feed = this.feed.filter(f => this.time - f.t < 6);
     if (play && RULE.mode === 'ko' && this.players.some(p => p && p.kills >= RULE.ko)) this.finish();
   },
@@ -696,6 +786,10 @@ const game = {
     } else if (p.weapon === 6) {   // 테니스공: 벽에 맞으면 한 번 튕김
       this.proj.push({ k: 5, pos: V(cx + 0.5, cy + 0.5), v: mul(DIRS[d], w.spd), life: (w.rng + 0.5) / w.spd, o: p.slot, h: 0, dmg: w.dmg, bn: 1, wi: 6 });
       this.emit(6, cx, cy, p.slot, d, 6);
+    } else if (p.weapon === 11 || p.weapon === 12) {   // 물감 총 / 축구공
+      const sk = p.weapon === 12;
+      this.proj.push({ k: sk ? 8 : 7, pos: V(cx + 0.5, cy + 0.5), v: mul(DIRS[d], w.spd), life: (w.rng + 0.5) / w.spd, o: p.slot, h: 0, dmg: w.dmg, wi: p.weapon, slow: w.slow || 0, kick: sk ? 1 : 0, d });
+      this.emit(6, cx, cy, p.slot, d, p.weapon);
     } else if (p.weapon === 8) {   // 농구공: 3칸 앞 십자
       const [tx, ty] = basketTarget(cx, cy, d, p), n = Math.abs(tx - cx) + Math.abs(ty - cy), T = 0.16 + n * 0.08;
       this.proj.push({ k: 6, pos: V(cx + 0.5, cy + 0.5), from: V(cx + 0.5, cy + 0.5), to: V(tx + 0.5, ty + 0.5), v: V(0, 0), life: T, T, o: p.slot, h: 0, tx, ty, dmg: w.dmg });
@@ -736,6 +830,27 @@ const game = {
     } else if (p.job === 7) {   // 고막 방송: 부채꼴 9칸 + 기절
       p.swing = 0.3; p.lock = BAL.lock * 2; this.emit(12, cx, cy, p.slot, d, 7);
       for (const [x, y] of coneCells(cx, cy, d, 3)) { const q = this.enemyAt(x, y, p); if (q && this.damage(q, J.dmg, p, -1, 17) && !q.dead) q.stun = Math.max(q.stun, 1); }
+    } else if (p.job === 9) {   // 어퍼컷: 앞 1칸 (앞에 없으면 옆에 붙은 적 쪽으로)
+      if (!p.moving && !attackCells(cx, cy, d, 0).some(([x, y]) => this.enemyAt(x, y, p))) for (const dd of [0, 1, 2, 3]) if (attackCells(cx, cy, dd, 0).some(([x, y]) => this.enemyAt(x, y, p))) { d = dd; p.dir = d; p.face = DIRANG[d]; break; }
+      p.swing = 0.3; p.lock = BAL.lock * 2; this.emit(12, cx, cy, p.slot, d, 9);
+      for (const [x, y] of attackCells(cx, cy, d, 0)) { const q = this.enemyAt(x, y, p); if (q && this.damage(q, J.dmg, p, -1, 19) && !q.dead) q.stun = Math.max(q.stun, 1); }
+    } else if (p.job === 10) {   // 낚아채기: 첫 적을 내 앞으로
+      p.swing = 0.3; p.lock = BAL.lock * 2; this.emit(12, cx, cy, p.slot, d, 10);
+      let q = null; for (const [x, y] of lineCells(cx, cy, d, 7)) { q = this.enemyAt(x, y, p); if (q) break; }
+      if (q && this.damage(q, J.dmg, p, -1, 20) && !q.dead && !q.dunk) {
+        const [qx, qy] = cellOf(q); let dest = null;
+        for (let i = 2; i <= 7 && !dest; i++) { const x = cx + DIRS[d].x * i, y = cy + DIRS[d].y * i; if (x === qx && y === qy) break; if (!SOLID(tileAt(x, y)) && !this.occupied(x, y, q)) dest = [x, y]; }   // 내 앞 2번째 칸 (낚싯대 닿는 곳)
+        if (dest) { const n = Math.abs(dest[0] - qx) + Math.abs(dest[1] - qy);
+          Object.assign(q, { prev: { x: qx, y: qy }, from: V(q.pos.x, q.pos.y), cell: { x: dest[0], y: dest[1] }, mt: 0, md: Math.max(0.06, n * 0.035), moving: true, kb: 0, charge: 0, combo: 0 }); }
+        q.stun = Math.max(q.stun, 0.7);
+      }
+    } else if (p.job === 11) {   // 물감 웅덩이 (2칸 앞 3×3, 4초)
+      p.swing = 0.22; p.lock = BAL.lock;
+      const [tx, ty] = iceTarget(cx, cy, d); this.zones.push({ x: tx, y: ty, t: 4, o: p.slot, tk: 0.25 });
+      this.emit(12, tx, ty, p.slot, d, 11);
+    } else if (p.job === 12) {   // 강슛
+      p.swing = 0.3; p.lock = BAL.lock; this.emit(12, cx, cy, p.slot, d, 12);
+      this.proj.push({ k: 8, pos: V(cx + 0.5, cy + 0.5), v: mul(DIRS[d], 16), life: 9.5 / 16, o: p.slot, h: 0, dmg: J.dmg, wi: 22, kick: 3, slam: true, d });
     } else {   // 덩크슛: 점프해서 착지
       const [tx, ty] = dunkTarget(cx, cy, d, p);
       this.emit(7, cx + 0.5, cy + 0.5, p.slot);
@@ -778,7 +893,7 @@ const game = {
     const keep = [];
     for (const b of this.proj) {
       b.life -= dt; let dead = false;
-      if (b.k === 2 || b.k === 5) {
+      if (b.k === 2 || b.k === 5 || b.k === 7 || b.k === 8) {
         const n = Math.max(1, Math.ceil(len(b.v) * dt / 0.2));
         for (let i = 0; i < n && !dead; i++) {
           const st = mul(b.v, dt / n); b.pos = add(b.pos, st);
@@ -788,7 +903,12 @@ const game = {
             dead = true; this.emit(4, b.pos.x, b.pos.y, -1, -1, 1); break;
           }
           const q = this.enemyAt(x, y, this.players[b.o] || { slot: -1 });
-          if (q && q.slot !== b.o) { this.damage(q, b.dmg || WEAP[2].dmg, this.players[b.o] || q, -1, b.wi || 2); dead = true; }
+          if (q && q.slot !== b.o) {
+            const src = this.players[b.o] || q;
+            if (b.kick) this.kickHit(q, b, src);
+            else if (this.damage(q, b.dmg || WEAP[2].dmg, src, -1, b.wi || 2) && b.slow && !q.dead) q.slow = Math.max(q.slow, b.slow);
+            dead = true;
+          }
         }
         if (!dead && b.life <= 0) dead = true;
       } else {
@@ -798,6 +918,25 @@ const game = {
       if (!dead) keep.push(b);
     }
     this.proj = keep;
+  },
+  kickHit(q, b, src) {   // 축구공: 밀치기 (강슛은 벽에 꽝 하면 더 아픔)
+    const [qx, qy] = cellOf(q), D = DIRS[b.d]; let free = 0;
+    for (let i = 1; i <= b.kick; i++) { const x = qx + D.x * i, y = qy + D.y * i; if (SOLID(tileAt(x, y)) || this.occupied(x, y, q)) break; free++; }
+    if (this.damage(q, b.dmg, src, b.d, b.wi, b.kick) && b.slam && free < b.kick && !q.dead) {
+      this.emit(13, q.pos.x + D.x * free, q.pos.y + D.y * free, q.slot, src.slot);
+      if (this.damage(q, 12, src, -1, 22) && !q.dead) q.stun = Math.max(q.stun, 1);
+    }
+  },
+  stepZones(dt) {   // 물감 웅덩이: 0.5초마다 7 + 느려짐
+    for (const z of this.zones) {
+      z.t -= dt; z.tk -= dt; if (z.tk > 0) continue; z.tk = 0.5;
+      const src = this.players[z.o];
+      for (const [x, y] of blastCells(z.x, z.y)) {
+        const q = this.players.find(q => q && !q.dead && q.slot !== z.o && Math.floor(q.pos.x) === x && Math.floor(q.pos.y) === y);
+        if (q && this.damage(q, JOBS[11].dmg, src || q, -1, 21) && !q.dead) q.slow = Math.max(q.slow, 1);
+      }
+    }
+    this.zones = this.zones.filter(z => z.t > 0);
   },
   burst(b) {   // 물풍선 / 얼음 폭탄 터짐: 3×3칸, 농구공: 십자 5칸
     if (b.k === 6) {
@@ -847,6 +986,7 @@ function botThink(p, dt) {
     for (const d of [p.dir, 0, 1, 2, 3]) if (has(weapCells(p, cx, cy, d))) { atkDir = d; break; }
     if (atkDir >= 0) { out.mv = V(0, 0); out.turn = atkDir; if (react && p.cd <= 0) out.atk = true; }
     const md = Math.abs(tc[0] - cx) + Math.abs(tc[1] - cy);
+    if (p.weapon === 10 && md === 1 && atkDir < 0) out.mv = V(cx - tc[0], cy - tc[1]);   // 낚싯대는 너무 붙으면 한 칸 물러남
     if (p.hp < 30 && tgt.hp > 50 && md <= 2 && Math.random() < 0.02 * (lvl + 1)) { out.mv = V(Math.sign(cx - tc[0]) || 1, 0); out.turn = -1; out.atk = false; }
   }
   // 직업 스킬 (봇 실력에 따라 자주/가끔)
@@ -871,6 +1011,10 @@ function botSkill(p, tgt, cx, cy) {
     if (p.job === 6 && md >= 2 && has(serveCells(cx, cy, d))) return d;
     if (p.job === 7 && has(coneCells(cx, cy, d, 3))) return d;
     if (p.job === 8 && md >= 2 && has(ringCells(...dunkTarget(cx, cy, d, p)))) return d;
+    if (p.job === 9 && has(attackCells(cx, cy, d, 0))) return d;
+    if (p.job === 10 && md >= 2 && has(lineCells(cx, cy, d, 7))) return d;
+    if (p.job === 11 && has(blastCells(...iceTarget(cx, cy, d)))) return d;
+    if (p.job === 12 && md >= 2 && has(lineCells(cx, cy, d, 9))) return d;
   }
   return null;
 }
@@ -898,6 +1042,10 @@ function drawMapLayer() {
     else if (R.p === 'check') { c.fillStyle = (x + y) % 2 ? col(shade(f, 0.9)) : col(shade(f, 1.05)); c.fillRect(X, Y, PX, PX); }
     else if (R.p === 'carpet') { c.fillStyle = col(shade(f, 1.12)); for (let i = 0; i < 4; i++) c.fillRect(X + 6 + (i % 2) * 20, Y + 6 + (i >> 1) * 20, 3, 3); }
     else if (R.p === 'dirt') { const h = hash(x, y); for (let i = 0; i < 5; i++) { c.fillStyle = col(shade(f, (h >> i) & 1 ? 0.86 : 1.1)); c.fillRect(X + ((h >> (i * 3)) % 34) + 2, Y + ((h >> (i * 3 + 7)) % 34) + 2, 3, 3); } }
+    else if (R.p === 'roof') {   // 옥상 초록 바닥 (줄눈 + 배수 줄)
+      c.fillStyle = col(shade(f, (hash(x, y) & 3) ? 1 : 0.97)); c.fillRect(X, Y, PX, PX);
+      c.fillStyle = col(shade(f, 0.8)); if (x % 4 === 0) c.fillRect(X, Y, 2, PX); if (y % 4 === 0) c.fillRect(X, Y, PX, 2);
+      if (y % 8 === 3) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(X, Y + PX / 2 - 1, PX, 2); } }
     else if (R.p === 'grass') { c.fillStyle = col(shade(f, x % 4 < 2 ? 1.06 : 0.95)); c.fillRect(X, Y, PX, PX); const h = hash(x, y); c.fillStyle = col(shade(f, 1.25)); for (let i = 0; i < 4; i++) c.fillRect(X + ((h >> (i * 4)) % 32) + 4, Y + ((h >> (i * 4 + 9)) % 30) + 4, 2, 6);
       if (h % 7 === 0) { c.fillStyle = ['#ffd84d', '#ff8fb1', '#ffffff'][h % 3]; c.beginPath(); c.arc(X + 20, Y + 20, 4, 0, 7); c.fill(); } }
   }
@@ -938,6 +1086,10 @@ function drawMapLayer() {
         c.fillStyle = '#3a3f4a'; c.fillRect(X + 10, Y + 27, PX - 20, 5);
       } else if (R.d === 'chair') {   // 강당 의자
         c.fillStyle = '#7a1f2b'; c.fillRect(X + 6, Y + 6, PX - 12, PX - 10); c.fillStyle = '#b8334a'; c.fillRect(X + 8, Y + 12, PX - 16, PX - 20); c.fillStyle = '#5a1620'; c.fillRect(X + 6, Y + 6, PX - 12, 6);
+      } else if (R.d === 'ac') {   // 실외기
+        c.fillStyle = '#cfd5dc'; c.fillRect(X + 2, Y + 3, PX - 4, PX - 6); c.fillStyle = '#e8ecf0'; c.fillRect(X + 2, Y + 3, PX - 4, 5);
+        c.strokeStyle = '#7d8793'; c.lineWidth = 2; c.beginPath(); c.arc(X + PX / 2, Y + PX / 2 + 2, 11, 0, 7); c.stroke();
+        c.beginPath(); c.moveTo(X + PX / 2 - 9, Y + PX / 2 + 2); c.lineTo(X + PX / 2 + 9, Y + PX / 2 + 2); c.moveTo(X + PX / 2, Y + PX / 2 - 7); c.lineTo(X + PX / 2, Y + PX / 2 + 11); c.stroke();
       } else if (R.d === 'box') {   // 상자
         c.fillStyle = '#b98a52'; c.fillRect(X + 3, Y + 3, PX - 6, PX - 6); c.fillStyle = '#d3a76c'; c.fillRect(X + 3, Y + 3, PX - 6, 6);
         c.strokeStyle = '#8a6236'; c.lineWidth = 2; c.strokeRect(X + 4, Y + 4, PX - 8, PX - 8); c.fillStyle = '#e8d3a8'; c.fillRect(X + PX / 2 - 3, Y + 3, 6, PX - 6);
@@ -968,6 +1120,11 @@ function drawMapLayer() {
       } else if (R.l === 'rack') {   // 서버 장비
         c.fillStyle = '#1f2430'; c.fillRect(X, Y, PX, PX); c.fillStyle = '#323a4c'; for (let i = 0; i < 4; i++) c.fillRect(X + 3, Y + 4 + i * 9, PX - 6, 6);
         for (let i = 0; i < 4; i++) { c.fillStyle = (x + y + i) % 3 ? '#6ee07a' : '#ff5a5a'; c.fillRect(X + PX - 9, Y + 6 + i * 9, 3, 2); }
+      } else if (R.l === 'tank') {   // 물탱크 (위에서 본 동그란 통)
+        const L = same(-1, 0), Rr = same(1, 0), U = same(0, -1), Dn = same(0, 1);
+        c.fillStyle = '#3d7fc4'; c.fillRect(X + (L ? 0 : 3), Y + (U ? 0 : 3), PX - (L ? 0 : 3) - (Rr ? 0 : 3), PX - (U ? 0 : 3) - (Dn ? 0 : 3));
+        c.fillStyle = '#5b9bdc'; c.fillRect(X + (L ? 0 : 3), Y + (U ? 0 : 3), PX - (L ? 0 : 3) - (Rr ? 0 : 3), 6);
+        if (!Rr && !Dn) { c.fillStyle = '#e8eef5'; c.beginPath(); c.arc(X + 8, Y + 8, 7, 0, 7); c.fill(); c.strokeStyle = '#2b5f94'; c.lineWidth = 2; c.stroke(); }
       } else if (R.l === 'goal') {   // 축구 골대
         c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(X, Y, PX, PX);
         c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; for (let i = 5; i < PX; i += 7) { c.beginPath(); c.moveTo(X + i, Y); c.lineTo(X + i, Y + PX); c.moveTo(X, Y + i); c.lineTo(X + PX, Y + i); c.stroke(); }
@@ -995,7 +1152,7 @@ function loadMap(i) {
   i = clamp(i | 0, 0, MAPS.length - 1);
   if (i === curMap && game.items.length) return;
   loadMapData(i);
-  game.items = SPOTS.map(s => ({ x: s.x, y: s.y, type: 0, t: rnd(0.5, 3) })); game.proj = [];
+  game.items = SPOTS.map(s => ({ x: s.x, y: s.y, type: 0, t: rnd(0.5, 3) })); game.proj = []; game.zones = [];
   marks = []; parts = []; ui.fade = {}; ui.room = -2;
   drawMapLayer();
 }
@@ -1036,7 +1193,7 @@ function onEvent(e) {
     else if (seen) puff(x, y, 5, [200, 200, 200], 2, 0.25, 0.06); }
   else if (t === 5) { if (seen) { sfx('pick'); puff(x, y, 10, [255, 230, 90], 3, 0.4, 0.08, 'star'); } if (mine(a) && ITEMS[c]) showSmall(`${ITEMS[c].n} 획득!` + (ITEMS[c].heal ? ` (+${ITEMS[c].heal})` : ' (잠깐 빨라짐!)'), 2); }
   else if (t === 6) {   // 새총: 날아갈 줄 / 물풍선: 떨어질 3×3칸 미리 보여줌 (피할 수 있게)
-    if (c === 2 || c === 6) { if (viewCanSee(x + 0.5, y + 0.5)) { sfx('shoot'); addMarks(lineCells(x, y, b, WEAP[c].rng), c === 6 ? [215, 245, 66] : [255, 230, 90], 0.22, 0.18); } }
+    if (c === 2 || c === 6 || c === 11 || c === 12) { if (viewCanSee(x + 0.5, y + 0.5)) { sfx('shoot'); addMarks(lineCells(x, y, b, WEAP[c].rng), c === 6 ? [215, 245, 66] : c === 11 ? [255, 92, 160] : c === 12 ? [240, 240, 240] : [255, 230, 90], 0.22, 0.18); } }
     else if (c === 8) { if (viewCanSee(x + 0.5, y + 0.5) || game.players[a] && viewCanSee(game.players[a].pos.x, game.players[a].pos.y)) { sfx('shoot'); addMarks(crossCells(x, y), [255, 150, 50], 0.4, 0.22); } }
     else if (viewCanSee(x + 0.5, y + 0.5) || game.players[a] && viewCanSee(game.players[a].pos.x, game.players[a].pos.y)) { sfx('shoot'); addMarks(blastCells(x, y), [70, 170, 255], 0.45, 0.22); }
     const p = game.players[a]; if (p && net.mode === 'guest') p.swing = 0.22; }
@@ -1053,8 +1210,13 @@ function onEvent(e) {
     else if (c === 6) { if (see) { sfx('skill'); sfx('shoot'); addMarks(serveCells(x, y, b), [215, 245, 66], 0.3, 0.25); } if (mine(a)) showSmall('🎾 트리플 서브!'); }
     else if (c === 7) { if (see) { sfx('horn'); sfx('skill'); addMarks(coneCells(x, y, b, 3), [190, 120, 255], 0.5, 0.55); puff(x + 0.5 + DIRS[b].x * 2, y + 0.5 + DIRS[b].y * 2, 6, [220, 180, 255], 3, 0.5, 0.25, 'ring'); } if (mine(a)) showSmall('📢 고막 방송!'); }
     else if (c === 8) { if (see) { sfx('skill'); sfx('hit'); ui.shake = Math.max(ui.shake, mine(a) ? 0.2 : 0); puff(x + 0.5, y + 0.5, 22, [255, 160, 60], 5, 0.5, 0.1); addMarks(ringCells(x, y), [255, 150, 50], 0.45, 0.55); } if (mine(a)) showSmall('🏀 덩크슛!'); }
-    if (p && net.mode === 'guest') { p.swing = c === 0 || c === 4 || c === 7 || c === 8 ? 0.3 : 0.22; if (c === 4) p.spin = 0.3; }
+    else if (c === 9) { if (see) { sfx('skill'); sfx('hit'); addMarks(attackCells(x, y, b, 0), [255, 80, 80], 0.45, 0.6); } if (mine(a)) showSmall('🥊 어퍼컷!'); }
+    else if (c === 10) { if (see) { sfx('pierce'); addMarks(lineCells(x, y, b, 7), [120, 200, 255], 0.35, 0.35); } if (mine(a)) showSmall('🎣 낚아채기!'); }
+    else if (c === 11) { if (see || (p && viewCanSee(p.pos.x, p.pos.y))) { sfx('splash'); puff(x + 0.5, y + 0.5, 22, PAINT[rndi(4)], 4, 0.5, 0.1, 'drop'); } if (mine(a)) showSmall('🎨 물감 웅덩이!'); }
+    else if (c === 12) { if (see) { sfx('skill'); sfx('shoot'); addMarks(lineCells(x, y, b, 9), [240, 240, 240], 0.25, 0.3); } if (mine(a)) showSmall('⚽ 강슛!'); }
+    if (p && net.mode === 'guest') { p.swing = [0, 4, 7, 8, 9, 10, 12].includes(c) ? 0.3 : 0.22; if (c === 4) p.spin = 0.3; }
   }
+  else if (t === 13) { if (seen || mine(a) || mine(b)) { sfx('hit'); sfx('poof'); puff(x, y, 16, [255, 255, 255], 5, 0.45, 0.1, 'star'); floatText(x, y - 0.9, '벽꽝!', [255, 225, 77]); if (mine(a)) { ui.shake = 0.35; vibe(60); } } }
   else if (t === 9) { if (c > 0) { sfx('beep'); showMsg(String(c), 0.9); } else { sfx('go'); showMsg('싸워라!', 1); } }
   else if (t === 10) { ui.msg = ''; ui.room = -2; }
   else if (t === 11) { sfx('end'); }
@@ -1066,6 +1228,12 @@ function addMarks(cells, c, life, a = 0.5) { for (const [x, y] of cells) marks.p
 let viewRooms = null;
 function viewCanSee(x, y) { if (!viewRooms) return true; const rs = roomsOf(x, y); return rs.some(r => viewRooms.includes(r)); }
 
+function soccer(x, y, r, rot = 0) {   // 축구공
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#222'; ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.57; ctx.lineTo(Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42); } ctx.fill();
+  ctx.restore();
+}
 function ball(x, y, r) {   // 농구공
   ctx.fillStyle = '#f08a24'; ctx.strokeStyle = '#5a2c06'; ctx.lineWidth = Math.max(1, r * 0.14);
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
@@ -1116,10 +1284,21 @@ function drawPlayer(p, me) {
     ctx.fillStyle = '#e74c3c'; ctx.fillRect(r * 0.55, -r * 0.14, r * 0.2, r * 0.28);
   }
   if (w === 8 && p.swing <= 0) ball(r * 1.0, r * 0.55, r * 0.36);
-  const punch = w === 0 && p.swing > 0 ? Math.sin(sw * Math.PI) * r * 0.7 : 0;
-  ctx.fillStyle = skin; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = Math.max(1, S * 0.03);
-  ctx.beginPath(); ctx.arc(r * 0.72 + punch, r * 0.62, r * 0.26, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.62, r * 0.26, 0, 7); ctx.fill(); ctx.stroke();
+  if (w === 10) {   // 낚싯대
+    const k = p.swing > 0 ? Math.sin(sw * Math.PI) : 0;
+    ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.beginPath(); ctx.moveTo(r * 0.7, r * 0.62); ctx.lineTo(r * (2.2 + k * 0.6), r * (0.2 - k * 0.3)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(r * (2.2 + k * 0.6), r * (0.2 - k * 0.3)); ctx.lineTo(r * (2.3 + k * 1.4), r * 0.5); ctx.stroke();
+  }
+  if (w === 11) {   // 붓
+    ctx.save(); ctx.translate(r * 0.75, r * 0.6); ctx.rotate(p.swing > 0 ? -0.8 + sw * 1.4 : 0.2);
+    ctx.fillStyle = '#c98b4a'; ctx.fillRect(0, -r * 0.07, r * 0.9, r * 0.14); ctx.fillStyle = col(PAINT[p.slot % 4]); ctx.beginPath(); ctx.ellipse(r * 1.0, 0, r * 0.22, r * 0.12, 0, 0, 7); ctx.fill(); ctx.restore();
+  }
+  if (w === 12 && p.swing <= 0) soccer(r * 1.05, r * 0.2, r * 0.32);
+  const punch = (w === 0 || w === 9) && p.swing > 0 ? Math.sin(sw * Math.PI) * r * 0.7 : 0, glove = w === 9;
+  ctx.fillStyle = glove ? '#d63031' : skin; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = Math.max(1, S * 0.03);
+  const hr = r * (glove ? 0.34 : 0.26);
+  ctx.beginPath(); ctx.arc(r * 0.72 + punch, r * 0.62, hr, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.62, hr, 0, 7); ctx.fill(); ctx.stroke();
   // 몸(위에서 본 머리) + 머리카락
   ctx.fillStyle = col(C); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
   ctx.strokeStyle = col(shade(C, 0.55)); ctx.lineWidth = Math.max(2, S * 0.05); ctx.stroke();
@@ -1195,6 +1374,16 @@ function draw(dt) {
     const k = m.life / m.max; ctx.fillStyle = col(m.c, m.a * k); ctx.fillRect(sx(m.x) + 1, sy(m.y) + 1, S - 2, S - 2);
     ctx.strokeStyle = col(m.c, 0.9 * k); ctx.lineWidth = 2; ctx.strokeRect(sx(m.x) + 2, sy(m.y) + 2, S - 4, S - 4);
   }
+  // 물감 웅덩이
+  for (const z of game.zones) {
+    if (z.t <= 0) continue; const k = Math.min(1, z.t / 0.6);
+    for (const [x, y] of blastCells(z.x, z.y)) {
+      if (viewRooms && !viewCanSee(x + 0.5, y + 0.5)) continue;
+      const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, X = sx(x + 0.5), Y = sy(y + 0.5);
+      ctx.fillStyle = col(PAINT[h % 4], 0.55 * k); ctx.beginPath(); ctx.ellipse(X, Y, S * 0.48, S * 0.42, (h % 7) / 7 * 3, 0, 7); ctx.fill();
+      ctx.fillStyle = col(PAINT[(h >>> 3) % 4], 0.7 * k); ctx.beginPath(); ctx.arc(X + ((h >>> 5) % 9 - 4) * S * 0.04, Y + ((h >>> 9) % 9 - 4) * S * 0.04, S * 0.16, 0, 7); ctx.fill();
+    }
+  }
   // 내 공격 범위 미리보기 (점선 칸)
   if (game.state === 'play' || game.state === 'count') for (const p of mine) {
     if (p.dead) continue;
@@ -1209,6 +1398,8 @@ function draw(dt) {
     if (viewRooms && !viewCanSee(b.pos.x, b.pos.y)) continue;
     const x = sx(b.pos.x), y = sy(b.pos.y);
     if (b.k === 2) { ctx.fillStyle = '#ddd'; ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, S * 0.09, 0, 7); ctx.fill(); ctx.stroke(); }
+    else if (b.k === 7) { ctx.fillStyle = col(PAINT[(b.o | 0) % 4]); ctx.beginPath(); ctx.arc(x, y, S * 0.13, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x - S * 0.04, y - S * 0.04, S * 0.04, 0, 7); ctx.fill(); }
+    else if (b.k === 8) soccer(x, y, S * 0.16, game.time * 12);
     else if (b.k === 5) { ctx.fillStyle = '#d7f542'; ctx.strokeStyle = '#7a8f12'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, S * 0.13, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x - S * 0.1, y, S * 0.1, -1, 1); ctx.stroke(); }
     else { const h = (b.h || 0) * S; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y, S * 0.2, S * 0.1, 0, 0, 7); ctx.fill();
       if (b.k === 4) { const rr2 = S * (0.2 + (b.h || 0) * 0.06); ctx.fillStyle = '#bff0ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - h - rr2); ctx.lineTo(x + rr2, y - h); ctx.lineTo(x, y - h + rr2); ctx.lineTo(x - rr2, y - h); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -1588,7 +1779,7 @@ function snap() {
     p.weapon, p.ammo, p.kills, p.deaths, Math.round(Math.max(0, p.respawn) * 10), Math.ceil(p.skCd * 10), p.job, p.pick] : 0);
   return { st: game.state, mp: curMap, c: Math.round(game.clock * 10), ru: [RULE.mode === 'ko' ? 1 : 0, RULE.len, RULE.ko], pl, nm: game.players.map(p => p ? p.name : ''), ids: game.ids.slice(),
     pr: game.proj.map(b => [b.k, Math.round(b.pos.x * 100), Math.round(b.pos.y * 100), Math.round(b.v.x * 10), Math.round(b.v.y * 10), Math.round((b.h || 0) * 100)]),
-    it: game.items.map(i => i.type), ev: game.ev.slice(-16), wn: game.winner === undefined || game.winner === null ? -1 : game.winner,
+    it: game.items.map(i => i.type), zn: game.zones.map(z => [z.x, z.y, Math.round(z.t * 10), z.o]), ev: game.ev.slice(-16), wn: game.winner === undefined || game.winner === null ? -1 : game.winner,
     fd: game.feed.map(f => [f.a, f.b, f.w, Math.round((game.time - f.t) * 10)]) };
 }
 function applySnap(s) {
@@ -1615,6 +1806,7 @@ function applySnap(s) {
     p.name = String((s.nm && s.nm[i]) || '?').slice(0, 8);
   }
   game.proj = Array.isArray(s.pr) ? s.pr.slice(0, 40).map(b => ({ k: +b[0], pos: V(b[1] / 100, b[2] / 100), v: V(b[3] / 10, b[4] / 10), h: b[5] / 100 })) : [];
+  game.zones = Array.isArray(s.zn) ? s.zn.slice(0, 12).map(z => ({ x: (+z[0]) | 0, y: (+z[1]) | 0, t: (+z[2] || 0) / 10, o: (+z[3]) | 0 })) : [];
   if (Array.isArray(s.it)) s.it.forEach((t, i) => { if (game.items[i]) game.items[i].type = clamp((+t) | 0, 0, 5); });
   game.clock = (+s.c || 0) / 10; game.winner = +s.wn;
   if (Array.isArray(s.fd)) game.feed = s.fd.map(f => ({ a: +f[0], b: +f[1], w: +f[2], t: game.time - (+f[3] || 0) / 10 }));
@@ -1644,6 +1836,7 @@ function guestStep(dt) {
     p.v = mul(sub(p.pos, prev), 1 / Math.max(dt, 1e-3));
   }
   for (const b of game.proj) b.pos = add(b.pos, mul(b.v, dt));
+  for (const z of game.zones) z.t -= dt;
   if (net.hostPeer && performance.now() - net.lastSnap > 3000) net.note = '연결이 느려…';
   // 내 입력을 방장에게
   const c = game.ctl[0] ? game.ctl[0].read() : { mv: V(0, 0) };
@@ -1692,7 +1885,7 @@ function showRule() {
   document.querySelectorAll('#rule [data-lvl]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lvl === RULE.lvl));
   document.querySelectorAll('#rule [data-map]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.map === RULE.map));
   $('segTime').hidden = RULE.mode !== 'time'; $('segKo').hidden = RULE.mode !== 'ko';
-  try { localStorage.setItem('brawlRule', JSON.stringify(RULE)); } catch (e) { }
+  try { localStorage.setItem('brawlRule', JSON.stringify({ ...RULE, v: 2 })); } catch (e) { }
 }
 $('rule').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1704,7 +1897,7 @@ $('rule').addEventListener('click', e => {
 });
 // 직업 버튼
 // 직업 공격 범위 그림 (12×5칸, 나는 왼쪽에서 오른쪽을 봄)
-const JCOL = [[255, 200, 40], [255, 120, 40], [255, 230, 60], [150, 225, 255], [255, 90, 160], [120, 220, 255], [215, 245, 66], [190, 120, 255], [255, 150, 50]];
+const JCOL = [[255, 200, 40], [255, 120, 40], [255, 230, 60], [150, 225, 255], [255, 90, 160], [120, 220, 255], [215, 245, 66], [190, 120, 255], [255, 150, 50], [255, 80, 80], [120, 200, 255], [255, 92, 160], [240, 240, 240]];
 function jobPic(j, sp) {
   const J = JOBS[j], o = { me: 1, hit: [], path: [], push: [], desk: [], wall: [], tgt: null, label: null, c: sp ? JCOL[j] : [255, 90, 90] };
   const row = (a, b, y) => { for (let x = a; x <= b; x++) o.hit.push([x, y]); };
@@ -1718,7 +1911,11 @@ function jobPic(j, sp) {
     else if (w === 5) row(2, 4, 2);
     else if (w === 6) { row(2, 9, 2); for (let y = 0; y < 5; y++) o.wall.push([10, y]); o.push.push([9, 2, -1, 0, 3]); }
     else if (w === 7) { row(2, 2, 2); row(3, 3, 1); row(3, 3, 2); row(3, 3, 3); }
-    else { o.path.push([4, 2]); o.tgt = [4, 2]; row(3, 5, 2); row(4, 4, 1); row(4, 4, 3); }
+    else if (w === 8) { o.path.push([4, 2]); o.tgt = [4, 2]; row(3, 5, 2); row(4, 4, 1); row(4, 4, 3); }
+    else if (w === 9) { row(2, 2, 2); o.label = '빠름!'; }
+    else if (w === 10) row(3, 4, 2);
+    else if (w === 11) { row(2, 7, 2); o.label = '느려짐'; }
+    else { row(2, 7, 2); o.push.push([7, 2, 1, 0, 1]); }
   } else if (j === 0) { row(2, 2, 1); row(2, 2, 2); row(2, 2, 3); for (const y of [1, 2, 3]) o.push.push([2, y, 1, 0, 3]); }
   else if (j === 1) { row(2, 4, 2); o.push.push([4, 2, 1, 0, 2]); o.dash = 1; }
   else if (j === 2) { row(2, 11, 2); o.desk.push([5, 2], [8, 2]); }
@@ -1727,6 +1924,10 @@ function jobPic(j, sp) {
   else if (j === 5) { row(2, 4, 2); o.label = '×3'; }
   else if (j === 6) { row(2, 7, 2); o.hit.push([2, 1], [3, 0], [2, 3], [3, 4]); }
   else if (j === 7) { row(2, 2, 2); row(3, 3, 1); row(3, 3, 2); row(3, 3, 3); for (let y = 0; y < 5; y++) row(4, 4, y); o.label = '💫'; }
+  else if (j === 9) { row(2, 2, 2); o.label = '💫 1초'; }
+  else if (j === 10) { o.path.push([8, 2]); o.tgt = [8, 2]; row(8, 8, 2); o.push.push([8, 2, -1, 0, 5]); }
+  else if (j === 11) { o.path.push([3, 2]); o.tgt = [3, 2]; for (let y = 1; y <= 3; y++) row(2, 4, y); o.label = '4초'; }
+  else if (j === 12) { row(2, 6, 2); o.push.push([6, 2, 1, 0, 3]); for (let y = 0; y < 5; y++) o.wall.push([10, y]); o.label = ''; }
   else { o.desk.push([2, 2]); o.path.push([4, 2]); o.tgt = [4, 2]; for (let y = 1; y <= 3; y++) for (let x = 3; x <= 5; x++) if (x !== 4 || y !== 2) o.hit.push([x, y]); o.push.push([5, 2, 1, 0, 1], [4, 1, 0, -1, 1], [4, 3, 0, 1, 1]); }
   return o;
 }
@@ -1773,11 +1974,11 @@ function showJobs() {
         cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', sp ? `${J.sk} 범위: ${J.info}` : `${WEAP[J.w].n} 범위: ${WEAP[J.w].info}`);
         cap.textContent = sp ? `✨ ${J.sk}` : `👊 ${WEAP[J.w].n}`; drawPic(cv, jobPic(myJob[who], sp)); f.append(cv, cap); box.append(f);
       }
-      const leg = document.createElement('div'); leg.className = 'leg'; leg.textContent = '🔵 나 (▶ 보는 방향) · 칠한 칸 = 맞는 칸 · 점선 = 날아가는 길 · ➜ 밀려나는 칸' + (myJob[who] === 2 ? ' · 갈색 = 책상 (뚫고 지나감)' : myJob[who] === 8 ? ' · 갈색 = 책상 (점프로 넘어감) · 흰 점 = 착지' : myJob[who] === 6 ? ' · 회색 = 벽 (➜ 튕겨 돌아옴)' : myJob[who] === 7 ? ' · 💫 = 기절' : '');
+      const leg = document.createElement('div'); leg.className = 'leg'; leg.textContent = '🔵 나 (▶ 보는 방향) · 칠한 칸 = 맞는 칸 · 점선 = 날아가는 길 · ➜ 밀려나는 칸' + (myJob[who] === 2 ? ' · 갈색 = 책상 (뚫고 지나감)' : myJob[who] === 8 ? ' · 갈색 = 책상 (점프로 넘어감) · 흰 점 = 착지' : myJob[who] === 6 ? ' · 회색 = 벽 (➜ 튕겨 돌아옴)' : myJob[who] === 7 || myJob[who] === 9 ? ' · 💫 = 기절' : myJob[who] === 10 ? ' · 흰 점 = 걸린 적 (➜ 내 앞으로 끌려옴)' : myJob[who] === 11 ? ' · 흰 점 = 웅덩이 가운데' : myJob[who] === 12 ? ' · 회색 = 벽 (날아가다 부딪히면 벽꽝!)' : '');
       box.append(leg); el.append(box);
     }
   });
-  try { localStorage.setItem('brawlJob2', JSON.stringify(myJob)); } catch (e) { }
+  try { localStorage.setItem('brawlJob3', JSON.stringify(myJob)); } catch (e) { }
 }
 document.querySelectorAll('.jrow').forEach(row => row.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
