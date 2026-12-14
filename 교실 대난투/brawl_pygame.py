@@ -3,7 +3,7 @@
 🔔 교실 대난투 (파이게임 버전)
 
 - 위에서 내려다보는 학교 맵, 방(칸)마다 나뉘어 있음
-    맵 3개: 본관 / 도서관 동 / 운동장 (또는 랜덤)
+    맵 5개: 본관 / 도서관 동 / 운동장 / 예술동 / 옥상 (또는 랜덤)
 - 최대 4명: 1P(사람) + 2P(사람, 선택) + 빈 자리는 봇
 - 혼자 할 땐 내가 있는 방만 밝게 보이고, 다른 방 적은 안 보임 (2명 모드는 전체 공개)
 - 칸 단위로 움직이고, 공격은 정해진 칸에만 들어감
@@ -17,6 +17,10 @@
     테니스부: 테니스공 8칸(벽에 튕김) / 특수 트리플 서브: 앞 + 대각선 공 3개
     방송부: 확성기 부채꼴 4칸      / 특수 고막 방송: 부채꼴 9칸 + 기절
     농구부: 농구공 십자 5칸        / 특수 덩크슛: 3칸 점프 → 착지 주변 8칸 + 밀치기
+    복싱부: 잽 앞 1칸 (엄청 빠름)  / 특수 어퍼컷: 앞 1칸 26 + 1초 기절
+    낚시부: 낚싯대 앞 2~3칸        / 특수 낚아채기: 7칸 안 첫 적을 내 앞으로 끌어오기
+    미술부: 물감 총 6칸 + 느려짐   / 특수 물감 웅덩이: 3x3칸 4초 동안 계속 아픔
+    축구부: 축구공 6칸 + 밀치기    / 특수 강슛: 3칸 날려버리기 (벽에 꽝 하면 더 아픔)
 - 체력이랑 이동 속도는 다 똑같아
 - 아이템은 가끔: 우유(회복) / 운동화(잠깐 빨라짐)
 - 실행:  pip install pygame  →  python brawl_pygame.py
@@ -158,7 +162,85 @@ MAPS = [
              dict(n='운동장', x=1, y=1, w=32, h=22, f=(196, 160, 110), p='dirt', d='gym', t='bench', l='goal', deco='field'),
              dict(n='매점', x=34, y=1, w=11, h=9, f=(230, 200, 150), p='check', d='box', t='counter', l='locker'),
              dict(n='창고', x=34, y=11, w=11, h=12, f=(140, 130, 120), p='tile', d='box', t='table', l='shelf'),
-             dict(n='화단', x=1, y=24, w=44, h=7, f=(110, 170, 90), p='grass', d='box', t='bench', l='locker')])]
+             dict(n='화단', x=1, y=24, w=44, h=7, f=(110, 170, 90), p='grass', d='box', t='bench', l='locker')]),
+    dict(n='예술동', rows=[
+        '##############################################',
+        '#*............*#*.....LLL...*#*TTTTT....TTTT*#',
+        '#..TT..TT..TT..#.............#...............#',
+        '#..............#..DD.....DD..#...............#',
+        '#..TT..TT..TT..#..DD.....DD..#..DD...DD...DD.#',
+        '#......+..............+......#...............#',
+        '#............................#S..............#',
+        '#..TT..TT..TT..#....TTTTT....#..DD...DD...DD.#',
+        '#..............#.....................+.......#',
+        '#S.............#......S......................#',
+        '#LLLL......LL.*#*...........*#*.............*#',
+        '####...##############...#############...######',
+        '#*....................+.....................*#',
+        '#............................................#',
+        '#.S...#.....#.....*......*.....#.....#....S..#',
+        '#............................................#',
+        '#............................................#',
+        '#..+..#.....#.....*......*.....#.....#.......#',
+        '#............................................#',
+        '#*.........................................+*#',
+        '#########...##################...#############',
+        '#*...................*#*....................*#',
+        '#.....................#......................#',
+        '#..TTT....TTT....TTT..#..DDD..DDD....DDD..DD.#',
+        '#..TTT....TTT....TTT..#......................#',
+        '#..............................TTTTTT........#',
+        '#S.........+...................TTTTTT.....S..#',
+        '#..TTT....TTT....TTT..#......................#',
+        '#..TTT....TTT....TTT..#..DDD..DDD....DDD..DD.#',
+        '#.....................#...........+..........#',
+        '#LLLLL..........LLLL.*#*LLL..............LLL*#',
+        '##############################################'],
+         rooms=[
+             dict(n='미술실', x=1, y=1, w=14, h=10, f=(222, 200, 160), p='wood', d='desk', t='table', l='shelf'),
+             dict(n='방송실', x=16, y=1, w=13, h=10, f=(78, 88, 128), p='carpet', d='pc', t='stage', l='rack'),
+             dict(n='조리실', x=30, y=1, w=15, h=10, f=(232, 226, 214), p='check', d='box', t='counter', l='locker'),
+             dict(n='중앙 홀', x=1, y=12, w=44, h=8, f=(186, 176, 160), p='tile', d='desk', t='table', l='locker', deco='border', lab=(17.5, 0.15)),
+             dict(n='탁구장', x=1, y=21, w=21, h=10, f=(86, 132, 186), p='wood', d='gym', t='table', l='locker'),
+             dict(n='동아리방', x=23, y=21, w=22, h=10, f=(196, 150, 118), p='carpet', d='chair', t='table', l='locker')]),
+    dict(n='옥상', rows=[
+        '##############################################',
+        '#*.....LL............................LL.....*#',
+        '#......LL............................LL......#',
+        '#..............DD............DD..............#',
+        '#..S......................................S..#',
+        '#........*.........+......+.........*........#',
+        '#..LLLL................................LLLL..#',
+        '#..LLLL.......DD......LL......DD.......LLLL..#',
+        '#............................................#',
+        '#..........*..........LL..........*..........#',
+        '#...+....................................+...#',
+        '#..........*..........LL..........*..........#',
+        '#............................................#',
+        '#..LLLL.......DD......LL......DD.......LLLL..#',
+        '#..LLLL................................LLLL..#',
+        '#........*..........................*........#',
+        '#..S...........DD............DD...........S..#',
+        '#............................................#',
+        '#......LL............................LL......#',
+        '#*.....LL............................LL.....*#',
+        '########...##########....##########...########',
+        '#*...........*#*..............*#*...........*#',
+        '#.............#..**..**..**..**#.............#',
+        '#....TTTT.....#................#.....TTTT....#',
+        '#..............................#.............#',
+        '#S......D.............S........#.....D......S#',
+        '#.............#..............................#',
+        '#......+......#..**..**..**..**.......+......#',
+        '#.............#................#.............#',
+        '#...........L.#.......+........#.L...........#',
+        '#*..........L*#*..............*#*L..........*#',
+        '##############################################'],
+         rooms=[
+             dict(n='옥상', x=1, y=1, w=44, h=19, f=(92, 148, 104), p='roof', d='ac', t='table', l='tank', lab=(19.5, 0.15)),
+             dict(n='계단실', x=1, y=21, w=13, h=10, f=(168, 170, 176), p='tile', d='box', t='table', l='locker'),
+             dict(n='텃밭', x=15, y=21, w=16, h=10, f=(118, 168, 92), p='grass', d='box', t='bench', l='locker'),
+             dict(n='창고', x=32, y=21, w=13, h=10, f=(146, 136, 124), p='tile', d='box', t='table', l='shelf')])]
 TW, TH = 46, 32
 MAP, ROOMS, CUR_MAP = MAPS[0]['rows'], MAPS[0]['rooms'], 0
 
@@ -175,7 +257,11 @@ WEAP = [   # 기본 공격 (직업마다 하나씩, 무제한)
     dict(n='플뢰레', melee=True, dmg=12, cd=0.55, push=False, info='앞으로 일직선 3칸 찌르기'),
     dict(n='테니스공', melee=False, dmg=13, cd=0.55, rng=8, spd=13, info='일직선 8칸, 벽에 맞으면 한 번 튕겨 돌아옴'),
     dict(n='확성기', melee=True, dmg=13, cd=0.5, push=False, info='앞 1칸 + 그 뒤 3칸 (부채꼴 4칸)'),
-    dict(n='농구공', melee=False, dmg=15, cd=0.65, rng=3, info='최대 3칸 앞 (적 있으면 그 자리) 십자 5칸 펑')]
+    dict(n='농구공', melee=False, dmg=15, cd=0.65, rng=3, info='최대 3칸 앞 (적 있으면 그 자리) 십자 5칸 펑'),
+    dict(n='잽', melee=True, dmg=8, cd=0.28, push=False, info='바로 앞 1칸을 엄청 빠르게 (공격 속도 1등)'),
+    dict(n='낚싯대', melee=True, dmg=15, cd=0.55, push=False, info='앞 2~3칸 (바로 앞 칸은 안 맞음)'),
+    dict(n='물감 총', melee=False, dmg=10, cd=0.5, rng=6, spd=12, slow=1.5, info='일직선 6칸, 맞으면 1.5초 느려짐'),
+    dict(n='축구공', melee=False, dmg=12, cd=0.6, rng=6, spd=11, info='일직선 6칸 굴러가서 처음 맞은 적 + 1칸 밀치기')]
 # 아이템은 가끔만: 우유(회복), 운동화(잠깐 빨라짐)
 ITEMS = [None, dict(n='우유', heal=30), dict(n='운동화', spd=5.0)]
 ITEM_P = [0, 55, 45]      # 아이템 나올 확률(가중치)
@@ -189,10 +275,16 @@ JOBS = [
     dict(n='펜싱부', w=5, hp=100, step=0.19, cd=8, dmg=9, sk='연속 찌르기', info='앞 3칸을 3번 빠르게 (한 번에 9, 다 맞으면 27)'),
     dict(n='테니스부', w=6, hp=100, step=0.19, cd=8, dmg=14, sk='트리플 서브', info='앞 + 양쪽 대각선으로 공 3개 (각 14, 6칸)'),
     dict(n='방송부', w=7, hp=100, step=0.19, cd=9, dmg=12, sk='고막 방송', info='앞 부채꼴 9칸에 12 + 1초 기절'),
-    dict(n='농구부', w=8, hp=100, step=0.19, cd=8, dmg=22, sk='덩크슛', info='최대 3칸 점프 (책상·사람 넘음) → 착지 주변 8칸 22 + 밀치기')]
+    dict(n='농구부', w=8, hp=100, step=0.19, cd=8, dmg=22, sk='덩크슛', info='최대 3칸 점프 (책상·사람 넘음) → 착지 주변 8칸 22 + 밀치기'),
+    dict(n='복싱부', w=9, hp=100, step=0.19, cd=7, dmg=26, sk='어퍼컷', info='바로 앞 1칸 26 + 1초 기절'),
+    dict(n='낚시부', w=10, hp=100, step=0.19, cd=8, dmg=10, sk='낚아채기', info='일직선 7칸 첫 적을 내 앞 2번째 칸으로 끌어오기 + 10'),
+    dict(n='미술부', w=11, hp=100, step=0.19, cd=9, dmg=7, sk='물감 웅덩이', info='2칸 앞 3x3칸 웅덩이 4초: 0.5초마다 7 + 느려짐'),
+    dict(n='축구부', w=12, hp=100, step=0.19, cd=8, dmg=16, sk='강슛', info='일직선 9칸, 16 + 3칸 날려버리기 (벽에 꽝 하면 +12 + 기절)')]
 RJ = len(JOBS)   # 이 번호 = 랜덤
-JOB_COL = [(255, 200, 40), (255, 120, 40), (255, 230, 60), (170, 235, 255), (255, 90, 160), (120, 220, 255), (215, 245, 66), (190, 120, 255), (255, 150, 50)]
-WEAP_SHORT = ['주먹', '배트', '새총', '물풍선', '발차기', '플뢰레', '테니스공', '확성기', '농구공']
+JOB_COL = [(255, 200, 40), (255, 120, 40), (255, 230, 60), (170, 235, 255), (255, 90, 160), (120, 220, 255), (215, 245, 66), (190, 120, 255), (255, 150, 50),
+           (255, 80, 80), (120, 200, 255), (255, 92, 160), (240, 240, 240)]
+WEAP_SHORT = ['주먹', '배트', '새총', '물풍선', '발차기', '플뢰레', '테니스공', '확성기', '농구공', '잽', '낚싯대', '물감 총', '축구공']
+PAINT = [(255, 92, 160), (255, 210, 60), (80, 170, 255), (110, 220, 120)]   # 물감 색
 DASH_STEP = 0.07                                   # 박치기 돌진: 칸당 시간
 LOCK, STUN = 0.12, 0.18                            # 공격 후 못 움직이는 시간, 맞으면 멈칫하는 시간
 RESPAWN, INV, ITEM_RE, R = 3.0, 1.5, 16.0, 0.36
@@ -320,6 +412,15 @@ def attack_cells(cx, cy, d, w):
     """근접 공격 칸: 맨손 = 앞 1칸, 배트 = 앞 3칸"""
     dx, dy = DIRS[d]
     fx, fy = cx + dx, cy + dy
+    if w == 10:   # 낚싯대: 앞 2~3칸
+        out = []
+        for i in (1, 2, 3):
+            x, y = cx + dx * i, cy + dy * i
+            if wallish(x, y):
+                break
+            if i >= 2:
+                out.append((x, y))
+        return out
     if wallish(fx, fy):
         return []
     out = [(fx, fy)]
@@ -524,7 +625,7 @@ class Game:
         self.players = [None] * 4
         self.ctl = [None] * 4
         self.proj, self.feed, self.parts, self.texts, self.marks = [], [], [], [], []
-        self.items = []
+        self.items, self.zones = [], []
         self.state, self.mode = 'title', 'solo'
         self.time = self.clock = self.cd = 0.0
         self.msg, self.msg_t, self.small, self.small_t = '', 0.0, '', 0.0
@@ -544,7 +645,7 @@ class Game:
         self.items = [dict(x=s.x, y=s.y, type=0, t=random.uniform(0.5, 3)) for s in SPOTS]
         self.fade = [0.0] * len(ROOMS)
         self.map_S = 0
-        self.proj, self.marks, self.parts = [], [], []
+        self.proj, self.marks, self.parts, self.zones = [], [], [], []
 
     def prep_map(self):
         """경기 전에 맵 고르기 (랜덤이면 지금이랑 다른 맵)"""
@@ -582,7 +683,7 @@ class Game:
         self.state = 'title'
 
     def start(self):
-        self.proj, self.feed, self.parts, self.texts, self.marks = [], [], [], [], []
+        self.proj, self.feed, self.parts, self.texts, self.marks, self.zones = [], [], [], [], [], []
         for p in self.players:
             if p:
                 p.dead = True
@@ -648,7 +749,7 @@ class Game:
         w = p.weapon
         if WEAP[w]['melee']:
             return attack_cells(cx, cy, d, w)
-        if w in (2, 6):
+        if w in (2, 6, 11, 12):
             return line_cells(cx, cy, d, WEAP[w]['rng'])
         if w == 8:
             return cross_cells(*self.basket_target(cx, cy, d, p))
@@ -732,6 +833,7 @@ class Game:
                 c = self.ctl[p.slot].read() if (live and self.ctl[p.slot]) else Ctl()
             self.update_player(p, c, dt, live)
         self.step_proj(dt)
+        self.step_zones(dt)
         self.feed = [f for f in self.feed if self.time - f['t'] < 6]
         if play and self.rule['mode'] == 'ko' and any(p and p.kills >= self.rule['ko'] for p in self.players):
             self.finish()
@@ -871,6 +973,11 @@ class Game:
         elif p.weapon == 6:   # 테니스공: 벽에 맞으면 한 번 튕김
             self.add_marks(line_cells(cx, cy, d, w['rng']), (215, 245, 66), 0.22, 50)
             self.proj.append(dict(k=5, pos=V2(cx + 0.5, cy + 0.5), v=V2(DIRS[d]) * w['spd'], life=(w['rng'] + 0.5) / w['spd'], o=p.slot, h=0, dmg=w['dmg'], wi=6, bn=1))
+        elif p.weapon in (11, 12):   # 물감 총 / 축구공
+            sk = p.weapon == 12
+            self.add_marks(line_cells(cx, cy, d, w['rng']), (240, 240, 240) if sk else PAINT[0], 0.22, 50)
+            self.proj.append(dict(k=8 if sk else 7, pos=V2(cx + 0.5, cy + 0.5), v=V2(DIRS[d]) * w['spd'], life=(w['rng'] + 0.5) / w['spd'], o=p.slot, h=0,
+                                  dmg=w['dmg'], wi=p.weapon, bn=0, slow=w.get('slow', 0), kick=1 if sk else 0, d=d))
         elif p.weapon == 8:   # 농구공: 십자 5칸
             tx, ty = self.basket_target(cx, cy, d, p)
             T = 0.16 + (abs(tx - cx) + abs(ty - cy)) * 0.08
@@ -942,6 +1049,54 @@ class Game:
                 q = self.enemy_at(x, y, p)
                 if q and self.damage(q, J['dmg'], p, -1, 17) and not q.dead:
                     q.stun = max(q.stun, 1.0)
+        elif p.job == 9:   # 어퍼컷: 앞 1칸 (앞에 없으면 옆에 붙은 적 쪽으로)
+            hit = lambda dd: any(self.enemy_at(x, y, p) for x, y in attack_cells(cx, cy, dd, 0))
+            if not p.moving and not hit(d):
+                for dd in range(4):
+                    if hit(dd):
+                        d = p.dir = dd
+                        p.face = DIRANG[d]
+                        break
+            p.swing, p.lock = 0.3, LOCK * 2
+            cells = attack_cells(cx, cy, d, 0)
+            self.add_marks(cells, col, 0.45, 150)
+            for x, y in cells:
+                q = self.enemy_at(x, y, p)
+                if q and self.damage(q, J['dmg'], p, -1, 19) and not q.dead:
+                    q.stun = max(q.stun, 1.0)
+        elif p.job == 10:   # 낚아채기: 첫 적을 내 앞 2번째 칸으로
+            p.swing, p.lock = 0.3, LOCK * 2
+            cells = line_cells(cx, cy, d, 7)
+            self.add_marks(cells, col, 0.35, 90)
+            q = None
+            for x, y in cells:
+                q = self.enemy_at(x, y, p)
+                if q:
+                    break
+            if q and self.damage(q, J['dmg'], p, -1, 20) and not q.dead and not q.dunk:
+                qx, qy = cell_of(q)
+                dest = None
+                for i in range(2, 8):
+                    x, y = cx + DIRS[d][0] * i, cy + DIRS[d][1] * i
+                    if (x, y) == (qx, qy):
+                        break
+                    if not solid_c(tile(x, y)) and not self.occupied(x, y, q):
+                        dest = (x, y)
+                        break
+                if dest:
+                    n = abs(dest[0] - qx) + abs(dest[1] - qy)
+                    q.prev, q.frm, q.cell = (qx, qy), V2(q.pos), dest
+                    q.mt, q.md, q.moving, q.kb, q.charge, q.combo = 0.0, max(0.06, n * 0.035), True, 0, 0, 0
+                q.stun = max(q.stun, 0.7)
+        elif p.job == 11:   # 물감 웅덩이
+            p.swing, p.lock = 0.22, LOCK
+            tx, ty = ice_target(cx, cy, d)
+            self.zones.append(dict(x=tx, y=ty, t=4.0, o=p.slot, tk=0.25))
+            self.puff(V2(tx + 0.5, ty + 0.5), 22, random.choice(PAINT), 4, 0.5, 0.1)
+        elif p.job == 12:   # 강슛
+            p.swing, p.lock = 0.3, LOCK
+            self.add_marks(line_cells(cx, cy, d, 9), col, 0.25, 70)
+            self.proj.append(dict(k=8, pos=V2(cx + 0.5, cy + 0.5), v=V2(DIRS[d]) * 16, life=9.5 / 16, o=p.slot, h=0, dmg=J['dmg'], wi=22, bn=0, kick=3, slam=True, d=d))
         else:   # 덩크슛: 점프해서 착지
             tx, ty = self.dunk_target(cx, cy, d, p)
             self.puff(V2(cx + 0.5, cy + 0.5), 8, (230, 230, 230), 2, 0.35, 0.1)
@@ -1012,7 +1167,7 @@ class Game:
         for b in self.proj:
             b['life'] -= dt
             dead = False
-            if b['k'] in (2, 5):
+            if b['k'] in (2, 5, 7, 8):
                 n = max(1, int(math.ceil(b['v'].length() * dt / 0.2)))
                 for _ in range(n):
                     st = b['v'] * (dt / n)
@@ -1029,7 +1184,10 @@ class Game:
                     own = self.players[b['o']]
                     q = self.enemy_at(x, y, own)
                     if q and q.slot != b['o']:
-                        self.damage(q, b.get('dmg', WEAP[2]['dmg']), own or q, -1, b.get('wi', 2))
+                        if b.get('kick'):
+                            self.kick_hit(q, b, own or q)
+                        elif self.damage(q, b.get('dmg', WEAP[2]['dmg']), own or q, -1, b.get('wi', 2)) and b.get('slow') and not q.dead:
+                            q.slow = max(q.slow, b['slow'])
                         dead = True
                         break
                 if b['life'] <= 0:
@@ -1044,6 +1202,39 @@ class Game:
             if not dead:
                 keep.append(b)
         self.proj = keep
+
+    def kick_hit(self, q, b, src):
+        """축구공: 밀치기 (강슛은 벽에 꽝 하면 더 아픔)"""
+        qx, qy = cell_of(q)
+        dx, dy = DIRS[b['d']]
+        free = 0
+        for i in range(1, b['kick'] + 1):
+            x, y = qx + dx * i, qy + dy * i
+            if solid_c(tile(x, y)) or self.occupied(x, y, q):
+                break
+            free += 1
+        if self.damage(q, b['dmg'], src, b['d'], b['wi'], b['kick']) and b.get('slam') and free < b['kick'] and not q.dead:
+            pos = V2(q.pos.x + dx * free, q.pos.y + dy * free)
+            self.puff(pos, 16, (255, 255, 255), 5, 0.45, 0.1)
+            self.texts.append(dict(x=pos.x, y=pos.y - 0.9, t='벽꽝!', life=0.9, c=(255, 225, 77)))
+            if self.damage(q, 12, src, -1, 22) and not q.dead:
+                q.stun = max(q.stun, 1.0)
+
+    def step_zones(self, dt):
+        """물감 웅덩이: 0.5초마다 7 + 느려짐"""
+        for z in self.zones:
+            z['t'] -= dt
+            z['tk'] -= dt
+            if z['tk'] > 0:
+                continue
+            z['tk'] = 0.5
+            src = self.players[z['o']]
+            cells = blast_cells(z['x'], z['y'])
+            for q in self.players:
+                if q and not q.dead and q.slot != z['o'] and cell_of(q) in cells:
+                    if self.damage(q, JOBS[11]['dmg'], src or q, -1, 21) and not q.dead:
+                        q.slow = max(q.slow, 1.0)
+        self.zones = [z for z in self.zones if z['t'] > 0]
 
     def burst(self, b):   # 물풍선 / 얼음 폭탄 터짐: 3x3칸, 농구공: 십자 5칸
         if b['k'] == 6:
@@ -1143,6 +1334,13 @@ class Game:
                     h = hsh(x, y)
                     for i in range(4):
                         pygame.draw.rect(surf, shade(f, 0.86 if (h >> i) & 1 else 1.1), (X + (h >> (i * 3)) % max(1, S - 3), Y + (h >> (i * 3 + 7)) % max(1, S - 3), 2, 2))
+                elif p == 'roof':   # 옥상 초록 바닥
+                    if x % 4 == 0:
+                        pygame.draw.rect(surf, shade(f, 0.8), (X, Y, 2, S))
+                    if y % 4 == 0:
+                        pygame.draw.rect(surf, shade(f, 0.8), (X, Y, S, 2))
+                    if y % 8 == 3:
+                        pygame.draw.rect(surf, shade(f, 1.15), (X, Y + S // 2 - 1, S, 2))
                 elif p == 'grass':
                     pygame.draw.rect(surf, shade(f, 1.06 if x % 4 < 2 else 0.95), (X, Y, S, S))
                     h = hsh(x, y)
@@ -1202,6 +1400,10 @@ class Game:
                     elif st == 'chair':
                         pygame.draw.rect(surf, (122, 31, 43), (X + S // 7, Y + S // 7, S * 5 // 7, S * 5 // 7))
                         pygame.draw.rect(surf, (184, 51, 74), (X + S // 5, Y + S // 3, S * 3 // 5, S // 3))
+                    elif st == 'ac':   # 실외기
+                        pygame.draw.rect(surf, (207, 213, 220), (X + 1, Y + 2, S - 2, S - 4))
+                        pygame.draw.circle(surf, (125, 135, 147), (X + S // 2, Y + S // 2 + 1), max(3, S * 11 // 40), 2)
+                        pygame.draw.line(surf, (125, 135, 147), (X + S // 4, Y + S // 2 + 1), (X + S * 3 // 4, Y + S // 2 + 1), 2)
                     elif st == 'box':
                         pygame.draw.rect(surf, (185, 138, 82), (X + 1, Y + 1, S - 2, S - 2))
                         pygame.draw.rect(surf, (138, 98, 54), (X + 1, Y + 1, S - 2, S - 2), 2)
@@ -1251,6 +1453,12 @@ class Game:
                         for i in range(4):
                             pygame.draw.rect(surf, (50, 58, 76), (X + 2, Y + 2 + i * S // 4, S - 4, S // 6))
                             pygame.draw.rect(surf, (110, 224, 122) if (x + y + i) % 3 else (255, 90, 90), (X + S - 6, Y + 3 + i * S // 4, 2, 2))
+                    elif st == 'tank':   # 물탱크
+                        l_, r_, u_, d_ = same(-1, 0), same(1, 0), same(0, -1), same(0, 1)
+                        x0, y0 = X + (0 if l_ else 2), Y + (0 if u_ else 2)
+                        pygame.draw.rect(surf, (61, 127, 196), (x0, y0, X + S - (0 if r_ else 2) - x0, Y + S - (0 if d_ else 2) - y0))
+                        if not r_ and not d_:
+                            pygame.draw.circle(surf, (232, 238, 245), (X + S // 5, Y + S // 5), max(2, S // 6))
                     elif st == 'goal':
                         pygame.draw.rect(surf, (225, 225, 225), (X, Y, S, S))
                         for i in range(3, S, 5):
@@ -1316,6 +1524,17 @@ class Game:
             pygame.draw.rect(cellsurf, (*m['c'], int(230 * k)), (1, 1, S - 2, S - 2), 2)
             sc.blit(cellsurf, (sx(m['x']), sy(m['y'])))
         self.marks = alive_m
+        # 물감 웅덩이
+        for z in self.zones:
+            k = min(1.0, z['t'] / 0.6)
+            for x, y in blast_cells(z['x'], z['y']):
+                if not see_pt(x + 0.5, y + 0.5):
+                    continue
+                h = ((x * 73856093) ^ (y * 19349663)) & 0xffffffff
+                blob = pygame.Surface((S, S), pygame.SRCALPHA)
+                pygame.draw.ellipse(blob, (*PAINT[h % 4], int(140 * k)), (1, 3, S - 2, S - 6))
+                pygame.draw.circle(blob, (*PAINT[(h >> 3) % 4], int(180 * k)), (S // 2 + (h >> 5) % 7 - 3, S // 2 + (h >> 9) % 7 - 3), max(2, S // 6))
+                sc.blit(blob, (sx(x), sy(y)))
         # 내 공격 범위 미리보기
         if self.state in ('play', 'count'):
             for p in self.players:
@@ -1333,6 +1552,10 @@ class Game:
             x, y = sx(b['pos'].x), sy(b['pos'].y)
             if b['k'] == 2:
                 pygame.draw.circle(sc, (220, 220, 220), (int(x), int(y)), max(2, int(S * 0.1)))
+            elif b['k'] == 7:   # 물감
+                pygame.draw.circle(sc, PAINT[b['o'] % 4], (int(x), int(y)), max(3, int(S * 0.13)))
+            elif b['k'] == 8:   # 축구공
+                self.soccer(sc, x, y, S * 0.16)
             elif b['k'] == 5:   # 테니스공
                 pygame.draw.circle(sc, (215, 245, 66), (int(x), int(y)), max(3, int(S * 0.13)))
                 pygame.draw.circle(sc, (122, 143, 18), (int(x), int(y)), max(3, int(S * 0.13)), 1)
@@ -1400,6 +1623,12 @@ class Game:
             elif see_pt(tx['x'], tx['y']):
                 self.text(sc, tx['t'], max(14, int(S * 0.55)), (sx(tx['x']), sy(tx['y'])), tx['c'])
         self.draw_hud(sc, W, H, top)
+
+    def soccer(self, sc, x, y, r):
+        x, y, r = int(x), int(y), max(3, int(r))
+        pygame.draw.circle(sc, (255, 255, 255), (x, y), r)
+        pygame.draw.circle(sc, (34, 34, 34), (x, y), r, 1)
+        pygame.draw.polygon(sc, (34, 34, 34), [(x + math.cos(i * 1.2566 - 1.57) * r * 0.42, y + math.sin(i * 1.2566 - 1.57) * r * 0.42) for i in range(5)])
 
     def ball(self, sc, x, y, r):
         x, y, r = int(x), int(y), max(3, int(r))
@@ -1471,11 +1700,21 @@ class Game:
             pygame.draw.polygon(sc, (85, 85, 85), [P(0.7, -0.12), P(0.7 + 0.8 * k, -0.45 * k), P(0.7 + 0.8 * k, 0.45 * k), P(0.7, 0.12)], 1)
         elif p.weapon == 8 and p.swing <= 0:   # 농구공
             self.ball(sc, *P(1.0, 0.55), r * 0.36)
-        punch = math.sin(sw * math.pi) * 0.7 if p.weapon == 0 and p.swing > 0 else 0
+        elif p.weapon == 10:   # 낚싯대
+            k = math.sin(sw * math.pi) if p.swing > 0 else 0
+            pygame.draw.line(sc, (122, 74, 34), P(0.7, 0.62), P(2.2 + k * 0.6, 0.2 - k * 0.3), max(2, int(r * 0.12)))
+            pygame.draw.line(sc, (230, 230, 230), P(2.2 + k * 0.6, 0.2 - k * 0.3), P(2.3 + k * 1.4, 0.5), 1)
+        elif p.weapon == 11:   # 붓
+            pygame.draw.line(sc, (201, 139, 74), P(0.75, 0.6), P(1.6, 0.75), max(2, int(r * 0.14)))
+            pygame.draw.circle(sc, PAINT[p.slot % 4], P(1.7, 0.77), max(2, int(r * 0.2)))
+        elif p.weapon == 12 and p.swing <= 0:   # 축구공
+            self.soccer(sc, *P(1.05, 0.2), r * 0.32)
+        punch = math.sin(sw * math.pi) * 0.7 if p.weapon in (0, 9) and p.swing > 0 else 0
         skin = (255, 217, 176)
+        glove = p.weapon == 9   # 복싱 글러브
         for a, b in ((0.72 + punch, 0.62), (0.72, -0.62)):
-            pygame.draw.circle(sc, skin, P(a, b), max(2, int(r * 0.26)))
-            pygame.draw.circle(sc, (90, 70, 60), P(a, b), max(2, int(r * 0.26)), 1)
+            pygame.draw.circle(sc, (214, 48, 49) if glove else skin, P(a, b), max(2, int(r * (0.34 if glove else 0.26))))
+            pygame.draw.circle(sc, (90, 70, 60), P(a, b), max(2, int(r * (0.34 if glove else 0.26))), 1)
         pygame.draw.circle(sc, C, (int(x), int(y)), int(r))
         pygame.draw.circle(sc, dark, (int(x), int(y)), int(r), max(2, int(S * 0.05)))
         pygame.draw.circle(sc, skin, P(0.3, 0), int(r * 0.55))
@@ -1615,7 +1854,7 @@ class Game:
                 px = int(W / 2 - 206 + i * 220)
                 draw_job_pic(sc, job_pic(self.picks[0], sp), px, y + 44, 16, self.font(14))
                 self.text(sc, (J['sk'] if sp else WEAP[J['w']]['n']), 14, (px + 96, y + 136), (225, 210, 255), shadow=False)
-            self.text(sc, '파란 동그라미 = 나(오른쪽 봄) · 칠한 칸 = 맞는 칸 · 점선 = 날아가는 길 · 화살표 = 밀려남' + (' · 갈색 = 책상' if self.picks[0] in (2, 8) else ' · 회색 = 벽' if self.picks[0] == 6 else ''), 13, (W / 2, y + 156), (180, 205, 190), shadow=False)
+            self.text(sc, '파란 동그라미 = 나(오른쪽 봄) · 칠한 칸 = 맞는 칸 · 점선 = 날아가는 길 · 화살표 = 밀려남' + (' · 갈색 = 책상' if self.picks[0] in (2, 8) else ' · 회색 = 벽' if self.picks[0] in (6, 12) else ' · 흰 점 = 걸린 적' if self.picks[0] == 10 else ''), 13, (W / 2, y + 156), (180, 205, 190), shadow=False)
             y += 132
         y += 48
         for k, n in (('1', '혼자 하기 (vs 봇)'), ('2', '한 키보드로 2명')):
@@ -1687,11 +1926,22 @@ def job_pic(j, sp):
             row(2, 2, 2)
             for y in (1, 2, 3):
                 row(3, 3, y)
-        else:
+        elif w == 8:
             o['path'], o['tgt'] = [(4, 2)], (4, 2)
             row(3, 5, 2)
             row(4, 4, 1)
             row(4, 4, 3)
+        elif w == 9:
+            row(2, 2, 2)
+            o['label'] = '빠름!'
+        elif w == 10:
+            row(3, 4, 2)
+        elif w == 11:
+            row(2, 7, 2)
+            o['label'] = '느려짐'
+        else:
+            row(2, 7, 2)
+            o['push'].append((7, 2, 1, 0, 1))
     elif j == 0:
         for y in (1, 2, 3):
             row(2, 2, y)
@@ -1724,6 +1974,22 @@ def job_pic(j, sp):
         for y in range(5):
             row(4, 4, y)
         o['label'] = '기절'
+    elif j == 9:
+        row(2, 2, 2)
+        o['label'] = '기절 1초'
+    elif j == 10:
+        o['path'], o['tgt'] = [(8, 2)], (8, 2)
+        row(8, 8, 2)
+        o['push'].append((8, 2, -1, 0, 5))
+    elif j == 11:
+        o['path'], o['tgt'] = [(3, 2)], (3, 2)
+        for y in (1, 2, 3):
+            row(2, 4, y)
+        o['label'] = '4초'
+    elif j == 12:
+        row(2, 6, 2)
+        o['push'].append((6, 2, 1, 0, 3))
+        o['wall'] = [(10, y) for y in range(5)]
     else:
         o['desk'] = [(2, 2)]
         o['path'], o['tgt'] = [(4, 2)], (4, 2)
@@ -1822,6 +2088,8 @@ def bot_think(g, p, dt):
             out.mv, out.turn = V2(0, 0), atk_dir
             out.atk = react and p.cd <= 0
         md = abs(tc[0] - cx) + abs(tc[1] - cy)
+        if p.weapon == 10 and md == 1 and atk_dir < 0:   # 낚싯대는 너무 붙으면 한 칸 물러남
+            out.mv = V2(cx - tc[0], cy - tc[1])
         if p.hp < 30 and tgt.hp > 50 and md <= 2 and random.random() < 0.02 * (lvl + 1):
             out.mv, out.turn, out.atk = V2(((cx > tc[0]) - (cx < tc[0])) or 1, 0), -1, False
         # 특수 공격 (봇 실력에 따라 자주/가끔)
@@ -1856,6 +2124,14 @@ def bot_skill(g, p, tc, cx, cy, md):
         if p.job == 7 and tc in cone_cells(cx, cy, d, 3):
             return d
         if p.job == 8 and md >= 2 and tc in ring_cells(*g.dunk_target(cx, cy, d, p)):
+            return d
+        if p.job == 9 and tc in attack_cells(cx, cy, d, 0):
+            return d
+        if p.job == 10 and md >= 2 and tc in line_cells(cx, cy, d, 7):
+            return d
+        if p.job == 11 and tc in blast_cells(*ice_target(cx, cy, d)):
+            return d
+        if p.job == 12 and md >= 2 and tc in line_cells(cx, cy, d, 9):
             return d
     return None
 
