@@ -5,7 +5,7 @@
 - 옆에서 보는 2D 피하기 게임. 네모 캐릭터로 좌우 이동 + 점프 + 더블 점프
 - 밈 패턴이 랜덤으로 계속 나오고, 공격 전에 빨간 위험 표시가 먼저 뜸
 - 한 패턴을 한 대도 안 맞고 넘기면 WOW 보너스 점수
-- 5000점이 넘으면 모든 패턴이 1.2배 빨라짐
+- 1000점부터 점수가 오를 때마다 패턴이랑 캐릭터가 같이 빨라짐 (최대 2배)
 - 체력은 5칸으로 시작, 회복 아이템 먹으면 최대 10칸까지
 - 실행:  pip install pygame  →  python kane_dodge.py
 
@@ -44,7 +44,14 @@ PATTERN_TEXT = {
     "bomb":     {"name": "밈 8 (폭탄)",        "lines": ["대사 8-1", "대사 8-2", "대사 8-3"], "words": ["펑"]},
 }
 GAME_TITLE = "케인 밈 피하기"
-SPEED_UP_TEXT = "한국인이 좋아하는 속도!!"     # 5000점 넘을 때 뜨는 자막
+# 배속 단계: (이 점수 넘으면, 배속, 뜨는 자막)  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
+SPEED_STEPS = [
+    (1000, 1.2, "한국인이 좋아하는 속도!!"),
+    (2500, 1.4, "이건 못 참지!!"),
+    (4500, 1.6, "오우 제대로 놀아보자!!"),
+    (7000, 1.8, "굉장해 엄청나!!"),
+    (10000, 2.0, "이걸 깨는 사람이 있을까?!"),
+]
 DANGER_TEXT = "체력 한 칸..."                 # 체력 1칸 남았을 때 잠깐 뜨는 경고
 
 # ───────────────────────── 게임 설정 ─────────────────────────
@@ -54,8 +61,6 @@ START_HP = 5
 MAX_HP = 10
 INVINCIBLE_TIME = 1.5           # 맞은 뒤 무적 시간
 HEAL_CHANCE = 0.6               # 패턴 끝날 때 회복 아이템 나올 확률
-SPEED_UP_SCORE = 5000           # 이 점수 넘으면 배속
-SPEED_UP_RATE = 1.2
 SCORE_PER_SEC = 25
 WOW_BASE = 100                  # WOW 보너스: 1250점마다 100점씩 커짐
 
@@ -577,7 +582,7 @@ class Game:
         self.inv = 0.0
         self.score = 0.0
         self.speed = 1.0
-        self.sped_up = False
+        self.speed_step = 0
         self.hazards = []
         self.solids = [Solid((0, FLOOR_Y, W, H - FLOOR_Y), True)]
         self.conveyor = 0.0
@@ -905,13 +910,14 @@ class Game:
 
         # 점수 / 배속
         self.score += SCORE_PER_SEC * dt * self.speed
-        if not self.sped_up and self.score >= SPEED_UP_SCORE:
-            self.sped_up = True
-            self.speed = SPEED_UP_RATE
-            self.popup(SPEED_UP_TEXT, W / 2, 180, (255, 120, 170), 56, 2.5)
+        while self.speed_step < len(SPEED_STEPS) and self.score >= SPEED_STEPS[self.speed_step][0]:
+            _, self.speed, txt = SPEED_STEPS[self.speed_step]
+            self.speed_step += 1
+            self.popups = [p for p in self.popups if p[2] != 180]
+            self.popup(txt, W / 2, 180, (255, 120, 170), 56, 2.5)
             self.flash = 0.4
 
-        self.update_player(dt, keys)
+        self.update_player(wdt, keys)               # 캐릭터도 같은 배속
 
         # 패턴 진행
         if self.pattern is None:

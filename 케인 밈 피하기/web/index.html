@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>케인 밈 피하기</title>
-<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 분홍색 밈 장애물을 피한다. 빨간 위험 표시, WOW 보너스, 5000점 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
+<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 분홍색 밈 장애물을 피한다. 빨간 위험 표시, WOW 보너스, 점수에 따라 최대 2배까지 빨라지는 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <style>
@@ -52,13 +52,20 @@ const PATTERN_TEXT = {
   bomb:     {name:"밈 8 (폭탄)",      lines:["대사 8-1","대사 8-2","대사 8-3"], words:["펑"]},
 };
 const GAME_TITLE = "케인 밈 피하기";
-const SPEED_UP_TEXT = "한국인이 좋아하는 속도!!";
+// 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
+const SPEED_STEPS = [
+  [1000, 1.2, "한국인이 좋아하는 속도!!"],
+  [2500, 1.4, "이건 못 참지!!"],
+  [4500, 1.6, "오우 제대로 놀아보자!!"],
+  [7000, 1.8, "굉장해 엄청나!!"],
+  [10000, 2.0, "이걸 깨는 사람이 있을까?!"],
+];
 const DANGER_TEXT = "체력 한 칸...";
 
 // ───────── 게임 설정 ─────────
 const W = 1280, H = 720, FLOOR_Y = 620;
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
-const SPEED_UP_SCORE = 5000, SPEED_UP_RATE = 1.2, SCORE_PER_SEC = 25, WOW_BASE = 100;
+const SCORE_PER_SEC = 25, WOW_BASE = 100;
 const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
 const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c";
@@ -243,7 +250,7 @@ const g = {
   reset() {
     Object.assign(this, {
       px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1, jumpHeld: false, jumpT: 9, jumpBuf: 0,
-      hp: START_HP, inv: 0, score: 0, speed: 1, spedUp: false,
+      hp: START_HP, inv: 0, score: 0, speed: 1, speedStep: 0,
       hazards: [], solids: [new Solid(R(0, FLOOR_Y, W, H - FLOOR_Y), true)], conveyor: 0,
       heals: [], particles: [], pattern: null, patternKey: null, patternName: "", patternNameT: 0,
       patternHit: false, patternWait: 0, gap: 1.5, lastKeys: [], subtitle: null, popups: [],
@@ -469,12 +476,14 @@ const g = {
     if (this.subtitle) { this.subtitle[1] -= wdt; if (this.subtitle[1] <= 0) this.subtitle = null; }
 
     this.score += SCORE_PER_SEC * dt * this.speed;
-    if (!this.spedUp && this.score >= SPEED_UP_SCORE) {
-      this.spedUp = true; this.speed = SPEED_UP_RATE;
-      this.popup(SPEED_UP_TEXT, W / 2, 180, "#ff78aa", 56, 2.5); this.flash = .4;
+    while (this.speedStep < SPEED_STEPS.length && this.score >= SPEED_STEPS[this.speedStep][0]) {
+      const [, sp, txt] = SPEED_STEPS[this.speedStep++];
+      this.speed = sp;
+      this.popups = this.popups.filter(p => p[2] !== 180);
+      this.popup(txt, W / 2, 180, "#ff78aa", 56, 2.5); this.flash = .4;
     }
 
-    this.updatePlayer(dt, mx);
+    this.updatePlayer(wdt, mx);   // 캐릭터도 같은 배속
 
     if (!this.pattern) { this.gap -= wdt; if (this.gap <= 0) this.nextPattern(); }
     else {
