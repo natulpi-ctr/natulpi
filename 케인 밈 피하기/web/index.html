@@ -22,18 +22,21 @@ button:focus-visible{outline:3px solid #3ce6ff;outline-offset:2px}
 #jump{border-color:#3ce6ff}
 #jump.on,#jump:active{background:#3ce6ff;color:#0e0a1e}
 #hint{font-size:14px;color:#b9a9d6}
-@media (pointer:fine){#pad{display:none}}
-@media (pointer:coarse){#hint{display:none}#wrap{width:min(100%,calc((100vh - 110px) * 16 / 9))}}
+#pad{display:none}
+body.touch #pad{display:grid}
+body.touch #hint{display:none}
+body.touch #wrap{width:min(100%,calc((100vh - 110px) * 16 / 9))}
+canvas:focus{outline:none}
 </style>
 </head>
 <body>
 <main>
-  <div id="wrap"><canvas id="c" width="1280" height="720" aria-label="케인 밈 피하기 게임 화면"></canvas></div>
+  <div id="wrap"><canvas id="c" tabindex="0" width="1280" height="720" aria-label="케인 밈 피하기 게임 화면"></canvas></div>
   <div id="pad">
     <div><button id="left" aria-label="왼쪽">◀</button><button id="right" aria-label="오른쪽">▶</button></div>
     <div><button id="pause" aria-label="일시정지">Ⅱ</button><button id="jump">점프</button></div>
   </div>
-  <div id="hint">A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 일시정지 · R 다시 시작</div>
+  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 일시정지 · R 다시 시작</div>
 </main>
 <script>
 {
@@ -675,7 +678,7 @@ function drawTitle() {
   }
   text(GAME_TITLE, 100, W / 2, 160 + Math.sin(t * 2.5) * 6);
   text("쏟아지는 밈을 피해서 점수를 올려라!", 28, W / 2, 245, "#ffc8e1");
-  if (Math.floor(t * 2) % 2 === 0) text(touch ? "화면을 눌러서 시작" : "스페이스 / 엔터로 시작", 40, W / 2, 420, "#8ce6ff");
+  if (Math.floor(t * 2) % 2 === 0) text(touch ? "화면을 눌러서 시작" : "화면 클릭 또는 스페이스로 시작", 40, W / 2, 420, "#8ce6ff");
   text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 일시정지", 22, W / 2, 480, "#dcd2f0");
   text("최고 기록  " + best.toLocaleString() + "   (" + gradeOf(best) + ")", 26, W / 2, 520, "#b4e6ff");
   text("※ 비공식 팬게임", 20, W / 2, H - 40, "#aaa0be");
@@ -683,15 +686,15 @@ function drawTitle() {
 
 // ───────── 입력 ─────────
 const held = new Set();
-let touchL = false, touchR = false;
-const touch = matchMedia("(pointer:coarse)").matches;
+const touch = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(any-pointer:coarse)").matches || "ontouchstart" in window;
+if (touch) document.body.classList.add("touch");
 const JUMP_KEYS = ["Space", "KeyW", "ArrowUp"];
 function primary() {
   if (g.state === TITLE) g.start();
   else if (g.state === PAUSED) g.state = PLAYING;
   else if (g.state === GAME_OVER && g.deadT > .8) g.start();
 }
-addEventListener("keydown", e => {
+function onKeyDown(e) {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
   if (e.repeat) { held.add(e.code); return; }
   held.add(e.code);
@@ -700,44 +703,68 @@ addEventListener("keydown", e => {
     else if (e.code === "KeyP" || e.code === "Escape") g.state = PAUSED;
     else if (e.code === "KeyR") g.start();
   } else if (g.state === PAUSED) {
-    if (e.code === "KeyP" || e.code === "Enter" || e.code === "Escape") g.state = PLAYING;
+    if (e.code === "KeyP" || e.code === "Enter" || e.code === "Escape" || e.code === "Space") g.state = PLAYING;
     else if (e.code === "KeyR") g.start();
   } else if (g.state === GAME_OVER) {
     if (e.code === "KeyT") g.state = TITLE;
     else if (["KeyR", "Space", "Enter"].includes(e.code)) primary();
   } else if (["Space", "Enter"].includes(e.code)) primary();
-});
-addEventListener("keyup", e => { held.delete(e.code); if (g.state === PLAYING && JUMP_KEYS.includes(e.code)) g.jumpReleased(); });
-addEventListener("blur", () => { held.clear(); touchL = touchR = false; if (g.state === PLAYING) g.state = PAUSED; });
-document.addEventListener("visibilitychange", () => { if (document.hidden && g.state === PLAYING) g.state = PAUSED; });
-cv.addEventListener("pointerdown", e => { e.preventDefault(); if (g.state !== PLAYING) primary(); });
+}
+function onKeyUp(e) { held.delete(e.code); if (g.state === PLAYING && JUMP_KEYS.includes(e.code)) g.jumpReleased(); }
+addEventListener("keydown", onKeyDown);
+addEventListener("keyup", onKeyUp);
+addEventListener("blur", () => held.clear());
+document.addEventListener("visibilitychange", () => { if (document.hidden) { held.clear(); if (g.state === PLAYING) g.state = PAUSED; } });
 
-function hold(id, on, off) {
+// 화면 누르기/클릭: 키보드가 먹게 포커스 + 시작
+function focusGame() { try { cv.focus({preventScroll: true}); } catch (e) {} try { window.focus(); } catch (e) {} }
+cv.addEventListener("pointerdown", e => { e.preventDefault(); focusGame(); if (g.state !== PLAYING) primary(); });
+cv.addEventListener("mousedown", focusGame);
+
+// 터치 버튼: 손가락마다 따로 기억 (pointer capture 안 씀)
+const pressing = {left: new Set(), right: new Set(), jump: new Set(), pause: new Set()};
+const isOn = id => pressing[id].size > 0;
+const actions = {
+  jump: [() => { if (g.state === PLAYING) g.jumpPressed(); else primary(); }, () => { if (g.state === PLAYING) g.jumpReleased(); }],
+  pause: [() => { if (g.state === PLAYING) g.state = PAUSED; else if (g.state === PAUSED) g.state = PLAYING; }, () => {}],
+  left: [() => {}, () => {}], right: [() => {}, () => {}],
+};
+for (const id of Object.keys(pressing)) {
   const b = document.getElementById(id);
-  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); on(); });
-  const up = e => { b.classList.remove("on"); off(); };
-  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+  b.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const was = isOn(id);
+    pressing[id].add(e.pointerId);
+    b.classList.add("on");
+    if (!was) actions[id][0]();
+  });
   b.addEventListener("contextmenu", e => e.preventDefault());
 }
-hold("left", () => touchL = true, () => touchL = false);
-hold("right", () => touchR = true, () => touchR = false);
-hold("jump", () => { if (g.state === PLAYING) g.jumpPressed(); else primary(); }, () => { if (g.state === PLAYING) g.jumpReleased(); });
-hold("pause", () => { if (g.state === PLAYING) g.state = PAUSED; else if (g.state === PAUSED) g.state = PLAYING; }, () => {});
+function release(e) {
+  for (const id of Object.keys(pressing)) {
+    if (pressing[id].delete(e.pointerId) && !isOn(id)) { document.getElementById(id).classList.remove("on"); actions[id][1](); }
+  }
+}
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
+const touchL = () => isOn("left"), touchR = () => isOn("right");
 
 // ───────── 반복 ─────────
 let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
-  const mx = ((held.has("KeyD") || held.has("ArrowRight") || touchR) ? 1 : 0) - ((held.has("KeyA") || held.has("ArrowLeft") || touchL) ? 1 : 0);
+  const mx = ((held.has("KeyD") || held.has("ArrowRight") || touchR()) ? 1 : 0) - ((held.has("KeyA") || held.has("ArrowLeft") || touchL()) ? 1 : 0);
   g.step(dt, mx);
   draw();
   requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({best}));
-const boot = d => { if (d && d.best > best) best = d.best; requestAnimationFrame(t => { last = t; frame(t); }); };
-(document.fonts?.load ? document.fonts.load(`40px 'Do Hyeon'`).catch(() => {}) : Promise.resolve()).then(() => {
-  window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-});
+requestAnimationFrame(t => { last = t; frame(t); });
+try {
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({best}));
+  const apply = d => { if (d && d.best > best) best = d.best; };
+  if (hot?.ready) hot.ready(apply); else apply(hot?.data);
+} catch (e) {}
 }
 </script>
 </body>
