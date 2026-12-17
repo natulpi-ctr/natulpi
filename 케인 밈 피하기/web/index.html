@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>케인 밈 피하기</title>
+<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 분홍색 밈 장애물을 피한다. 빨간 위험 표시, WOW 보너스, 5000점 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0e0a1e;color:#fff;font:16px/1.4 'Do Hyeon',system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px}
+#wrap{width:min(100%,calc((100vh - 120px) * 16 / 9));aspect-ratio:16/9;position:relative}
+canvas{width:100%;height:100%;display:block;border-radius:10px;background:#0e0a1e;box-shadow:0 0 0 2px #2c1d48}
+#pad{width:min(100%,calc((100vh - 120px) * 16 / 9));display:grid;grid-template-columns:1fr 1fr .6fr 1.8fr;gap:10px}
+#pad div{display:contents}
+button{font:inherit;font-size:26px;color:#fff;background:#2c1d48;border:2px solid #ff2a6d;border-radius:16px;height:68px;padding:0;touch-action:none}
+button:active,button.on{background:#ff2a6d}
+button:focus-visible{outline:3px solid #3ce6ff;outline-offset:2px}
+#jump{border-color:#3ce6ff}
+#jump.on,#jump:active{background:#3ce6ff;color:#0e0a1e}
+#hint{font-size:14px;color:#b9a9d6}
+@media (pointer:fine){#pad{display:none}}
+@media (pointer:coarse){#hint{display:none}#wrap{width:min(100%,calc((100vh - 110px) * 16 / 9))}}
+</style>
+</head>
+<body>
+<main>
+  <div id="wrap"><canvas id="c" width="1280" height="720" aria-label="케인 밈 피하기 게임 화면"></canvas></div>
+  <div id="pad">
+    <div><button id="left" aria-label="왼쪽">◀</button><button id="right" aria-label="오른쪽">▶</button></div>
+    <div><button id="pause" aria-label="일시정지">Ⅱ</button><button id="jump">점프</button></div>
+  </div>
+  <div id="hint">A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 일시정지 · R 다시 시작</div>
+</main>
+<script>
+{
+// ───────── 밈 설정 (여기만 고치면 돼!) ─────────
+const PATTERN_TEXT = {
+  rain:     {name:"밈 1 (글자 비)",   lines:["대사 1-1","대사 1-2","대사 1-3"], words:["밈","글자","케인"]},
+  charge:   {name:"밈 2 (돌진)",      lines:["대사 2-1","대사 2-2","대사 2-3"], words:["돌진"]},
+  laser:    {name:"밈 3 (레이저)",    lines:["대사 3-1","대사 3-2","대사 3-3"], words:[]},
+  collapse: {name:"밈 4 (바닥 꺼짐)", lines:["대사 4-1","대사 4-2","대사 4-3"], words:["뚝"]},
+  stomp:    {name:"밈 5 (쿵쿵)",      lines:["대사 5-1","대사 5-2","대사 5-3"], words:["케인"]},
+  bounce:   {name:"밈 6 (튕기는 공)", lines:["대사 6-1","대사 6-2"],            words:["통","통통"]},
+  conveyor: {name:"밈 7 (런닝머신)",  lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
+  bomb:     {name:"밈 8 (폭탄)",      lines:["대사 8-1","대사 8-2","대사 8-3"], words:["펑"]},
+};
+const GAME_TITLE = "케인 밈 피하기";
+const SPEED_UP_TEXT = "한국인이 좋아하는 속도!!";
+const DANGER_TEXT = "체력 한 칸...";
+
+// ───────── 게임 설정 ─────────
+const W = 1280, H = 720, FLOOR_Y = 620;
+const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
+const SPEED_UP_SCORE = 5000, SPEED_UP_RATE = 1.2, SCORE_PER_SEC = 25, WOW_BASE = 100;
+const PS = 26, MOVE_SPEED = 380, GRAVITY = 2600, JUMP_V = 900, DOUBLE_JUMP_V = 800, SHORT_HOP_V = 380, MAX_FALL = 1500;
+const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c";
+const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
+const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb"];
+const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3;
+const FONT = "'Do Hyeon', system-ui, sans-serif";
+
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const range = (a, b, s) => { const r = []; for (let i = a; i < b; i += s) r.push(i); return r; };
+const sample = (arr, n) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
+const R = (x, y, w, h) => ({x, y, w, h});
+const inflate = (r, dw, dh) => R(r.x - dw / 2, r.y - dh / 2, r.w + dw, r.h + dh);
+const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const gradeOf = s => { let g = GRADES[0][1]; for (const [n, name] of GRADES) if (s >= n) g = name; return g; };
+const circleRect = (cx, cy, r, b) => { const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h); return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r; };
+
+function text(t, size, x, y, color = "#fff", align = "center", alpha = 1, maxW = 0) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${size}px ${FONT}`;
+  if (maxW) { const w = ctx.measureText(t).width; if (w > maxW) { size = Math.max(8, size * maxW / w); ctx.font = `${size}px ${FONT}`; } }
+  ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.lineJoin = "round"; ctx.lineWidth = Math.max(3, size / 8); ctx.strokeStyle = "#0a0814";
+  ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y);
+  ctx.restore();
+}
+function label(t, r) {
+  if (!t) return;
+  const size = clamp(Math.min(r.h * 0.55, r.w * 0.9 / Math.max(1, t.length) * 1.4), 12, 64);
+  text(t, size, r.x + r.w / 2, r.y + r.h / 2 + 2, "#fff", "center", 1, r.w * 0.92);
+}
+function warnDraw(r, t, maxT, circle) {
+  const k = 1 - t / maxT, blink = 0.5 + 0.5 * Math.sin(k * 30);
+  ctx.save();
+  ctx.fillStyle = `rgba(255,40,90,${(50 + 70 * blink) / 255})`;
+  ctx.strokeStyle = "rgba(255,120,160,.8)"; ctx.lineWidth = 2;
+  if (circle) { ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h) / 2, 0, 7); ctx.fill(); ctx.stroke(); }
+  else { ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); }
+  ctx.restore();
+  if (r.w > 60 && r.h > 60) text("!", 34, r.x + r.w / 2, r.y + r.h / 2, "#ffe6f0");
+}
+function heart(x, y, r, col) {
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.arc(x - r / 2, y - r / 4, r / 2 + 2, 0, 7); ctx.arc(x + r / 2, y - r / 4, r / 2 + 2, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - r - 1, y - r / 6); ctx.lineTo(x + r + 1, y - r / 6); ctx.lineTo(x, y + r); ctx.fill();
+}
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+// ───────── 장애물들 ─────────
+class Warn {
+  constructor(rect, t, circle = false) { this.rect = rect; this.t = this.maxT = t; this.circle = circle; this.harmful = false; this.isWarn = true; }
+  update(g, dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }
+  draw() { warnDraw(this.rect, this.t, this.maxT, this.circle); }
+  hit() { return false; }
+}
+class Box {
+  constructor(x, y, w, h, o = {}) { Object.assign(this, {x, y, w, h, vx: o.vx || 0, vy: o.vy || 0, ay: o.ay || 0, label: o.label || "", shatter: o.shatter !== false, harmful: true}); }
+  get rect() { return R(this.x - this.w / 2, this.y - this.h / 2, this.w, this.h); }
+  update(g, dt) {
+    this.vy += this.ay * dt; this.x += this.vx * dt; this.y += this.vy * dt;
+    if (this.shatter && this.vy > 0 && this.y + this.h / 2 >= FLOOR_Y && g.floorAt(this.x)) { this.dead = true; g.burst(this.x, FLOOR_Y - 4, PINK, 12); g.shake = Math.max(g.shake, .25); }
+    const m = Math.max(this.w, this.h) + 200;
+    if (this.x < -m || this.x > W + m || this.y > H + m || this.y < -m - 400) this.dead = true;
+  }
+  draw() { const r = this.rect; ctx.fillStyle = PINK; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = PINK_LIGHT; ctx.lineWidth = 2; ctx.strokeRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10); label(this.label, r); }
+  hit(r) { return overlap(inflate(this.rect, -6, -6), r); }
+}
+class Ball {
+  constructor(x, y, vx, vy, r, o = {}) { Object.assign(this, {x, y, vx, vy, r, label: o.label || "", gravity: o.gravity || 0, bounce: !!o.bounce, life: o.life || 20, age: 0, harmful: true}); }
+  update(g, dt) {
+    this.age += dt; this.vy += this.gravity * dt; this.x += this.vx * dt; this.y += this.vy * dt;
+    if (this.bounce) {
+      if ((this.x - this.r < 0 && this.vx < 0) || (this.x + this.r > W && this.vx > 0)) this.vx = -this.vx;
+      if (this.y + this.r > FLOOR_Y && this.vy > 0) { this.y = FLOOR_Y - this.r; this.vy = -Math.abs(this.vy) * .98; }
+      if (this.y - this.r < 0 && this.vy < 0) this.vy = -this.vy;
+    }
+    if (this.age > this.life) this.dead = true;
+    const m = this.r + 150;
+    if (this.x < -m || this.x > W + m || this.y < -m || this.y > H + m) this.dead = true;
+  }
+  draw() {
+    const fading = this.life - this.age < 1;
+    ctx.fillStyle = fading && Math.floor(this.age * 12) % 2 === 0 ? PINK_LIGHT : PINK;
+    ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff";
+    if (this.r >= 16) { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.x, this.y, this.r - 4, 0, 7); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(2, this.r * .45), 0, 7); ctx.fill(); }
+    if (this.r >= 22) label(this.label, R(this.x - this.r, this.y - this.r, this.r * 2, this.r * 2));
+  }
+  hit(r) { return circleRect(this.x, this.y, this.r * .85, r); }
+}
+class Beam {
+  constructor(rect, warn, active) { Object.assign(this, {rect, warn, active, t: 0}); }
+  get firing() { return this.t >= this.warn && this.t < this.warn + this.active; }
+  get harmful() { return this.firing; }
+  update(g, dt) { const was = this.firing; this.t += dt; if (!was && this.firing) g.shake = Math.max(g.shake, .3); if (this.t > this.warn + this.active + .2) this.dead = true; }
+  draw() {
+    const r = this.rect, vert = r.h > r.w;
+    if (this.t < this.warn) { warnDraw(r, this.warn - this.t, this.warn, false); return; }
+    if (this.firing) {
+      const k = 1 - (this.t - this.warn) / this.active * .3;
+      const gl = vert ? inflate(r, r.w * .4 * k, 0) : inflate(r, 0, r.h * .4 * k);
+      ctx.fillStyle = "rgba(255,42,109,.43)"; ctx.fillRect(gl.x, gl.y, gl.w, gl.h);
+      ctx.fillStyle = PINK; ctx.fillRect(r.x, r.y, r.w, r.h);
+      const c = vert ? inflate(r, -r.w * .6, 0) : inflate(r, 0, -r.h * .6);
+      ctx.fillStyle = "#fff"; ctx.fillRect(c.x, c.y, c.w, c.h);
+    } else {
+      const a = Math.max(0, 1 - (this.t - this.warn - this.active) / .2);
+      ctx.fillStyle = `rgba(255,140,180,${a / 2})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+    }
+  }
+  hit(r) { return this.firing && overlap(inflate(this.rect, -6, -6), r); }
+}
+class Wave {
+  constructor(x, dir, speed, h = 44) { Object.assign(this, {x, dir, speed, h, w: 34, harmful: true}); }
+  get rect() { return R(this.x - this.w / 2, FLOOR_Y - this.h, this.w, this.h); }
+  update(g, dt) { this.x += this.dir * this.speed * dt; if (this.x < -60 || this.x > W + 60) this.dead = true; }
+  draw() {
+    const r = this.rect; ctx.beginPath(); ctx.moveTo(r.x, r.y + r.h); ctx.lineTo(r.x + r.w / 2 - this.dir * 6, r.y); ctx.lineTo(r.x + r.w, r.y + r.h); ctx.closePath();
+    ctx.fillStyle = PINK; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  hit(r) { return overlap(inflate(this.rect, -10, -8), r); }
+}
+class Stomper {
+  constructor(x, label, warn = .8, size = 180) { Object.assign(this, {x, label, warn, w: size, h: size, y: -size, state: 0, t: 0, vy: 0}); }
+  get rect() { return R(this.x - this.w / 2, this.y - this.h / 2, this.w, this.h); }
+  get harmful() { return this.state === 1 || this.state === 2; }
+  update(g, dt) {
+    this.t += dt;
+    if (this.state === 0) { this.y += (-this.h * .15 - this.y) * Math.min(1, dt * 6); if (this.t >= this.warn) { this.state = 1; this.t = 0; this.vy = 600; } }
+    else if (this.state === 1) {
+      this.vy += 5200 * dt; this.y += this.vy * dt;
+      if (this.y + this.h / 2 >= FLOOR_Y) {
+        this.y = FLOOR_Y - this.h / 2; this.state = 2; this.t = 0; g.shake = Math.max(g.shake, .6);
+        g.burst(this.x, FLOOR_Y - 4, PINK, 20); g.add(new Wave(this.x - this.w / 2, -1, 620)); g.add(new Wave(this.x + this.w / 2, 1, 620));
+      }
+    } else if (this.state === 2) { if (this.t > .35) { this.state = 3; this.t = 0; } }
+    else { this.y -= 900 * dt; if (this.y < -this.h) this.dead = true; }
+  }
+  draw() {
+    const r = this.rect;
+    if (this.state === 0) warnDraw(R(r.x, 0, r.w, FLOOR_Y), this.warn - this.t, this.warn, false);
+    ctx.fillStyle = PINK; rrect(r.x, r.y, r.w, r.h, 18); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 14); ctx.stroke();
+    label(this.label, r);
+  }
+  hit(r) { return this.harmful && overlap(inflate(this.rect, -12, -12), r); }
+}
+class Bomb {
+  constructor(x, y, fuse, n, speed, label = "", r = 30) { Object.assign(this, {x, y, fuse, n, speed, label, r, age: 0, harmful: false}); }
+  update(g, dt) {
+    this.age += dt; this.fuse -= dt;
+    if (this.fuse <= 0) {
+      this.dead = true; const off = Math.random() * 6.283;
+      for (let i = 0; i < this.n; i++) { const a = off + 6.283 * i / this.n; g.add(new Ball(this.x, this.y, Math.cos(a) * this.speed, Math.sin(a) * this.speed, 11)); }
+      g.burst(this.x, this.y, PINK, 18); g.shake = Math.max(g.shake, .35);
+    }
+  }
+  draw() {
+    const rr = this.r * (1 + .15 * Math.sin(this.age * 20));
+    ctx.strokeStyle = PINK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.x, this.y, this.r * 2.2 * Math.min(1, this.fuse) + rr, 0, 7); ctx.stroke();
+    ctx.fillStyle = Math.floor(this.age * 10) % 2 ? PINK_LIGHT : PINK; ctx.beginPath(); ctx.arc(this.x, this.y, rr, 0, 7); ctx.fill();
+    label(this.label, R(this.x - rr, this.y - rr, rr * 2, rr * 2));
+  }
+  hit() { return false; }
+}
+class Solid {
+  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, gone: false, blink: 0}); }
+  update(dt) { if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.gone = true; } }
+}
+
+// ───────── 게임 본체 ─────────
+let best = 0;
+try { best = parseInt(localStorage.getItem("kane_dodge_best") || "0", 10) || 0; } catch (e) {}
+
+const g = {
+  state: TITLE, clock: 0,
+  reset() {
+    Object.assign(this, {
+      px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1,
+      hp: START_HP, inv: 0, score: 0, speed: 1, spedUp: false,
+      hazards: [], solids: [new Solid(R(0, FLOOR_Y, W, H - FLOOR_Y), true)], conveyor: 0,
+      heals: [], particles: [], pattern: null, patternKey: null, patternName: "", patternNameT: 0,
+      patternHit: false, patternWait: 0, gap: 1.5, lastKeys: [], subtitle: null, popups: [],
+      shake: 0, flash: 0, dangerT: 0, newBest: false, deadT: 0,
+    });
+  },
+  get prect() { return R(this.px - PS / 2, this.py - PS, PS, PS); },
+  add(h) { this.hazards.push(h); return h; },
+  warn(r, t, circle) { return this.add(new Warn(r, t, circle)); },
+  say(i, dur = 2.2) { const l = PATTERN_TEXT[this.patternKey].lines; if (l.length) this.subtitle = [l[Math.min(i, l.length - 1)], dur]; },
+  word() { const w = PATTERN_TEXT[this.patternKey].words; return w.length ? pick(w) : ""; },
+  firstWord(k) { const w = PATTERN_TEXT[k].words; return w.length ? w[0] : ""; },
+  floorAt(x) { return this.solids.some(s => s.isFloor && !s.gone && s.rect.x <= x && x <= s.rect.x + s.rect.w); },
+  burst(x, y, color, n) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = rnd(80, 420), l = rnd(.3, .7); this.particles.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: l, max: l, color, size: rnd(3, 7)}); }
+  },
+  popup(t, x, y, color = "#fff", size = 30, life = 1.2) { this.popups.push([t, x, y, life, color, size]); },
+  addSolid(r) { const s = new Solid(r); this.solids.push(s); return s; },
+
+  // ═════════ 패턴들 (yield 숫자 = 그만큼 기다리기) ═════════
+  *p_rain() {
+    this.say(0);
+    for (let rd = 0; rd < 4; rd++) {
+      const xs = sample(range(60, W - 60, 110), 3 + rd);
+      for (const x of xs) this.warn(R(x - 45, 0, 90, FLOOR_Y), .7);
+      yield .7;
+      for (const x of xs) this.add(new Box(x, -60, 80, 80, {vy: 950, label: this.word()}));
+      yield .8;
+      if (rd === 1) this.say(1);
+    }
+    this.say(2);
+    const x = clamp(this.px, 120, W - 120);
+    this.warn(R(x - 110, 0, 220, FLOOR_Y), .9);
+    yield .9;
+    this.add(new Box(x, -120, 220, 200, {vy: 1100, label: this.firstWord("rain")}));
+    yield 1.4;
+  },
+  *p_charge() {
+    this.say(0);
+    for (let i = 0; i < 6; i++) {
+      const side = pick([-1, 1]), low = Math.random() < .55;
+      const [y0, h] = low ? [FLOOR_Y - 60, 60] : [FLOOR_Y - 170, 90];
+      this.warn(R(0, y0, W, h), .75);
+      yield .75;
+      this.add(new Box(side === -1 ? -120 : W + 120, y0 + h / 2, 140, h, {vx: -side * 950, label: this.word(), shatter: false}));
+      yield .75;
+      if (i === 2) this.say(1);
+    }
+    this.say(2);
+    const side = pick([-1, 1]);
+    this.warn(R(0, FLOOR_Y - 60, W, 60), .7);
+    yield .7;
+    this.add(new Box(side === -1 ? -120 : W + 120, FLOOR_Y - 30, 160, 60, {vx: -side * 900, label: this.word(), shatter: false}));
+    yield .55;
+    this.warn(R(0, FLOOR_Y - 170, W, 90), .6);
+    yield .6;
+    this.add(new Box(side === -1 ? W + 120 : -120, FLOOR_Y - 125, 160, 90, {vx: side * 900, label: this.word(), shatter: false}));
+    yield 1.6;
+  },
+  *p_laser() {
+    this.say(0);
+    for (let rd = 0; rd < 3; rd++) {
+      for (const x of sample(range(80, W - 80, 120), 3 + rd)) this.add(new Beam(R(x - 28, 0, 56, FLOOR_Y), .9, .4));
+      yield 1.5;
+    }
+    this.say(1);
+    const cols = range(0, W, 160);
+    for (let ph = 0; ph < 4; ph++) {
+      cols.forEach((x, i) => { if (i % 2 === ph % 2) this.add(new Beam(R(x, 0, 160, FLOOR_Y), .8, .4)); });
+      yield 1.3;
+    }
+    this.say(2);
+    this.add(new Beam(R(0, FLOOR_Y - 40, W, 40), .9, .4)); yield 1.4;
+    this.add(new Beam(R(0, FLOOR_Y - 220, W, 70), .9, .5)); yield 1.5;
+    this.add(new Beam(R(0, FLOOR_Y - 40, W, 40), .8, .4)); yield 1.4;
+  },
+  *p_collapse() {
+    this.say(0);
+    const plats = [0, 1, 2, 3].map(i => this.addSolid(R(140 + i * 280, 470 - (i % 2) * 60, 170, 18)));
+    yield .4;
+    const floor = this.solids[0];
+    floor.blink = 1.6;
+    this.popup("바닥 조심!", W / 2, FLOOR_Y + 40, "#ffc878", 30, 1.6);
+    yield 2.0;
+    this.say(1);
+    for (let rd = 0; rd < 6; rd++) {
+      let standing = null;
+      for (const p of plats) { const r = p.rect; if (r.x - 10 <= this.px && this.px <= r.x + r.w + 10 && Math.abs(this.py - r.y) < 4) standing = p; }
+      const cand = plats.filter(p => !p.gone && p.blink <= 0);
+      const target = cand.includes(standing) && Math.random() < .7 ? standing : (cand.length ? pick(cand) : null);
+      if (target) target.blink = 1.0;
+      const x = 100 + Math.floor(Math.random() * (W - 200));
+      this.warn(R(x - 35, 0, 70, 460), .7);
+      yield .7;
+      this.add(new Box(x, -40, 60, 60, {vy: 800, label: this.word(), shatter: false}));
+      yield .6;
+      for (const p of plats) if (p.gone && p !== target) p.gone = false;
+      if (rd === 3) this.say(2);
+    }
+    for (const p of plats) p.gone = false;
+    yield .6;
+    floor.gone = false; floor.blink = 0;
+    this.burst(W / 2, FLOOR_Y, PLAT, 20);
+    yield .8;
+    for (const p of plats) p.blink = .6;
+    yield .8;
+    this.solids = this.solids.filter(s => s.isFloor);
+  },
+  *p_stomp() {
+    this.say(0);
+    const w = this.firstWord("stomp");
+    for (let i = 0; i < 4; i++) {
+      this.add(new Stomper(clamp(this.px, 100, W - 100), w, .9 - i * .08));
+      yield 2.0;
+      if (i === 1) this.say(1);
+    }
+    this.say(2);
+    this.add(new Stomper(clamp(this.px - 200, 100, W - 100), w, .8));
+    yield .5;
+    this.add(new Stomper(clamp(this.px + 200, 100, W - 100), w, .8));
+    yield 2.4;
+  },
+  *p_bounce() {
+    this.say(0);
+    for (let i = 0; i < 4; i++) {
+      const x = pick([140, W - 140]) + rnd(-60, 60), y = rnd(120, 260);
+      this.warn(R(x - 40, y - 40, 80, 80), .6, true);
+      yield .6;
+      this.add(new Ball(x, y, pick([-1, 1]) * rnd(220, 330), -200, 34, {label: this.word(), gravity: 1400, bounce: true, life: 9 - i * .9}));
+      yield .5;
+    }
+    this.say(1);
+    yield 6.0;
+  },
+  *p_conveyor() {
+    this.say(0);
+    for (let rd = 0; rd < 2; rd++) {
+      const d = pick([-1, 1]);
+      this.conveyor = 0;
+      this.popup(d < 0 ? "<<<<<" : ">>>>>", W / 2, FLOOR_Y + 45, "#ffdc78", 40, 1.0);
+      yield 1.0;
+      this.conveyor = d * 230;
+      for (let i = 0; i < 5; i++) {
+        this.add(new Ball(d < 0 ? W + 60 : -60, FLOOR_Y - 26, d * 520, 0, 26, {label: this.word(), life: 6}));
+        const fx = 100 + Math.floor(Math.random() * (W - 200));
+        this.warn(R(fx - 30, 0, 60, FLOOR_Y), .6);
+        yield .6;
+        this.add(new Box(fx, -40, 54, 54, {vy: 900}));
+        yield .55;
+      }
+      this.say(1 + rd);
+    }
+    this.conveyor = 0;
+    yield 1.2;
+  },
+  *p_bomb() {
+    this.say(0);
+    for (let rd = 0; rd < 3; rd++) {
+      for (let i = 0; i < 2 + rd; i++) {
+        let x = rnd(150, W - 150);
+        const y = rnd(150, FLOOR_Y - 160);
+        if (Math.abs(x - this.px) < 140 && Math.abs(y - this.py) < 160) x = clamp(x + 300, 150, W - 150);
+        this.add(new Bomb(x, y, 1.3, 10 + rd * 2, 300, this.word()));
+        yield .4;
+      }
+      yield 1.4;
+      if (rd === 1) this.say(1);
+    }
+    this.say(2);
+    this.add(new Bomb(W / 2, 220, 1.6, 22, 280, this.word(), 48));
+    yield 3.0;
+  },
+
+  nextPattern() {
+    const choices = PATTERNS.filter(k => !this.lastKeys.slice(-2).includes(k));
+    const key = pick(choices);
+    this.lastKeys.push(key);
+    this.patternKey = key;
+    this.patternName = PATTERN_TEXT[key].name;
+    this.patternNameT = 2.2;
+    this.patternHit = false;
+    this.pattern = this["p_" + key]();
+    this.patternWait = 0;
+  },
+  endPattern() {
+    this.pattern = null; this.conveyor = 0;
+    this.solids = this.solids.filter(s => s.isFloor);
+    for (const s of this.solids) { s.gone = false; s.blink = 0; }
+    if (!this.patternHit) {
+      const bonus = WOW_BASE * (1 + Math.floor(this.score / 1250));
+      this.score += bonus;
+      this.popup("WOW!", W / 2, 250, "#ffe65a", 72, 1.6);
+      this.popup("+" + bonus, W / 2, 330, "#fff", 34, 1.6);
+    }
+    if (this.hp < MAX_HP && Math.random() < HEAL_CHANCE) this.heals.push({x: rnd(120, W - 120), y: -30, vy: 0, age: 0});
+    this.gap = 1.6;
+  },
+
+  jumpPressed() {
+    if (this.state !== PLAYING) return;
+    if (this.onGround || this.coyote > 0) { this.vy = -JUMP_V; this.jumps = 1; this.onGround = false; this.coyote = 0; }
+    else if (this.jumps < 2) { this.vy = -DOUBLE_JUMP_V; this.jumps = 2; this.burst(this.px, this.py, PLAYER, 8); }
+  },
+  jumpReleased() { if (this.vy < -SHORT_HOP_V) this.vy = -SHORT_HOP_V; },
+
+  step(dt, mx) {
+    this.clock += dt;
+    if (this.state === GAME_OVER) { this.deadT += dt; this.fx(dt); return; }
+    if (this.state !== PLAYING) return;
+    const wdt = dt * this.speed;
+    this.inv = Math.max(0, this.inv - dt);
+    this.shake = Math.max(0, this.shake - dt * 2.5);
+    this.flash = Math.max(0, this.flash - dt);
+    this.dangerT = Math.max(0, this.dangerT - dt);
+    this.patternNameT = Math.max(0, this.patternNameT - dt);
+    if (this.subtitle) { this.subtitle[1] -= wdt; if (this.subtitle[1] <= 0) this.subtitle = null; }
+
+    this.score += SCORE_PER_SEC * dt * this.speed;
+    if (!this.spedUp && this.score >= SPEED_UP_SCORE) {
+      this.spedUp = true; this.speed = SPEED_UP_RATE;
+      this.popup(SPEED_UP_TEXT, W / 2, 180, "#ff78aa", 56, 2.5); this.flash = .4;
+    }
+
+    this.updatePlayer(dt, mx);
+
+    if (!this.pattern) { this.gap -= wdt; if (this.gap <= 0) this.nextPattern(); }
+    else {
+      this.patternWait -= wdt;
+      while (this.pattern && this.patternWait <= 0) {
+        const r = this.pattern.next();
+        if (r.done) this.endPattern(); else this.patternWait += r.value;
+      }
+    }
+    for (const s of this.solids) s.update(wdt);
+    for (const h of this.hazards) h.update(this, wdt);
+    this.hazards = this.hazards.filter(h => !h.dead);
+
+    const pr = this.prect;
+    for (const it of this.heals) {
+      it.age += dt; it.vy = Math.min(it.vy + 1500 * dt, 700);
+      const prev = it.y; it.y += it.vy * dt;
+      const top = this.supportTop(it.x, prev, it.y);
+      if (top !== null) { it.y = top; it.vy = 0; }
+      if (it.y > H + 50 || it.age > 9) it.dead = true;
+      if (overlap(R(it.x - 16, it.y - 34, 32, 32), pr)) {
+        it.dead = true; if (this.hp < MAX_HP) this.hp++;
+        this.popup("+1", it.x, it.y - 50, HEALC, 32, 1.0); this.burst(it.x, it.y - 16, HEALC, 14);
+      }
+    }
+    this.heals = this.heals.filter(i => !i.dead);
+    this.fx(dt);
+
+    if (this.inv <= 0) {
+      const hb = inflate(pr, -4, -4);
+      for (const h of this.hazards) if (h.harmful && h.hit(hb)) { this.getHit(); break; }
+    }
+  },
+  supportTop(x, prevY, newY) {
+    let best = null;
+    for (const s of this.solids) {
+      if (s.gone) continue; const r = s.rect;
+      if (r.x - 2 <= x && x <= r.x + r.w + 2 && prevY <= r.y + 1 && newY >= r.y && (best === null || r.y < best)) best = r.y;
+    }
+    return best;
+  },
+  updatePlayer(dt, mx) {
+    if (mx) this.face = mx;
+    this.vx = mx * MOVE_SPEED;
+    if (this.onGround && this.onFloor()) this.vx += this.conveyor;
+    this.vy = Math.min(this.vy + GRAVITY * dt, MAX_FALL);
+    const prevY = this.py;
+    this.px = clamp(this.px + this.vx * dt, PS / 2, W - PS / 2);
+    this.py += this.vy * dt;
+    const was = this.onGround;
+    this.onGround = false;
+    if (this.vy >= 0) {
+      let top = null;
+      for (const s of this.solids) {
+        if (s.gone) continue; const r = s.rect;
+        if (r.x - PS / 2 < this.px && this.px < r.x + r.w + PS / 2 && prevY <= r.y + 1 && this.py >= r.y && (top === null || r.y < top)) top = r.y;
+      }
+      if (top !== null) { this.py = top; this.vy = 0; this.onGround = true; this.jumps = 0; }
+    }
+    if (was && !this.onGround && this.vy >= 0) this.coyote = .08; else this.coyote = Math.max(0, this.coyote - dt);
+    if (this.py > H + 60) this.getHit(true);
+  },
+  onFloor() { return this.solids.some(s => s.isFloor && !s.gone && Math.abs(this.py - s.rect.y) < 2); },
+  respawn() {
+    let bestS = null, bd = 1e9;
+    for (const s of this.solids) {
+      if (s.gone || s.blink > 0) continue;
+      const d = Math.abs(s.rect.x + s.rect.w / 2 - W / 2) + (s.isFloor ? 0 : -50);
+      if (d < bd) { bd = d; bestS = s; }
+    }
+    if (bestS) { const r = bestS.rect; this.px = clamp(W / 2, r.x + 20, r.x + r.w - 20); this.py = r.y - 120; }
+    else { this.px = W / 2; this.py = 100; }
+    this.vx = this.vy = 0;
+  },
+  getHit(fell = false) {
+    this.hp--; this.patternHit = true; this.inv = INVINCIBLE_TIME;
+    this.shake = .8; this.flash = .18;
+    this.burst(this.px, this.py - PS / 2, PLAYER, 24);
+    buzz(40);
+    if (fell) { this.respawn(); this.inv = INVINCIBLE_TIME + .5; }
+    if (this.hp === 1) this.dangerT = 2.5;
+    if (this.hp <= 0) {
+      this.state = GAME_OVER; this.deadT = 0;
+      this.burst(this.px, this.py - PS / 2, "#fff", 50);
+      if (this.score > best) { best = Math.floor(this.score); this.newBest = true; try { localStorage.setItem("kane_dodge_best", best); } catch (e) {} }
+    }
+  },
+  fx(dt) {
+    for (const p of this.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9; }
+    this.particles = this.particles.filter(p => p.life > 0);
+    for (const p of this.popups) { p[3] -= dt; p[2] -= 20 * dt; }
+    this.popups = this.popups.filter(p => p[3] > 0);
+  },
+  start() { this.reset(); this.state = PLAYING; },
+};
+g.reset();
+
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+// ───────── 그리기 ─────────
+function drawBg() {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  const t = g.clock;
+  ctx.fillStyle = "rgba(255,42,109,.055)";
+  for (let i = 0; i < 5; i++) {
+    const x = (i * 300 + t * 30) % (W + 300) - 150, y = 200 + Math.sin(t * .7 + i) * 80, r = 120 + 30 * Math.sin(t * 2 + i);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255,255,255,.04)";
+  for (let x = 0; x < W; x += 80) ctx.fillRect(x, 0, 1, FLOOR_Y);
+}
+function drawSolids() {
+  for (const s of g.solids) {
+    if (s.gone) continue;
+    if (s.blink > 0 && Math.floor(s.blink * 14) % 2 === 0) continue;
+    const r = s.rect;
+    if (s.isFloor) {
+      ctx.fillStyle = FLOOR; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = s.blink > 0 ? PINK : PLAT; ctx.fillRect(r.x, r.y - 2, r.w, 4);
+      if (g.conveyor) {
+        const d = g.conveyor > 0 ? 1 : -1, off = ((g.clock * 160 * d) % 60 + 60) % 60;
+        ctx.strokeStyle = "#ffdc78"; ctx.lineWidth = 3;
+        for (let x = -60; x < W + 60; x += 60) { const cx = x + off; ctx.beginPath(); ctx.moveTo(cx, r.y + 10); ctx.lineTo(cx + 14 * d, r.y + 18); ctx.lineTo(cx, r.y + 26); ctx.stroke(); }
+      }
+    } else { ctx.fillStyle = s.blink > 0 ? PINK : PLAT; rrect(r.x, r.y, r.w, r.h, 4); ctx.fill(); }
+  }
+}
+function drawPlayer() {
+  if (g.inv > 0 && Math.floor(g.inv * 14) % 2 === 0) return;
+  let sq = 1; if (!g.onGround) sq = g.vy < 0 ? .88 : 1.08;
+  const w = PS * (2 - sq), h = PS * sq, x = g.px - w / 2, y = g.py - h;
+  ctx.fillStyle = PLAYER; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  const ex = g.px + g.face * 5;
+  ctx.fillStyle = "#0f1428"; ctx.fillRect(ex - 2, y + 7, 4, 7); ctx.fillRect(ex + 5 * g.face - 2, y + 7, 4, 7);
+}
+function drawHeal(it) {
+  if (it.age > 7 && Math.floor(it.age * 10) % 2 === 0) return;
+  const x = it.x, y = it.y - 16 + Math.sin(it.age * 5) * 3;
+  ctx.fillStyle = "#143c1e"; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill();
+  heart(x, y, 11, HEALC);
+  ctx.strokeStyle = HEALC; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.stroke();
+}
+function drawHud() {
+  for (let i = 0; i < MAX_HP; i++) {
+    if (i < g.hp) heart(30 + i * 30, 30, 11, PINK);
+    else if (i < START_HP) heart(30 + i * 30, 30, 11, "#46325a");
+  }
+  text(Math.floor(g.score).toLocaleString(), 44, W / 2, 34);
+  text(gradeOf(g.score), 22, W / 2, 70, "#ffdc78");
+  text("최고 " + best.toLocaleString(), 22, W - 18, 28, "#b4e6ff", "right");
+  if (g.speed > 1) text("x" + g.speed.toFixed(1), 22, W - 18, 56, "#ff8cb4", "right");
+  if (g.patternNameT > 0 && g.patternName) text(g.patternName, 30, W / 2, 106, "#ffc8e1", "center", Math.min(1, g.patternNameT));
+}
+function draw() {
+  drawBg();
+  if (g.state === TITLE) { drawTitle(); return; }
+  ctx.save();
+  if (g.shake > 0) { const m = 9 * g.shake; ctx.translate(rnd(-m, m), rnd(-m, m)); }
+  drawSolids();
+  for (const h of g.hazards) if (h.isWarn) h.draw();
+  for (const it of g.heals) drawHeal(it);
+  if (g.state !== GAME_OVER) drawPlayer();
+  for (const h of g.hazards) if (!h.isWarn) h.draw();
+  for (const p of g.particles) { const s = Math.max(1, p.size * p.life / p.max); ctx.fillStyle = p.color; ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
+  ctx.restore();
+
+  if (g.subtitle) text(g.subtitle[0], 36, W / 2, FLOOR_Y + 52);
+  if (g.state !== GAME_OVER) for (const [t, x, y, left, col, size] of g.popups) text(t, size, x, y, col, "center", Math.min(1, left * 2));
+
+  if (g.dangerT > 0) {
+    const k = Math.min(1, g.dangerT);
+    const grd = ctx.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .7);
+    grd.addColorStop(0, "rgba(180,0,40,0)"); grd.addColorStop(1, `rgba(180,0,40,${.55 * k})`);
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+    if (Math.floor(g.dangerT * 6) % 2 === 0) text(DANGER_TEXT, 48, W / 2, 180, "#ff5a6e");
+  }
+  if (g.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${.43 * Math.min(1, g.flash * 4)})`; ctx.fillRect(0, 0, W, H); }
+  drawHud();
+
+  if (g.state === PAUSED) {
+    ctx.fillStyle = "rgba(0,0,0,.63)"; ctx.fillRect(0, 0, W, H);
+    text("일시정지", 70, W / 2, H / 2 - 50);
+    text("P / 화면 누르기: 계속     R: 다시 시작", 26, W / 2, H / 2 + 30, "#dcdcf0");
+  }
+  if (g.state === GAME_OVER) {
+    ctx.fillStyle = `rgba(0,0,0,${Math.min(.7, g.deadT * 1.2)})`; ctx.fillRect(0, 0, W, H);
+    if (g.deadT > .5) {
+      text("GAME OVER", 90, W / 2, H / 2 - 150, PINK);
+      text("점수  " + Math.floor(g.score).toLocaleString(), 48, W / 2, H / 2 - 55);
+      text("등급  " + gradeOf(g.score), 44, W / 2, H / 2 + 5, "#ffdc78");
+      if (g.newBest) { if (Math.floor(g.deadT * 4) % 2 === 0) text("★ 최고 기록! ★", 38, W / 2, H / 2 + 68, "#ffe65a"); }
+      else text("최고 기록  " + best.toLocaleString(), 30, W / 2, H / 2 + 68, "#b4e6ff");
+      text("R / 스페이스 / 화면 누르기: 다시 하기", 26, W / 2, H / 2 + 150, "#dcdcf0");
+    }
+  }
+}
+function drawTitle() {
+  const t = g.clock;
+  ctx.fillStyle = FLOOR; ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+  ctx.fillStyle = PLAT; ctx.fillRect(0, FLOOR_Y - 2, W, 4);
+  const hop = Math.abs(Math.sin(t * 3)) * 120;
+  ctx.fillStyle = PLAYER; ctx.fillRect(W * .15 - PS / 2, FLOOR_Y - hop - PS, PS, PS);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(W * .15 - PS / 2 + 1, FLOOR_Y - hop - PS + 1, PS - 2, PS - 2);
+  for (let i = 0; i < 6; i++) {
+    const x = (i * 260 + t * 220) % (W + 200) - 100, y = 300 + Math.sin(t * 2 + i) * 40;
+    ctx.fillStyle = PINK; ctx.fillRect(x - 30, y - 30, 60, 60);
+    ctx.strokeStyle = PINK_LIGHT; ctx.lineWidth = 2; ctx.strokeRect(x - 25, y - 25, 50, 50);
+  }
+  text(GAME_TITLE, 100, W / 2, 160 + Math.sin(t * 2.5) * 6);
+  text("쏟아지는 밈을 피해서 점수를 올려라!", 28, W / 2, 245, "#ffc8e1");
+  if (Math.floor(t * 2) % 2 === 0) text(touch ? "화면을 눌러서 시작" : "스페이스 / 엔터로 시작", 40, W / 2, 420, "#8ce6ff");
+  text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 일시정지", 22, W / 2, 480, "#dcd2f0");
+  text("최고 기록  " + best.toLocaleString() + "   (" + gradeOf(best) + ")", 26, W / 2, 520, "#b4e6ff");
+  text("※ 비공식 팬게임", 20, W / 2, H - 40, "#aaa0be");
+}
+
+// ───────── 입력 ─────────
+const held = new Set();
+let touchL = false, touchR = false;
+const touch = matchMedia("(pointer:coarse)").matches;
+const JUMP_KEYS = ["Space", "KeyW", "ArrowUp"];
+function primary() {
+  if (g.state === TITLE) g.start();
+  else if (g.state === PAUSED) g.state = PLAYING;
+  else if (g.state === GAME_OVER && g.deadT > .8) g.start();
+}
+addEventListener("keydown", e => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+  if (e.repeat) { held.add(e.code); return; }
+  held.add(e.code);
+  if (g.state === PLAYING) {
+    if (JUMP_KEYS.includes(e.code)) g.jumpPressed();
+    else if (e.code === "KeyP" || e.code === "Escape") g.state = PAUSED;
+    else if (e.code === "KeyR") g.start();
+  } else if (g.state === PAUSED) {
+    if (e.code === "KeyP" || e.code === "Enter" || e.code === "Escape") g.state = PLAYING;
+    else if (e.code === "KeyR") g.start();
+  } else if (g.state === GAME_OVER) {
+    if (e.code === "KeyT") g.state = TITLE;
+    else if (["KeyR", "Space", "Enter"].includes(e.code)) primary();
+  } else if (["Space", "Enter"].includes(e.code)) primary();
+});
+addEventListener("keyup", e => { held.delete(e.code); if (g.state === PLAYING && JUMP_KEYS.includes(e.code)) g.jumpReleased(); });
+addEventListener("blur", () => { held.clear(); touchL = touchR = false; if (g.state === PLAYING) g.state = PAUSED; });
+document.addEventListener("visibilitychange", () => { if (document.hidden && g.state === PLAYING) g.state = PAUSED; });
+cv.addEventListener("pointerdown", e => { e.preventDefault(); if (g.state !== PLAYING) primary(); });
+
+function hold(id, on, off) {
+  const b = document.getElementById(id);
+  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); on(); });
+  const up = e => { b.classList.remove("on"); off(); };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+}
+hold("left", () => touchL = true, () => touchL = false);
+hold("right", () => touchR = true, () => touchR = false);
+hold("jump", () => { if (g.state === PLAYING) g.jumpPressed(); else primary(); }, () => { if (g.state === PLAYING) g.jumpReleased(); });
+hold("pause", () => { if (g.state === PLAYING) g.state = PAUSED; else if (g.state === PAUSED) g.state = PLAYING; }, () => {});
+
+// ───────── 반복 ─────────
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
+  const mx = ((held.has("KeyD") || held.has("ArrowRight") || touchR) ? 1 : 0) - ((held.has("KeyA") || held.has("ArrowLeft") || touchL) ? 1 : 0);
+  g.step(dt, mx);
+  draw();
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({best}));
+const boot = d => { if (d && d.best > best) best = d.best; requestAnimationFrame(t => { last = t; frame(t); }); };
+(document.fonts?.load ? document.fonts.load(`40px 'Do Hyeon'`).catch(() => {}) : Promise.resolve()).then(() => {
+  window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+});
+}
+</script>
+</body>
+</html>
