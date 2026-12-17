@@ -59,7 +59,8 @@ const DANGER_TEXT = "체력 한 칸...";
 const W = 1280, H = 720, FLOOR_Y = 620;
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
 const SPEED_UP_SCORE = 5000, SPEED_UP_RATE = 1.2, SCORE_PER_SEC = 25, WOW_BASE = 100;
-const PS = 26, MOVE_SPEED = 380, GRAVITY = 2600, JUMP_V = 900, DOUBLE_JUMP_V = 800, SHORT_HOP_V = 380, MAX_FALL = 1500;
+const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
+const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
 const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c";
 const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
 const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb"];
@@ -241,7 +242,7 @@ const g = {
   state: TITLE, clock: 0,
   reset() {
     Object.assign(this, {
-      px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1,
+      px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1, jumpHeld: false, jumpT: 9, jumpBuf: 0,
       hp: START_HP, inv: 0, score: 0, speed: 1, spedUp: false,
       hazards: [], solids: [new Solid(R(0, FLOOR_Y, W, H - FLOOR_Y), true)], conveyor: 0,
       heals: [], particles: [], pattern: null, patternKey: null, patternName: "", patternNameT: 0,
@@ -443,10 +444,17 @@ const g = {
 
   jumpPressed() {
     if (this.state !== PLAYING) return;
+    this.jumpHeld = true;
+    if (!this.tryJump()) this.jumpBuf = JUMP_BUFFER;   // 땅 닿기 직전에 누른 것도 기억했다가 바로 점프
+  },
+  tryJump() {
     if (this.onGround || this.coyote > 0) { this.vy = -JUMP_V; this.jumps = 1; this.onGround = false; this.coyote = 0; }
     else if (this.jumps < 2) { this.vy = -DOUBLE_JUMP_V; this.jumps = 2; this.burst(this.px, this.py, PLAYER, 8); }
+    else return false;
+    this.jumpT = 0; this.jumpBuf = 0;
+    return true;
   },
-  jumpReleased() { if (this.vy < -SHORT_HOP_V) this.vy = -SHORT_HOP_V; },
+  jumpReleased() { this.jumpHeld = false; },
 
   step(dt, mx) {
     this.clock += dt;
@@ -512,6 +520,9 @@ const g = {
     if (mx) this.face = mx;
     this.vx = mx * MOVE_SPEED;
     if (this.onGround && this.onFloor()) this.vx += this.conveyor;
+    this.jumpT += dt;
+    // 점프 키를 일찍 떼면 낮게 (단, 최소 0.1초는 쭉 올라감)
+    if (!this.jumpHeld && this.jumpT >= MIN_JUMP_TIME && this.vy < -SHORT_HOP_V) this.vy = -SHORT_HOP_V;
     this.vy = Math.min(this.vy + GRAVITY * dt, MAX_FALL);
     const prevY = this.py;
     this.px = clamp(this.px + this.vx * dt, PS / 2, W - PS / 2);
@@ -526,7 +537,8 @@ const g = {
       }
       if (top !== null) { this.py = top; this.vy = 0; this.onGround = true; this.jumps = 0; }
     }
-    if (was && !this.onGround && this.vy >= 0) this.coyote = .08; else this.coyote = Math.max(0, this.coyote - dt);
+    if (was && !this.onGround && this.vy >= 0) this.coyote = COYOTE; else this.coyote = Math.max(0, this.coyote - dt);
+    if (this.jumpBuf > 0) { this.jumpBuf -= dt; if (this.onGround) this.tryJump(); }
     if (this.py > H + 60) this.getHit(true);
   },
   onFloor() { return this.solids.some(s => s.isFloor && !s.gone && Math.abs(this.py - s.rect.y) < 2); },
@@ -596,8 +608,8 @@ function drawSolids() {
 }
 function drawPlayer() {
   if (g.inv > 0 && Math.floor(g.inv * 14) % 2 === 0) return;
-  let sq = 1; if (!g.onGround) sq = g.vy < 0 ? .88 : 1.08;
-  const w = PS * (2 - sq), h = PS * sq, x = g.px - w / 2, y = g.py - h;
+  const w = PS, h = PS, x = Math.round(g.px - PS / 2), y = Math.round(g.py - PS);   // 크기 안 변하는 정사각형
+  ctx.fillStyle = "#0a0a14"; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
   ctx.fillStyle = PLAYER; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
   const ex = g.px + g.face * 5;

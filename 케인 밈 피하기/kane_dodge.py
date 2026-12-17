@@ -61,10 +61,13 @@ WOW_BASE = 100                  # WOW 보너스: 1250점마다 100점씩 커짐
 
 PLAYER_SIZE = 26
 MOVE_SPEED = 380.0
-GRAVITY = 2600.0
-JUMP_V = 900.0
-DOUBLE_JUMP_V = 800.0
-SHORT_HOP_V = 380.0             # 점프 키를 빨리 떼면 이 속도로 잘라서 낮게 점프
+GRAVITY = 3200.0
+JUMP_V = 1000.0
+DOUBLE_JUMP_V = 890.0
+SHORT_HOP_V = 560.0             # 점프 키를 일찍 떼면 이 속도로 잘라서 낮게 점프
+MIN_JUMP_TIME = 0.1             # 아무리 짧게 눌러도 이만큼은 쭉 올라감
+JUMP_BUFFER = 0.15              # 땅 닿기 직전에 누른 점프도 기억했다가 바로 뛰기
+COYOTE = 0.1
 MAX_FALL = 1500.0
 
 # 색 (원작처럼 적은 분홍, 나는 하늘색 네모)
@@ -567,6 +570,8 @@ class Game:
         self.jumps = 0
         self.coyote = 0.0
         self.jump_held = False
+        self.jump_t = 9.0
+        self.jump_buf = 0.0
         self.face = 1
         self.hp = START_HP
         self.inv = 0.0
@@ -855,22 +860,28 @@ class Game:
     def jump_pressed(self):
         if self.state != PLAYING:
             return
+        self.jump_held = True
+        if not self.try_jump():
+            self.jump_buf = JUMP_BUFFER      # 땅 닿기 직전에 누른 것도 기억했다가 바로 점프
+
+    def try_jump(self):
         if self.on_ground or self.coyote > 0:
             self.vy = -JUMP_V
             self.jumps = 1
             self.on_ground = False
             self.coyote = 0
-            self.jump_held = True
         elif self.jumps < 2:
             self.vy = -DOUBLE_JUMP_V
             self.jumps = 2
-            self.jump_held = True
             self.burst(self.px, self.py, PLAYER_COLOR, 8)
+        else:
+            return False
+        self.jump_t = 0.0
+        self.jump_buf = 0.0
+        return True
 
     def jump_released(self):
         self.jump_held = False
-        if self.vy < -SHORT_HOP_V:
-            self.vy = -SHORT_HOP_V
 
     def step(self, dt, keys):
         self.clock_t += dt
@@ -969,6 +980,10 @@ class Game:
         self.vx = mx * MOVE_SPEED
         if self.on_ground and self.standing_on_floor():
             self.vx += self.conveyor
+        self.jump_t += dt
+        # 점프 키를 일찍 떼면 낮게 (단, 최소 0.1초는 쭉 올라감)
+        if not self.jump_held and self.jump_t >= MIN_JUMP_TIME and self.vy < -SHORT_HOP_V:
+            self.vy = -SHORT_HOP_V
         self.vy = min(self.vy + GRAVITY * dt, MAX_FALL)
         prev_y = self.py
         self.px = clamp(self.px + self.vx * dt, PLAYER_SIZE / 2, W - PLAYER_SIZE / 2)
@@ -990,9 +1005,13 @@ class Game:
                 self.on_ground = True
                 self.jumps = 0
         if was_ground and not self.on_ground and self.vy >= 0:
-            self.coyote = 0.08
+            self.coyote = COYOTE
         else:
             self.coyote = max(0.0, self.coyote - dt)
+        if self.jump_buf > 0:
+            self.jump_buf -= dt
+            if self.on_ground:
+                self.try_jump()
         # 낙사
         if self.py > H + 60:
             self.get_hit(fell=True)
@@ -1121,12 +1140,8 @@ class Game:
     def draw_player(self, s, ox, oy):
         if self.inv > 0 and int(self.inv * 14) % 2 == 0:
             return
-        r = self.player_rect.move(ox, oy)
-        sq = 1.0
-        if not self.on_ground:
-            sq = 0.88 if self.vy < 0 else 1.08
-        pr = pygame.Rect(0, 0, int(PLAYER_SIZE * (2 - sq)), int(PLAYER_SIZE * sq))
-        pr.midbottom = r.midbottom
+        pr = self.player_rect.move(ox, oy)          # 크기 안 변하는 정사각형
+        pygame.draw.rect(s, (10, 10, 20), pr.inflate(6, 6))
         pygame.draw.rect(s, PLAYER_COLOR, pr)
         pygame.draw.rect(s, (255, 255, 255), pr, 2)
         ex = pr.centerx + self.face * 5
