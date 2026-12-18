@@ -44,7 +44,9 @@ PATTERN_TEXT = {
                  "words": ["예"]},
     # 밈 2: 춘잣! 돌진한 사람이 안 사라지고 계속 따라옴 (5명까지)
     "charge":   {"name": "춘잣!",             "lines": ["춘잣!", "빠르게 춘잣!", "퀵무브로 춘잣!"], "words": ["춘잣"]},
-    "laser":    {"name": "밈 3 (레이저)",      "lines": ["대사 3-1", "대사 3-2", "대사 3-3"], "words": []},
+    # 밈 3: 화난 얼굴이 눈에서 레이저 (조준 → 발사)
+    "laser":    {"name": "너 내가 이런 거 하지 말라고 했지?!",
+                 "lines": ["너 내가...", "이런 거 하지 말라고 했지?!", "하지 말라고 했지?!!"], "words": []},
     # 밈 4: 바닥이 꺼지면 아래는 지하실, 누수 물방울이 발판을 떨어뜨림
     "collapse": {"name": "방음부스 지하실",     "lines": ["방음부스 지하실", "누수!", "살려주세요"], "words": ["뚝"]},
     "stomp":    {"name": "밈 5 (쿵쿵)",        "lines": ["대사 5-1", "대사 5-2", "대사 5-3"], "words": ["케인"]},
@@ -218,6 +220,7 @@ SOUND_FILES = {
     "switch": "변화구", "ye": "예", "chunjat": "춘잣", "dash": "슈슉", "drip": "누수", "splash": "첨벙",
     "tennis": "테니스공", "boom": "코발진", "thud": "쿵", "scatter": "유링게숭", "roach": "바퀴",
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
+    "glare": "하지말랬지",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -290,6 +293,7 @@ def _make_sounds():
         "speedup": sy(0.4, 250, 1300, "square", 0.16, decay=0.8),
         "gameover": _mix(*[(i * 0.16, sy(0.2, f, f * 0.97, "square", 0.18, decay=1.5)) for i, f in enumerate((523, 392, 330, 262))]),
         "zap": _mix((0, sy(0.14, 1300, 250, "square", 0.14, decay=1.2)), (0, sy(0.1, 1, 1, "sine", 0.12, noise=1.0))),
+        "glare": _mix((0, sy(0.45, 220, 900, "saw", 0.13, attack=0.05, decay=0.4, vib=12)), (0, sy(0.45, 110, 450, "square", 0.07, attack=0.05, decay=0.4))),
     }
 
 
@@ -1041,6 +1045,141 @@ class Roach(Hazard):
         return self.rect.inflate(-6, -4).colliderect(rect)
 
 
+def thick_line(s, color, p0, p1, w):
+    """두꺼운 선 (기울어진 레이저용)"""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    ln = math.hypot(dx, dy) or 1
+    nx, ny = -dy / ln * w / 2, dx / ln * w / 2
+    pygame.draw.polygon(s, color, [(p0[0] + nx, p0[1] + ny), (p1[0] + nx, p1[1] + ny),
+                                   (p1[0] - nx, p1[1] - ny), (p0[0] - nx, p0[1] - ny)])
+
+
+class Glare(Hazard):
+    """밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 했지?!' → 눈에서 레이저 (얼굴은 안 아픔)"""
+    harmful = False
+
+    def __init__(self, x, y, r=56):
+        self.x, self.y, self.r = x, -r - 20.0, r
+        self.tx, self.ty = x, y
+        self.charge = 0.0          # 레이저 모으는 중 (눈 빨개짐)
+        self.leaving = False
+        self.age = 0.0
+
+    def move_to(self, x):
+        self.tx = x
+
+    def eyes(self):
+        e = self.r * 0.38
+        return [(self.x - e, self.y - self.r * 0.1), (self.x + e, self.y - self.r * 0.1)]
+
+    def leave(self):
+        self.leaving = True
+        self.ty = -self.r * 3
+
+    def update(self, g, dt):
+        self.age += dt
+        self.charge = max(0.0, self.charge - dt)
+        k = min(1.0, dt * 7)
+        self.x += (self.tx - self.x) * k
+        self.y += (self.ty - self.y) * k
+        if self.leaving and self.y < -self.r * 2:
+            self.dead = True
+
+    def draw(self, g, s):
+        r = self.r
+        x = self.x + (math.sin(self.age * 50) * 2 if self.charge > 0 else 0)
+        y = self.y
+        hot = self.charge > 0 and int(self.age * 14) % 2 == 0
+        pic = meme_image("laser", r * 2, r * 2)
+        if pic is not None:
+            s.blit(pic, (int(x - r), int(y - r)))
+        else:
+            dark = (25, 5, 12)
+            pygame.draw.circle(s, dark, (int(x), int(y)), r + 4)
+            pygame.draw.circle(s, (255, 70, 70) if hot else PINK_LIGHT, (int(x), int(y)), r)
+            e = r * 0.38
+            for sx in (-1, 1):                     # 버럭 눈썹
+                thick_line(s, dark, (x + sx * e * 1.55, y - r * 0.55), (x + sx * e * 0.3, y - r * 0.3), max(4, r // 7))
+                pygame.draw.circle(s, (255, 255, 255), (int(x + sx * e), int(y - r * 0.1)), int(r * 0.17))
+                pygame.draw.circle(s, dark, (int(x + sx * e), int(y - r * 0.08)), int(r * 0.08))
+            mouth = pygame.Rect(0, 0, int(r * 0.8), int(r * 0.48))   # 소리 지르는 입 + 혀
+            mouth.center = (int(x), int(y + r * 0.45))
+            pygame.draw.ellipse(s, (60, 8, 20), mouth)
+            tongue = pygame.Rect(0, 0, int(r * 0.46), int(r * 0.26))
+            tongue.midbottom = (mouth.centerx, mouth.bottom - 2)
+            pygame.draw.ellipse(s, (255, 110, 140), tongue)
+            pygame.draw.ellipse(s, dark, mouth, 3)
+        if self.charge > 0:                        # 눈에 레이저 모이는 중
+            for ex, ey in self.eyes():
+                ex += x - self.x
+                rr = int(r * 0.16 + (r * 0.12 if hot else r * 0.06))
+                pygame.draw.circle(s, (255, 40, 60), (int(ex), int(ey)), rr)
+                pygame.draw.circle(s, (255, 230, 230), (int(ex), int(ey)), max(2, rr // 2))
+
+
+class EyeBeam(Hazard):
+    """눈에서 나가는 레이저: 얇은 빨간 선으로 조준 → 0.35초 발사"""
+
+    def __init__(self, src, eye, tx, ty, warn, active=0.35, width=24):
+        self.src, self.eye = src, eye
+        x0, y0 = src.eyes()[eye]
+        dx, dy = tx - x0, ty - y0
+        ln = math.hypot(dx, dy) or 1
+        self.ux, self.uy = dx / ln, dy / ln            # 조준한 방향은 고정
+        self.warn, self.active, self.width = warn, active, width
+        self.t = 0.0
+
+    def ends(self):
+        x0, y0 = self.src.eyes()[self.eye]
+        ln = (FLOOR_Y - y0) / self.uy if self.uy > 0.05 else 2000
+        ln = min(ln, 2000)
+        return (x0, y0), (x0 + self.ux * ln, y0 + self.uy * ln)
+
+    @property
+    def firing(self):
+        return self.warn <= self.t < self.warn + self.active
+
+    @property
+    def harmful(self):
+        return self.firing
+
+    def update(self, g, dt):
+        was = self.firing
+        self.t += dt
+        if not was and self.firing:
+            g.shake = max(g.shake, 0.3)
+            g.sfx("zap")
+            p1 = self.ends()[1]
+            g.burst(p1[0], p1[1] - 4, PINK, 10)
+        if self.t > self.warn + self.active + 0.2:
+            self.dead = True
+
+    def draw(self, g, s):
+        p0, p1 = self.ends()
+        if self.t < self.warn:
+            blink = int(self.t * 16) % 2
+            thick_line(s, (255, 40, 90) if blink else (255, 150, 185), p0, p1, 2 + 4 * self.t / self.warn)
+            pygame.draw.circle(s, (255, 40, 90), (int(p1[0]), int(p1[1])), 10, 2)
+        elif self.firing:
+            w = self.width * (1 - (self.t - self.warn) / self.active * 0.3)
+            thick_line(s, (150, 20, 70), p0, p1, w * 1.7)
+            thick_line(s, PINK, p0, p1, w)
+            thick_line(s, (255, 255, 255), p0, p1, w * 0.35)
+            pygame.draw.circle(s, (255, 255, 255), (int(p0[0]), int(p0[1])), int(w * 0.55))
+        else:
+            k = max(0.0, 1 - (self.t - self.warn - self.active) / 0.2)
+            if k > 0:
+                thick_line(s, (255, 140, 180), p0, p1, self.width * 0.4 * k)
+
+    def hit(self, r):
+        if not self.firing:
+            return False
+        (x0, y0), (x1, y1) = self.ends()
+        dx, dy = x1 - x0, y1 - y0
+        k = clamp(((r.centerx - x0) * dx + (r.centery - y0) * dy) / (dx * dx + dy * dy or 1), 0, 1)
+        return circle_rect_hit(x0 + dx * k, y0 + dy * k, self.width * 0.42, r)
+
+
 class Solid:
     """바닥/발판 (blink 동안 깜빡이다가 사라짐)"""
 
@@ -1258,29 +1397,39 @@ class Game:
         yield 1.2
 
     def p_laser(self):
-        """밈 3: 레이저 (빨간 표시 사라지고 0.4초 뒤 발사)"""
+        """밈 3: 너 내가 이런 거 하지 말라고 했지?! 화난 얼굴이 나를 노려보다가 눈에서 레이저"""
         self.say(0)
-        for rnd in range(3):
-            xs = random.sample(range(80, W - 80, 120), 3 + rnd)
-            for x in xs:
-                self.add(Beam((x - 28, 0, 56, FLOOR_Y), 0.9, 0.4))
-            yield 1.5
+        face = self.add(Glare(W / 2, 178))
+        yield 0.8
+        for rnd in range(3):                       # 나를 조준해서 발사
+            self.eye_laser(face, 0.85 - rnd * 0.1)
+            yield 1.35 - rnd * 0.1
+            face.move_to(random.uniform(150, W - 150))
+            yield 0.35
         self.say(1)
-        # 번갈아 가며 칸 채우기
-        cols = list(range(0, W, 160))
-        for phase in range(4):
-            for i, x in enumerate(cols):
-                if i % 2 == phase % 2:
-                    self.add(Beam((x, 0, 160, FLOOR_Y), 0.8, 0.4))
-            yield 1.3
+        for i in range(3):                         # 빠르게 연속
+            self.eye_laser(face, 0.55)
+            yield 0.8
+        yield 0.4
         self.say(2)
-        # 바닥 레이저 (점프) → 머리 레이저 (가만히)
-        self.add(Beam((0, FLOOR_Y - 40, W, 40), 0.9, 0.4))
-        yield 1.4
-        self.add(Beam((0, FLOOR_Y - 220, W, 70), 0.9, 0.5))
-        yield 1.5
-        self.add(Beam((0, FLOOR_Y - 40, W, 40), 0.8, 0.4))
-        yield 1.4
+        face.move_to(170)                          # 둘이서 같이
+        face2 = self.add(Glare(W - 170, 178))
+        yield 0.8
+        for i in range(2):
+            self.eye_laser(face, 0.8)
+            self.eye_laser(face2, 0.8)
+            yield 1.4
+        face.leave()
+        face2.leave()
+        yield 0.6
+
+    def eye_laser(self, face, warn):
+        """얼굴의 두 눈에서 지금 내 위치로 조준"""
+        tx, ty = self.px, self.py - PLAYER_SIZE / 2
+        face.charge = warn
+        for i in range(2):
+            self.add(EyeBeam(face, i, tx, ty, warn))
+        self.sfx("glare")
 
     def p_collapse(self):
         """밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 누수 물방울이 떨어진 발판은 무너짐"""
@@ -1507,7 +1656,7 @@ class Game:
             s.gone, s.blink = False, 0.0
             s.rect = pygame.Rect(0, FLOOR_Y, W, H - FLOOR_Y)
         for h in self.hazards:
-            if isinstance(h, (Chaser, Roach)) and not h.dead:
+            if isinstance(h, (Chaser, Roach, Glare)) and not h.dead:
                 h.leave()
         if not self.pattern_hit:
             bonus = WOW_BASE * (1 + int(self.score // 1250))

@@ -5,6 +5,7 @@
 bubble.png      → 보글보글 비눗방울
 rain.png        → 예예예 글자 비 (변화구 뒤에 떨어지는 네모)
 charge.png      → 춘잣맨 (따라오는 사람)
+laser.png       → "너 내가 이런 거 하지 말라고 했지?!" 화난 얼굴 (눈에서 레이저)
 drop.png        → 누수 물방울 (방음부스 지하실)
 bounce.png      → 테니스공
 bomb.png        → 코발진 폭탄 얼굴
@@ -36,6 +37,7 @@ shriek  흐악        → 바퀴벌레 보고 놀랄 때
 speedup 배속        → 빨라질 때
 gameover 게임오버   → 게임 오버
 zap     레이저      → 레이저 쏠 때
+glare   하지말랬지  → 화난 얼굴이 레이저 모을 때
 
 bgm.mp3 (또는 bgm.ogg) → 배경음악
 
