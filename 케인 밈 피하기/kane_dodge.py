@@ -12,8 +12,8 @@
 조작법
   A / D  또는  ← / →     좌우 이동
   스페이스 / W / ↑        점프 (공중에서 한 번 더 = 더블 점프, 짧게 누르면 낮게 점프)
-  P                      일시정지
-  R                      다시 시작
+  P                      일시정지 (왕잠시)
+  R                      다시 시작 (주꾸다시)
   ESC                    종료
 
 밈 바꾸는 법
@@ -53,6 +53,11 @@ SPEED_STEPS = [
     (11000, 2.0, "이걸 깨는 사람이 있을까?!"),
 ]
 DANGER_TEXT = "체력 한 칸..."                 # 체력 1칸 남았을 때 잠깐 뜨는 경고
+HEAL_TEXT = "영양제 +1"                       # 회복 아이템(영양제) 먹었을 때
+WOW_TEXTS = ["오옹 나이스", "봤냐 맨이야~"]    # 안 맞고 넘기면 둘 중 하나 랜덤
+HIT_TEXT = "아이고난!"                        # 맞았을 때
+RETRY_TEXT = "주꾸다시"                       # 다시 하기
+PAUSE_TEXT = "왕잠시"                         # 일시정지
 
 # ───────────────────────── 게임 설정 ─────────────────────────
 W, H = 1280, 720
@@ -855,7 +860,7 @@ class Game:
         if not self.pattern_hit:
             bonus = WOW_BASE * (1 + int(self.score // 1250))
             self.score += bonus
-            self.popup("WOW!", W / 2, 250, (255, 230, 90), 72, 1.6)
+            self.popup(random.choice(WOW_TEXTS), W / 2, 250, (255, 230, 90), 72, 1.6)
             self.popup(f"+{bonus}", W / 2, 330, (255, 255, 255), 34, 1.6)
         if self.hp < MAX_HP and random.random() < HEAL_CHANCE:
             self.heals.append(Heal(random.uniform(120, W - 120), -30))
@@ -953,7 +958,7 @@ class Game:
                 it.dead = True
                 if self.hp < MAX_HP:
                     self.hp += 1
-                self.popup("+1", it.x, it.y - 50, HEAL_COLOR, 32, 1.0)
+                self.popup(HEAL_TEXT, it.x, it.y - 50, HEAL_COLOR, 32, 1.0)
                 self.burst(it.x, it.y - 16, HEAL_COLOR, 14)
         self.heals = [it for it in self.heals if not it.dead]
 
@@ -1051,6 +1056,8 @@ class Game:
         self.shake = 0.8
         self.flash = 0.18
         self.burst(self.px, self.py - PLAYER_SIZE / 2, PLAYER_COLOR, 24)
+        if self.hp > 0:
+            self.popup(HIT_TEXT, clamp(self.px, 90, W - 90), max(60, self.py - PLAYER_SIZE - 40), PINK_LIGHT, 34, 0.9)
         if fell:
             self.respawn()
             self.inv = INVINCIBLE_TIME + 0.5
@@ -1158,9 +1165,14 @@ class Game:
         x, y = int(it.x + ox), int(it.y + oy - 16 + math.sin(it.age * 5) * 3)
         if it.age > 7 and int(it.age * 10) % 2 == 0:
             return
-        pygame.draw.circle(s, (20, 60, 30), (x, y), 18)
-        self.heart(s, x, y, 11, HEAL_COLOR)
-        pygame.draw.circle(s, HEAL_COLOR, (x, y), 18, 2)
+        # 영양제 캡슐 (반은 초록, 반은 흰색)
+        cap = pygame.Rect(0, 0, 40, 20)
+        cap.center = (x, y)
+        pygame.draw.rect(s, (10, 30, 20), cap.inflate(6, 6), border_radius=13)
+        pygame.draw.rect(s, (245, 250, 245), cap, border_radius=10)
+        pygame.draw.rect(s, HEAL_COLOR, (cap.x, cap.y, cap.w // 2, cap.h),
+                         border_top_left_radius=10, border_bottom_left_radius=10)
+        pygame.draw.rect(s, (255, 255, 255), (cap.x + 6, cap.y + 4, 10, 4), border_radius=2)
 
     def heart(self, s, x, y, r, col):
         pygame.draw.circle(s, col, (x - r // 2, y - r // 4), r // 2 + 2)
@@ -1253,8 +1265,8 @@ class Game:
             dim = pygame.Surface((W, H), pygame.SRCALPHA)
             dim.fill((0, 0, 0, 160))
             s.blit(dim, (0, 0))
-            self.center(s, "일시정지", 64, H / 2 - 80)
-            self.center(s, "P: 계속    R: 다시 시작    ESC: 종료", 24, H / 2 + 10, (220, 220, 240))
+            self.center(s, PAUSE_TEXT, 64, H / 2 - 80)
+            self.center(s, f"P: 계속    R: {RETRY_TEXT}    ESC: 종료", 24, H / 2 + 10, (220, 220, 240))
 
         if self.state == GAME_OVER:
             dim = pygame.Surface((W, H), pygame.SRCALPHA)
@@ -1269,7 +1281,7 @@ class Game:
                         self.center(s, "★ 최고 기록! ★", 34, H / 2 + 45, (255, 230, 90))
                 else:
                     self.center(s, f"최고 기록  {self.best:,}", 28, H / 2 + 50, (180, 230, 255))
-                self.center(s, "R / 스페이스: 다시 하기     T: 처음 화면", 22, H / 2 + 130, (220, 220, 240))
+                self.center(s, f"R / 스페이스: {RETRY_TEXT}     T: 처음 화면", 22, H / 2 + 130, (220, 220, 240))
 
     def draw_title(self, s):
         t = self.clock_t
@@ -1292,7 +1304,7 @@ class Game:
         self.center(s, "쏟아지는 밈을 피해서 점수를 올려라!", 24, 225, (255, 200, 225))
         if int(t * 2) % 2 == 0:
             self.center(s, "스페이스 / 엔터로 시작", 34, 400, (140, 230, 255))
-        self.center(s, "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 일시정지", 18, 460, (220, 210, 240))
+        self.center(s, "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 왕잠시", 18, 460, (220, 210, 240))
         self.center(s, f"최고 기록  {self.best:,}   ({grade_of(self.best)})", 22, 495, (180, 230, 255))
         self.center(s, "※ 비공식 팬게임", 16, H - 40, (170, 160, 190))
 

@@ -34,9 +34,9 @@ canvas:focus{outline:none}
   <div id="wrap"><canvas id="c" tabindex="0" width="1280" height="720" aria-label="케인 밈 피하기 게임 화면"></canvas></div>
   <div id="pad">
     <div><button id="left" aria-label="왼쪽">◀</button><button id="right" aria-label="오른쪽">▶</button></div>
-    <div><button id="pause" aria-label="일시정지">Ⅱ</button><button id="jump">점프</button></div>
+    <div><button id="pause" aria-label="왕잠시 (일시정지)">Ⅱ</button><button id="jump">점프</button></div>
   </div>
-  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 일시정지 · R 다시 시작</div>
+  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 왕잠시 · R 주꾸다시</div>
 </main>
 <script>
 {
@@ -61,6 +61,11 @@ const SPEED_STEPS = [
   [11000, 2.0, "이걸 깨는 사람이 있을까?!"],
 ];
 const DANGER_TEXT = "체력 한 칸...";
+const HEAL_TEXT = "영양제 +1";                     // 회복 아이템(영양제) 먹었을 때
+const WOW_TEXTS = ["오옹 나이스", "봤냐 맨이야~"];  // 안 맞고 넘기면 둘 중 하나 랜덤
+const HIT_TEXT = "아이고난!";                      // 맞았을 때
+const RETRY_TEXT = "주꾸다시";                     // 다시 하기
+const PAUSE_TEXT = "왕잠시";                       // 일시정지
 
 // ───────── 게임 설정 ─────────
 const W = 1280, H = 720, FLOOR_Y = 620;
@@ -442,7 +447,7 @@ const g = {
     if (!this.patternHit) {
       const bonus = WOW_BASE * (1 + Math.floor(this.score / 1250));
       this.score += bonus;
-      this.popup("WOW!", W / 2, 250, "#ffe65a", 72, 1.6);
+      this.popup(WOW_TEXTS[Math.floor(Math.random() * WOW_TEXTS.length)], W / 2, 250, "#ffe65a", 72, 1.6);
       this.popup("+" + bonus, W / 2, 330, "#fff", 34, 1.6);
     }
     if (this.hp < MAX_HP && Math.random() < HEAL_CHANCE) this.heals.push({x: rnd(120, W - 120), y: -30, vy: 0, age: 0});
@@ -506,7 +511,7 @@ const g = {
       if (it.y > H + 50 || it.age > 9) it.dead = true;
       if (overlap(R(it.x - 16, it.y - 34, 32, 32), pr)) {
         it.dead = true; if (this.hp < MAX_HP) this.hp++;
-        this.popup("+1", it.x, it.y - 50, HEALC, 32, 1.0); this.burst(it.x, it.y - 16, HEALC, 14);
+        this.popup(HEAL_TEXT, it.x, it.y - 50, HEALC, 32, 1.0); this.burst(it.x, it.y - 16, HEALC, 14);
       }
     }
     this.heals = this.heals.filter(i => !i.dead);
@@ -566,6 +571,7 @@ const g = {
     this.hp--; this.patternHit = true; this.inv = INVINCIBLE_TIME;
     this.shake = .8; this.flash = .18;
     this.burst(this.px, this.py - PS / 2, PLAYER, 24);
+    if (this.hp > 0) this.popup(HIT_TEXT, Math.min(Math.max(this.px, 90), W - 90), Math.max(60, this.py - PS - 40), "#ff8cb4", 34, 0.9);
     buzz(40);
     if (fell) { this.respawn(); this.inv = INVINCIBLE_TIME + .5; }
     if (this.hp === 1) this.dangerT = 2.5;
@@ -627,9 +633,12 @@ function drawPlayer() {
 function drawHeal(it) {
   if (it.age > 7 && Math.floor(it.age * 10) % 2 === 0) return;
   const x = it.x, y = it.y - 16 + Math.sin(it.age * 5) * 3;
-  ctx.fillStyle = "#143c1e"; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill();
-  heart(x, y, 11, HEALC);
-  ctx.strokeStyle = HEALC; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.stroke();
+  // 영양제 캡슐 (반은 초록, 반은 흰색)
+  ctx.fillStyle = "#0a1e14"; rrect(x - 23, y - 13, 46, 26, 13); ctx.fill();
+  ctx.fillStyle = "#f5faf5"; rrect(x - 20, y - 10, 40, 20, 10); ctx.fill();
+  ctx.save(); rrect(x - 20, y - 10, 40, 20, 10); ctx.clip();
+  ctx.fillStyle = HEALC; ctx.fillRect(x - 20, y - 10, 20, 20); ctx.restore();
+  ctx.fillStyle = "#fff"; rrect(x - 14, y - 6, 10, 4, 2); ctx.fill();
 }
 function drawHud() {
   for (let i = 0; i < MAX_HP; i++) {
@@ -670,8 +679,8 @@ function draw() {
 
   if (g.state === PAUSED) {
     ctx.fillStyle = "rgba(0,0,0,.63)"; ctx.fillRect(0, 0, W, H);
-    text("일시정지", 70, W / 2, H / 2 - 50);
-    text("P / 화면 누르기: 계속     R: 다시 시작", 26, W / 2, H / 2 + 30, "#dcdcf0");
+    text(PAUSE_TEXT, 70, W / 2, H / 2 - 50);
+    text("P / 화면 누르기: 계속     R: " + RETRY_TEXT, 26, W / 2, H / 2 + 30, "#dcdcf0");
   }
   if (g.state === GAME_OVER) {
     ctx.fillStyle = `rgba(0,0,0,${Math.min(.7, g.deadT * 1.2)})`; ctx.fillRect(0, 0, W, H);
@@ -681,7 +690,7 @@ function draw() {
       text("등급  " + gradeOf(g.score), 44, W / 2, H / 2 + 5, "#ffdc78");
       if (g.newBest) { if (Math.floor(g.deadT * 4) % 2 === 0) text("★ 최고 기록! ★", 38, W / 2, H / 2 + 68, "#ffe65a"); }
       else text("최고 기록  " + best.toLocaleString(), 30, W / 2, H / 2 + 68, "#b4e6ff");
-      text("R / 스페이스 / 화면 누르기: 다시 하기", 26, W / 2, H / 2 + 150, "#dcdcf0");
+      text("R / 스페이스 / 화면 누르기: " + RETRY_TEXT, 26, W / 2, H / 2 + 150, "#dcdcf0");
     }
   }
 }
@@ -700,7 +709,7 @@ function drawTitle() {
   text(GAME_TITLE, 100, W / 2, 160 + Math.sin(t * 2.5) * 6);
   text("쏟아지는 밈을 피해서 점수를 올려라!", 28, W / 2, 245, "#ffc8e1");
   if (Math.floor(t * 2) % 2 === 0) text(touch ? "화면을 눌러서 시작" : "화면 클릭 또는 스페이스로 시작", 40, W / 2, 420, "#8ce6ff");
-  text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 일시정지", 22, W / 2, 480, "#dcd2f0");
+  text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 왕잠시", 22, W / 2, 480, "#dcd2f0");
   text("최고 기록  " + best.toLocaleString() + "   (" + gradeOf(best) + ")", 26, W / 2, 520, "#b4e6ff");
   text("※ 비공식 팬게임", 20, W / 2, H - 40, "#aaa0be");
 }
