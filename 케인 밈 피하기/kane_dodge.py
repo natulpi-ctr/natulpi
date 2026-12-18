@@ -64,18 +64,12 @@ PATTERN_TEXT = {
     # 새 패턴: 열차가 바닥을 지나감 → 발판 위로 피하기, 열차 놓친 승객이 뒤따라 뜀
     "train":    {"name": "열차를 놓친 승객을 보고 활짝 웃는 나",
                  "lines": ["열차가 출발할..", "어머! 못탔어ㅋㅋ 어뜩해ㅋㅋ", "뛴다 어떡해ㅋㅋㅋㅋ"], "words": []},
-    # 새 패턴: 칸마다 ?가 깜빡이다가 정답 칸만 빼고 레이저
-    "dilemma":  {"name": "죽음의 이지선다!",
-                 "lines": ["죽음의 이지선다!", "뭘까? 뭘까? 뭘까?", "죽음의 삼지선다!"], "words": []},
-    # 새 패턴: 광고창이 박자 맞춰 뜨다가 뿅! 터짐
-    "ad":       {"name": "광고 뿅",            "lines": ["광~고, 광고~", "광고~, 광~고", "뿅! 뿅!"], "words": ["광고"]},
-    # 새 패턴: 똑같은 공격이 14번 반복, 점점 빨라짐
-    "repeat":   {"name": "숫노루TV 오프닝 14번 반복",
-                 "lines": ["오프닝 또 나온다...", "또? 또?? 또???", "14번 다 봤다!"], "words": ["숫노루TV"]},
-    # 새 패턴: 질문 글자가 내 머리 위로 → 잔다 Zzz → 부럽니? 돌진
-    "commute":  {"name": "출근하니? 피곤하니?",
-                 "lines": ["출근하니? 피곤하니? 잠 못잤니?", "난 자고 싶으면 잔다!", "내가 부럽니? 아~ 행복해"],
-                 "words": ["출근하니?", "피곤하니?", "잠 못잤니?", "내가 부럽니?"]},
+    # 새 패턴: 치트 다운로드 → 해킹!! 화면 지지직 → 코인이 날아감
+    "hack":     {"name": "클로버핏 비트코인 해킹",
+                 "lines": ["클로버핏 치트 다운로드 중...", "해킹!!", "코인이 날아간다~"], "words": []},
+    # 새 패턴: 한탕이가 통통 → 채팅 헉 도배 → 계약서 팔랑팔랑
+    "contract": {"name": "한탕이 / 계약서 깠다구",
+                 "lines": ["한탕이 등장!", "헉 헉 헉 헉", "계약서 깠다구!"], "words": ["헉"]},
 }
 GAME_TITLE = "케인 밈 피하기"
 # 배속 단계: (이 점수 넘으면, 배속, 뜨는 자막)  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
@@ -235,7 +229,7 @@ SOUND_FILES = {
     "switch": "변화구", "ye": "예", "chunjat": "춘잣", "dash": "슈슉", "drip": "누수", "splash": "첨벙",
     "tennis": "테니스공", "boom": "코발진", "thud": "쿵", "scatter": "유링게숭", "roach": "바퀴",
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
-    "glare": "하지말랬지", "train": "열차", "ppyong": "뿅", "tick": "뭘까",
+    "glare": "하지말랬지", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -309,8 +303,11 @@ def _make_sounds():
         "gameover": _mix(*[(i * 0.16, sy(0.2, f, f * 0.97, "square", 0.18, decay=1.5)) for i, f in enumerate((523, 392, 330, 262))]),
         "zap": _mix((0, sy(0.14, 1300, 250, "square", 0.14, decay=1.2)), (0, sy(0.1, 1, 1, "sine", 0.12, noise=1.0))),
         "train": _mix((0, sy(0.55, 330, 330, "saw", 0.12, attack=0.03, decay=0.6)), (0, sy(0.55, 415, 415, "saw", 0.1, attack=0.03, decay=0.6))),
-        "ppyong": _mix((0, sy(0.07, 500, 1600, "sine", 0.35, decay=1.0)), (0.08, sy(0.07, 500, 1600, "sine", 0.3, decay=1.0))),
         "tick": sy(0.06, 880, 880, "square", 0.12, decay=2.0),
+        "hack": _mix(*[(i * 0.045, sy(0.045, f, f * 0.7, "square", 0.13, decay=0.5))
+                       for i, f in enumerate((1200, 300, 900, 150, 1500, 600, 200, 1100))]),
+        "coin": _mix((0, sy(0.07, 988, 988, "square", 0.13, decay=0.5)), (0.07, sy(0.22, 1319, 1319, "square", 0.13, decay=2.0))),
+        "paper": sy(0.18, 1, 1, "sine", 0.18, attack=0.03, decay=1.5, noise=1.0),
         "glare": _mix((0, sy(0.45, 220, 900, "saw", 0.13, attack=0.05, decay=0.4, vib=12)), (0, sy(0.45, 110, 450, "square", 0.07, attack=0.05, decay=0.4))),
     }
 
@@ -481,10 +478,11 @@ class Ball(Hazard):
     """동그란 탄. 중력/튕기기 가능"""
 
     def __init__(self, x, y, vx, vy, r, label="", img=None, gravity=0.0, bounce=False, life=20.0,
-                 color=None, snd=None, person=False):
+                 color=None, snd=None, person=False, kind=None):
         self.x, self.y, self.vx, self.vy, self.r = x, y, vx, vy, r
         self.label, self.img = label, img
         self.color, self.snd, self.person = color, snd, person
+        self.kind = kind                    # "coin" / "clover" / "paper" 이면 모양이 바뀜
         self.gravity, self.bounce = gravity, bounce
         self.life = life
         self.age = 0.0
@@ -518,6 +516,32 @@ class Ball(Hazard):
             s.blit(pic, (x - r, y - r))
             if not self.color:
                 pygame.draw.circle(s, PINK, (x, y), r, 3)
+        elif self.kind == "coin":           # 비트코인
+            pygame.draw.circle(s, (120, 80, 0), (x, y), r + 3)
+            pygame.draw.circle(s, (255, 200, 40), (x, y), r)
+            pygame.draw.circle(s, (255, 235, 130), (x, y), max(2, r - 5), 2)
+            t = text_outline("B", max(12, int(r * 1.25)), (190, 120, 0), outline=(255, 240, 170), width=1)
+            s.blit(t, (x - t.get_width() // 2, y - t.get_height() // 2))
+            for dx in (-2, 3):
+                pygame.draw.line(s, (190, 120, 0), (x + dx, y - r * 0.8), (x + dx, y - r * 0.45), 2)
+                pygame.draw.line(s, (190, 120, 0), (x + dx, y + r * 0.45), (x + dx, y + r * 0.8), 2)
+        elif self.kind == "clover":         # 네잎클로버
+            d, lr = r * 0.48, int(r * 0.58)
+            pygame.draw.line(s, (40, 120, 50), (x, y), (x + r * 0.5, y + r * 1.1), 3)
+            leaves = ((-1, 0), (1, 0), (0, -1), (0, 1))
+            for ax, ay in leaves:
+                pygame.draw.circle(s, (15, 50, 20), (int(x + ax * d), int(y + ay * d)), lr + 2)
+            for ax, ay in leaves:
+                pygame.draw.circle(s, (60, 200, 90), (int(x + ax * d), int(y + ay * d)), lr)
+            pygame.draw.circle(s, (150, 255, 160), (x, y), max(2, r // 6))
+        elif self.kind == "paper":          # 계약서 조각
+            pr = pygame.Rect(0, 0, r * 2, int(r * 2.4))
+            pr.center = (x, y)
+            pygame.draw.rect(s, (30, 25, 40), pr.inflate(4, 4))
+            pygame.draw.rect(s, (250, 248, 240), pr)
+            for i in range(3):
+                yy = pr.y + 5 + i * (pr.h - 8) // 3
+                pygame.draw.line(s, (170, 170, 180), (pr.x + 3, yy), (pr.right - 4, yy), 1)
         elif self.color:                    # 테니스공
             pygame.draw.circle(s, (20, 15, 10), (x, y), r + 3)
             pygame.draw.circle(s, self.color, (x, y), r)
@@ -1267,103 +1291,174 @@ class Runner(Hazard):
         return self.rect.inflate(-8, -6).colliderect(rect)
 
 
-class Choice(Hazard):
-    """이지선다/삼지선다: 칸마다 글자랑 ?가 깜빡임 (안 아픔)"""
+class Progress(Hazard):
+    """치트 다운로드 진행 막대 (안 아픔)"""
     harmful = False
 
-    def __init__(self, rects, labels, t):
-        self.rects = [pygame.Rect(r) for r in rects]
-        self.labels = labels
-        self.t = t
-        self.age = 0.0
+    def __init__(self, dur):
+        self.dur, self.t = dur, 0.0
 
     def update(self, g, dt):
-        self.age += dt
-        self.t -= dt
-        if self.t <= 0:
+        self.t += dt
+        if self.t >= self.dur + 0.4:
             self.dead = True
 
     def draw(self, g, s):
-        on = int(self.age * 8) % 2 == 0
-        for r, lb in zip(self.rects, self.labels):
-            surf = pygame.Surface((r.w, r.h), pygame.SRCALPHA)
-            surf.fill((200, 190, 255, 28 if on else 14))
-            s.blit(surf, r.topleft)
-            pygame.draw.rect(s, (200, 190, 240), r.inflate(-8, -8), 2, border_radius=8)
-            t = text_outline(lb, 72, (255, 255, 255))
-            s.blit(t, (r.centerx - t.get_width() // 2, int(r.h * 0.32)))
-            q = text_outline("?", 80, (255, 230, 90) if on else (255, 140, 180))
-            s.blit(q, (r.centerx - q.get_width() // 2, int(r.h * 0.32) + 70))
+        k = min(1.0, self.t / self.dur)
+        r = pygame.Rect(0, 0, 420, 24)
+        r.center = (W // 2, 200)
+        pygame.draw.rect(s, (20, 12, 30), r.inflate(8, 8), border_radius=8)
+        pygame.draw.rect(s, (60, 45, 90), r, border_radius=6)
+        if k > 0:
+            pygame.draw.rect(s, (90, 230, 120) if k < 1 else (255, 60, 60), (r.x, r.y, int(r.w * k), r.h), border_radius=6)
+        txt = f"클로버핏 치트 다운로드 중... {int(k * 100)}%" if k < 1 else "다운로드 완료...?"
+        t = text_outline(txt, 20, (255, 255, 255))
+        s.blit(t, (W // 2 - t.get_width() // 2, r.y - 30))
 
 
-class AdWindow(Hazard):
-    """광고 창: 점선 깜빡 → 뿅 열림 → 뿅! 터지면서 탄"""
-
-    def __init__(self, x, y, w, h, warn=0.6, life=1.5, n=6, label="광고"):
-        self.rect = pygame.Rect(int(x - w / 2), int(y - h / 2), w, h)
-        self.warn, self.life, self.n, self.label = warn, life, n, label
-        self.t = 0.0
-
-    @property
-    def opened(self):
-        return self.warn <= self.t < self.warn + self.life
-
-    @property
-    def harmful(self):
-        return self.opened
-
-    def update(self, g, dt):
-        was = self.opened
-        self.t += dt
-        if not was and self.opened:
-            g.sfx("tick")
-        if self.t >= self.warn + self.life:
-            self.dead = True
-            c = self.rect.center
-            off = random.uniform(0, math.tau)
-            for i in range(self.n):
-                a = off + math.tau * i / self.n
-                g.add(Ball(c[0], c[1], math.cos(a) * 280, math.sin(a) * 280, 10))
-            g.burst(c[0], c[1], PINK, 16)
-            g.popup("뿅!", c[0], c[1] - 10, (255, 230, 90), 36, 0.6)
-            g.sfx("ppyong")
+class GlitchBox(Beam):
+    """해킹 지지직 블록: 빨간 표시 → 깨진 화면 조각 (아픔)"""
 
     def draw(self, g, s):
         r = self.rect
         if self.t < self.warn:
-            col = (255, 40, 90) if int(self.t * 14) % 2 else (255, 150, 185)
-            for x in range(r.x, r.right, 16):                  # 점선
-                pygame.draw.line(s, col, (x, r.y), (min(x + 8, r.right), r.y), 3)
-                pygame.draw.line(s, col, (x, r.bottom), (min(x + 8, r.right), r.bottom), 3)
-            for y in range(r.y, r.bottom, 16):
-                pygame.draw.line(s, col, (r.x, y), (r.x, min(y + 8, r.bottom)), 3)
-                pygame.draw.line(s, col, (r.right, y), (r.right, min(y + 8, r.bottom)), 3)
+            Warn.draw(_FakeWarn(r, self.warn - self.t, self.warn), g, s)
             return
-        k = min(1.0, (self.t - self.warn) / 0.08)
-        left = self.warn + self.life - self.t
-        dx = int(math.sin(self.t * 60) * 3) if left < 0.3 else 0
-        rr = pygame.Rect(0, 0, int(r.w * k), int(r.h * k))
-        rr.center = (r.centerx + dx, r.centery)
-        pic = meme_image("ad", rr.w, rr.h) if k >= 1 else None
-        if pic is not None:
-            s.blit(pic, rr.topleft)
+        if not self.firing:
             return
-        pygame.draw.rect(s, (20, 12, 30), rr.inflate(6, 6), border_radius=8)
-        pygame.draw.rect(s, (245, 240, 250), rr, border_radius=6)
-        bar = pygame.Rect(rr.x, rr.y, rr.w, min(rr.h, 24))
-        pygame.draw.rect(s, PINK, bar, border_top_left_radius=6, border_top_right_radius=6)
+        pygame.draw.rect(s, (10, 8, 20), r)
+        cols = ((0, 255, 200), (255, 0, 140), (255, 255, 255), (90, 60, 200))
+        for yy in range(r.y, r.bottom, 10):
+            for xx in range(r.x, r.right, 10):
+                if random.random() < 0.55:
+                    pygame.draw.rect(s, random.choice(cols), (xx, yy, min(10, r.right - xx), min(10, r.bottom - yy)))
+        pygame.draw.rect(s, (255, 0, 140), r, 3)
+
+
+class Hopper(Hazard):
+    """한탕이: 통통 뛰어서 내 자리에 쿵 (착지할 곳은 빨간 표시)"""
+
+    def __init__(self, side):
+        self.w = self.h = 64
+        self.x = -50 if side < 0 else W + 50
+        self.y = FLOOR_Y                     # 발 위치
+        self.hop = None                      # [시작 x, 도착 x, 지난 시간, 걸리는 시간]
+        self.leaving = False
+        self.face = -side
+        self.age = 0.0
+
+    @property
+    def rect(self):
+        return pygame.Rect(int(self.x - self.w / 2), int(self.y - self.h), self.w, self.h)
+
+    def hop_to(self, x1, dur=0.75):
+        self.hop = [self.x, x1, 0.0, dur]
+        self.face = 1 if x1 > self.x else -1
+
+    def leave(self):
+        self.leaving = True
+        self.hop_to(-80 if self.x < W / 2 else W + 80, 0.8)
+
+    def update(self, g, dt):
+        self.age += dt
+        if not self.hop:
+            return
+        x0, x1, t, d = self.hop
+        t += dt
+        self.hop[2] = t
+        k = min(1.0, t / d)
+        self.x = x0 + (x1 - x0) * k
+        self.y = FLOOR_Y - math.sin(k * math.pi) * 230
         if k >= 1:
-            t = text_outline(self.label, 18, (255, 255, 255))
-            s.blit(t, (bar.x + 8, bar.y + 1))
-            xb = pygame.Rect(bar.right - 22, bar.y + 3, 18, 18)
-            pygame.draw.rect(s, (140, 10, 50), xb, border_radius=3)
-            pygame.draw.line(s, (255, 255, 255), (xb.x + 4, xb.y + 4), (xb.right - 5, xb.bottom - 5), 2)
-            pygame.draw.line(s, (255, 255, 255), (xb.right - 5, xb.y + 4), (xb.x + 4, xb.bottom - 5), 2)
-            big = text_outline("AD", 40, PINK)
-            s.blit(big, (rr.centerx - big.get_width() // 2, bar.bottom + (rr.bottom - bar.bottom) // 2 - big.get_height() // 2))
+            self.hop = None
+            self.y = FLOOR_Y
+            if self.leaving:
+                self.dead = True
+            else:
+                g.shake = max(g.shake, 0.4)
+                g.burst(self.x, FLOOR_Y - 4, PINK, 14)
+                g.sfx("thud")
+
+    def draw(self, g, s):
+        r = self.rect
+        pic = meme_image("hantang", r.w, r.h)
+        if pic is not None:
+            s.blit(pygame.transform.flip(pic, self.face < 0, False), r.topleft)
+        else:
+            dark = (30, 15, 25)
+            cx, cy, hr = r.centerx, r.y + 34, 30
+            for sx in (-1, 1):                                   # 발
+                pygame.draw.ellipse(s, dark, (cx + sx * 14 - 9, r.bottom - 10, 18, 10))
+            pygame.draw.circle(s, dark, (cx, cy), hr + 3)
+            pygame.draw.circle(s, (255, 236, 215), (cx, cy), hr)
+            ex = cx + self.face * 6
+            for sx in (-1, 1):
+                pygame.draw.circle(s, dark, (ex + sx * 10, cy - 4), 4)
+                pygame.draw.ellipse(s, (255, 150, 170), (ex + sx * 15 - 6, cy + 5, 12, 6))
+            pygame.draw.arc(s, dark, (ex - 7, cy - 2, 14, 12), math.pi + 0.4, math.tau - 0.4, 2)
+        t = text_outline("한탕이", 16, (255, 230, 120))
+        s.blit(t, (r.centerx - t.get_width() // 2, r.y - 22))
 
     def hit(self, rect):
-        return self.opened and self.rect.inflate(-8, -8).colliderect(rect)
+        return self.rect.inflate(-10, -8).colliderect(rect)
+
+
+class Paper(Hazard):
+    """계약서: 팔랑팔랑 떨어짐. 큰 계약서는 바닥에서 '깐다' → 종이 조각이 튐"""
+
+    def __init__(self, x, w=60, h=78, vy=160, sway=60, big=False):
+        self.x0 = self.x = x
+        self.w, self.h, self.vy, self.sway, self.big = w, h, vy, sway, big
+        self.y = -h
+        self.age = 0.0
+        self.ph = random.uniform(0, math.tau)
+
+    @property
+    def rect(self):
+        return pygame.Rect(int(self.x - self.w / 2), int(self.y - self.h / 2), self.w, self.h)
+
+    def update(self, g, dt):
+        self.age += dt
+        self.y += self.vy * dt
+        self.x = self.x0 + math.sin(self.age * 2.4 + self.ph) * self.sway
+        if self.y + self.h / 2 >= FLOOR_Y:
+            self.dead = True
+            if self.big:
+                for i in range(10):
+                    side = -1 if i % 2 == 0 else 1
+                    g.add(Ball(self.x + side * 30, FLOOR_Y - 30, side * random.uniform(150, 420), random.uniform(-650, -300), 9,
+                               gravity=1400, life=1.6, kind="paper"))
+                g.popup("계약서 깠다구!", W / 2, 230, (255, 230, 90), 64, 1.4)
+                g.shake = max(g.shake, 0.5)
+                g.sfx("paper")
+                g.sfx("thud")
+            else:
+                g.burst(self.x, FLOOR_Y - 4, (250, 248, 240), 8)
+
+    def draw(self, g, s):
+        r = self.rect
+        pic = meme_image("contract", r.w, r.h)
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
+        pygame.draw.rect(s, (30, 25, 40), r.inflate(6, 6), border_radius=3)
+        pygame.draw.rect(s, (250, 248, 240), r, border_radius=2)
+        t = text_outline("계약서", max(12, r.w // 4), (40, 30, 60), outline=(250, 248, 240), width=1)
+        s.blit(t, (r.centerx - t.get_width() // 2, r.y + 4))
+        top = r.y + t.get_height() + 8
+        for yy in range(top, r.bottom - r.h // 3, max(6, r.h // 10)):
+            pygame.draw.line(s, (170, 170, 180), (r.x + 6, yy), (r.right - 6, yy), 1)
+        q = max(10, r.w // 4)                                       # QR 코드
+        qr = pygame.Rect(r.right - q - 6, r.bottom - q - 6, q, q)
+        pygame.draw.rect(s, (20, 20, 25), qr)
+        c = q // 3
+        for i, j in ((0, 0), (2, 0), (0, 2), (1, 1)):
+            pygame.draw.rect(s, (250, 248, 240), (qr.x + i * c + 1, qr.y + j * c + 1, max(1, c - 2), max(1, c - 2)))
+        if self.big:
+            pygame.draw.circle(s, (220, 40, 60), (r.x + r.w // 3, r.bottom - r.h // 4), r.w // 7, 3)
+
+    def hit(self, rect):
+        return self.rect.inflate(-8, -8).colliderect(rect)
 
 
 class Solid:
@@ -1460,6 +1555,7 @@ class Game:
         self.shake = 0.0
         self.flash = 0.0
         self.danger_t = 0.0
+        self.glitch = 0.0            # 해킹 화면 지지직
         self.new_best = False
         self.dead_t = 0.0
 
@@ -1856,113 +1952,88 @@ class Game:
         self.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 110, (150, 210, 255), 26, 0.9)
         self.add(Later(0.4, lambda: Runner(side, speed)))
 
-    def p_dilemma(self):
-        """새 패턴: 죽음의 이지선다! 칸마다 ?가 깜빡이다가 → 정답 칸만 빼고 레이저"""
+    def p_hack(self):
+        """새 패턴: 클로버핏 비트코인 해킹 — 다운로드 막대 + 클로버 → 해킹!! 지지직 → 코인이 날아감"""
         self.say(0)
-        for rnd in range(5):
-            n = 2 if rnd < 3 else 3
-            if rnd == 1:
-                self.say(1)
-            if rnd == 3:
-                self.say(2)
-            cw = W / n
-            rects = [(int(i * cw), 0, int((i + 1) * cw) - int(i * cw), FLOOR_Y) for i in range(n)]
-            labels = "ABC"[:n]
-            q = 0.9 if rnd < 4 else 0.75
-            self.add(Choice(rects, labels, q))
-            for b in range(3):                     # 뭘까? 뭘까? 뭘까?
-                self.sfx("tick")
-                yield q / 3
-            warn = 1.5
-            cand = list(range(n))
-            if n == 3:                             # 삼지선다는 지금 갈 수 있는 칸 중에서 정답
-                cand = [i for i in cand
-                        if max(0, rects[i][0] - self.px, self.px - (rects[i][0] + rects[i][2])) + 20 <= MOVE_SPEED * warn * 0.95]
-            safe = random.choice(cand or list(range(n)))
-            sx = rects[safe][0] + rects[safe][2] / 2
-            self.popup(f"{labels[safe]}였어!", sx, 150, (120, 255, 160), 56, warn)
-            for i in range(n):
-                if i != safe:
-                    self.add(Beam(rects[i], warn, 0.45))
-            yield warn + 0.75
-
-    def p_ad(self):
-        """새 패턴: 광고 뿅 — 광~고, 광고~, 광고~, 광~고 박자로 광고창 → 뿅! 뿅! 터짐"""
-        for rnd in range(2):
-            self.say(0 if rnd == 0 else 1)
-            pops = (2.8, 2.8, 3.3, 3.3)            # 둘씩 같이 뿅! 뿅!
-            for b in range(4):
-                w, h = random.choice(((170, 110), (200, 120), (150, 100)))
-                x, y = self.ad_spot(w, h)
-                self.add(AdWindow(x, y, w, h, warn=0.6, life=pops[b] - (b * 0.55 + 0.6), n=6 + rnd * 2,
-                                  label=self.word() or "광고"))
-                yield 0.55
-            self.say(2)
-            yield 1.1 + 1.4
-
-    def ad_spot(self, w, h):
-        x = random.uniform(w / 2 + 20, W - w / 2 - 20)
-        y = random.uniform(100 + h / 2, FLOOR_Y - h / 2 - 40)
-        if abs(x - self.px) < w / 2 + 60 and abs(y - (self.py - PLAYER_SIZE / 2)) < h / 2 + 60:
-            x = clamp(x + (w + 120) * (1 if x < W / 2 else -1), w / 2 + 20, W - w / 2 - 20)
-        return x, y
-
-    def p_repeat(self):
-        """새 패턴: 숫노루TV 오프닝 14번 반복 — 똑같은 게 14번, 점점 빨라짐 (낮으면 점프, 높으면 가만히)"""
-        self.say(0)
-        side = random.choice((-1, 1))
-        word = self.word()
-        yield 0.4
-        for i in range(14):
-            k = i / 13
-            if i == 7:                             # 반 지나면 반대쪽에서
-                side = -side
-                self.say(1)
-                yield 0.8
-            if i == 12:
-                self.say(2)
-            warn, gap = 0.6 - 0.22 * k, 0.8 - 0.35 * k
-            low = i % 2 == 0
-            y0, h = (FLOOR_Y - 56, 56) if low else (FLOOR_Y - 160, 84)
-            self.popup(f"{i + 1}/14", W / 2, 150, (255, 220, 120), 40, 0.7)
-            self.warn((0, y0, W, h), warn)
-            yield warn
-            self.add(Box(-110 if side < 0 else W + 110, y0 + h / 2, 200, h, vx=-side * (900 + 260 * k),
-                         label=word, img="repeat", shatter=False))
-            self.sfx("dash")
-            yield gap
-        yield 1.0
-
-    def p_commute(self):
-        """새 패턴: 출근하니? 피곤하니? — 질문이 내 머리 위로 → 잔다 Zzz 올라옴 → 부럽니? 돌진"""
-        words = PATTERN_TEXT["commute"]["words"] or ["?"]
-        self.say(0)
-        for i in range(4):                         # 질문이 내 위로 떨어짐
-            x = clamp(self.px, 80, W - 80)
-            self.warn((x - 70, 0, 140, FLOOR_Y), 0.6)
-            yield 0.6
-            self.add(Box(x, -50, 140, 60, vy=1000, label=words[i % len(words)], img="commute"))
-            yield 0.3
-        yield 0.5
-        self.say(1)
-        for rnd in range(2):                       # 난 자고 싶으면 잔다! Zzz가 바닥에서 올라옴
-            xs = random.sample(range(90, W - 90, 120), 3 + rnd)
+        self.add(Progress(3.6))
+        for i in range(4):                         # 다운로드 중에 클로버가 떨어짐
+            xs = [clamp(self.px + random.uniform(-50, 50), 60, W - 60)] + random.sample(range(80, W - 80, 140), 1 + i // 2)
             for x in xs:
-                self.warn((x - 35, 0, 70, FLOOR_Y), 0.7)
-            yield 0.7
-            for j, x in enumerate(xs):
-                self.add(Box(x, FLOOR_Y + 40, 60, 60, vy=-520 - j * 30, label="Z" if j % 2 else "z", shatter=False))
-            yield 1.2
-        self.say(2)
-        side = random.choice((-1, 1))
-        for i in range(3):                         # 내가 부럽니? (같은 쪽에서 낮게)
-            self.warn((0, FLOOR_Y - 56, W, 56), 0.6)
+                self.warn((x - 30, 0, 60, FLOOR_Y), 0.6)
             yield 0.6
-            self.add(Box(-120 if side < 0 else W + 120, FLOOR_Y - 28, 220, 56, vx=-side * 880,
-                         label=words[-1], img="commute", shatter=False))
-            self.sfx("dash")
-            yield 0.75
-        yield 1.0
+            for x in xs:
+                self.add(Ball(x, -30, 0, 820, 24, kind="clover"))
+            self.sfx("tick")
+            yield 0.3
+        self.say(1)                                # 해킹!!
+        self.glitch, self.flash, self.shake = 0.9, 0.35, 0.7
+        self.popup("해킹!!", W / 2, 230, (255, 60, 60), 90, 1.2)
+        self.sfx("hack")
+        yield 0.5
+        for rnd in range(3):                       # 깨진 화면 조각
+            for i in range(4 + rnd):
+                w, h = random.randint(90, 200), random.randint(60, 150)
+                self.add(GlitchBox((random.randint(0, W - w), random.randint(60, FLOOR_Y - h), w, h), 0.65, 0.35))
+            yield 1.1
+            self.glitch = max(self.glitch, 0.25)
+            self.sfx("hack")
+        self.say(2)                                # 코인이 날아간다~
+        for k in range(3):
+            cx, cy = W / 2 + random.uniform(-200, 200), 130
+            self.warn((cx - 40, cy - 40, 80, 80), 0.5, circle=True)
+            yield 0.5
+            off = random.uniform(0, math.tau)
+            for i in range(10):
+                a = off + math.tau * i / 10
+                self.add(Ball(cx, cy, math.cos(a) * 270, math.sin(a) * 270, 13, kind="coin"))
+            self.sfx("coin")
+            yield 0.6
+        for i in range(4):
+            x = random.choice((100, W - 100))
+            self.add(Ball(x, 120, random.choice((-1, 1)) * random.uniform(200, 300), -100, 20, kind="coin",
+                          gravity=1300, bounce=True, life=4.0 - i * 0.4, snd="coin"))
+            yield 0.35
+        yield 3.4
+
+    def p_contract(self):
+        """새 패턴: 한탕이 등장! → 채팅 헉 도배 (빈 곳에 서기) → 계약서 깠다구!"""
+        self.say(0)
+        ht = self.add(Hopper(random.choice((-1, 1))))
+        yield 0.3
+        for i in range(4):                         # 한탕이가 내 자리로 통통
+            x1 = clamp(self.px, 60, W - 60)
+            self.warn((x1 - 50, FLOOR_Y - 70, 100, 70), 0.75)
+            ht.hop_to(x1, 0.75)
+            yield 1.2 - i * 0.05
+        ht.leave()
+        self.say(1)                                # 헉 도배: 한 곳만 빼고 쏟아짐
+        cols = list(range(35, W, 70))
+        for rnd in range(3):
+            near = [i for i in range(len(cols) - 1) if abs((cols[i] + cols[i + 1]) / 2 - self.px) <= 300]
+            hole = random.choice(near or [0])
+            safe = (cols[hole], cols[hole + 1])
+            order = cols if rnd % 2 == 0 else cols[::-1]
+            k = 0
+            for x in order:
+                if x in safe:
+                    continue
+                lead = 0.85 + k * 0.035
+                self.warn((x - 33, 0, 66, FLOOR_Y), lead)
+                self.add(Later(lead, lambda x=x: Box(x, -40, 60, 60, vy=1100, label=self.word() or "헉")))
+                k += 1
+            self.sfx("tick")
+            yield 2.0
+        self.say(2)                                # 계약서 팔랑팔랑
+        for i in range(6):
+            self.add(Paper(random.uniform(80, W - 80), vy=random.uniform(140, 190)))
+            self.sfx("paper")
+            yield 0.35
+        yield 0.9
+        x = clamp(self.px, 100, W - 100)           # 큰 계약서가 내 위로 → 깐다
+        self.warn((x - 85, 0, 170, FLOOR_Y), 0.9)
+        yield 0.9
+        self.add(Paper(x, 160, 210, vy=900, sway=0, big=True))
+        yield 2.0
 
     def add_solid(self, rect):
         so = Solid(rect)
@@ -1970,7 +2041,7 @@ class Game:
         return so
 
     PATTERNS = ["rain", "charge", "laser", "collapse", "stomp", "bounce", "conveyor", "bomb", "mung", "roach",
-                "train", "dilemma", "ad", "repeat", "commute"]
+                "train", "hack", "contract"]
 
     def next_pattern(self):
         choices = [k for k in self.PATTERNS if k not in self.last_keys[-2:]]
@@ -1991,7 +2062,7 @@ class Game:
             s.gone, s.blink = False, 0.0
             s.rect = pygame.Rect(0, FLOOR_Y, W, H - FLOOR_Y)
         for h in self.hazards:
-            if isinstance(h, (Chaser, Roach, Glare)) and not h.dead:
+            if isinstance(h, (Chaser, Roach, Glare, Hopper)) and not h.dead:
                 h.leave()
         if not self.pattern_hit:
             bonus = WOW_BASE * (1 + int(self.score // 1250))
@@ -2044,6 +2115,7 @@ class Game:
         self.inv = max(0.0, self.inv - dt)
         self.shake = max(0.0, self.shake - dt * 2.5)
         self.flash = max(0.0, self.flash - dt)
+        self.glitch = max(0.0, self.glitch - dt)
         self.danger_t = max(0.0, self.danger_t - dt)
         self.pattern_name_t = max(0.0, self.pattern_name_t - dt)
         if self.subtitle:
@@ -2420,6 +2492,15 @@ class Game:
             a = p.life / p.max_life
             sz = max(1, int(p.size * a))
             pygame.draw.rect(world, p.color, (int(p.x + ox) - sz // 2, int(p.y + oy) - sz // 2, sz, sz))
+        if self.glitch > 0:                        # 해킹! 화면 지지직
+            for _ in range(7):
+                hh = random.randint(6, 40)
+                y = random.randint(0, H - hh)
+                band = world.subsurface((0, y, W, hh)).copy()
+                world.blit(band, (random.randint(-40, 40), y))
+            for _ in range(5):
+                c = random.choice(((0, 255, 200), (255, 0, 140), (255, 255, 255)))
+                pygame.draw.rect(world, c, (random.randint(0, W), random.randint(0, H), random.randint(20, 160), random.randint(2, 6)))
 
         # 자막
         if self.subtitle:

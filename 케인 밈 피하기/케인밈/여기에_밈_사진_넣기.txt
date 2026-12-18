@@ -14,6 +14,8 @@ roach.png       → 바퀴벌레 (불청객)
 roach_text.png  → 불청객 마지막에 날아오는 글자 네모
 kane.png        → 밈 5 (쿵쿵) 패턴에서 내려찍는 큰 얼굴
 conveyor.png    → 밈 7 (런닝머신) 에서 굴러오는 것
+hantang.png     → 한탕이 (콩콩 뛰어오는 얼굴)
+contract.png    → 계약서 (펄럭이며 떨어지는 종이)
 
 ━━━━━━━━━━ 소리 (.wav / .ogg / .mp3) ━━━━━━━━━━
 영어 이름이나 한글 이름 둘 다 돼 (예: hit.wav 또는 아이고난.wav)
@@ -38,6 +40,11 @@ speedup 배속        → 빨라질 때
 gameover 게임오버   → 게임 오버
 zap     레이저      → 레이저 쏠 때
 glare   하지말랬지  → 화난 얼굴이 레이저 모을 때
+train   열차        → 열차 지나갈 때
+tick    다운로드    → 클로버핏 치트 다운로드 바 올라갈 때
+hack    해킹        → 해킹!! 화면 깨질 때
+coin    코인        → 코인 날아갈 때
+paper   계약서      → 계약서 펄럭 / 찢어질 때
 
 bgm.mp3 (또는 bgm.ogg) → 배경음악
 
