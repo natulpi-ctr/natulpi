@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>케인 밈 피하기</title>
-<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 분홍색 밈 장애물을 피한다. 빨간 위험 표시, WOW 보너스, 점수에 따라 최대 2배까지 빨라지는 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
+<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 케인 밈 장애물(보글보글→예예예 변화구, 춘잣 추격, 방음부스 지하실 누수, 노란 테니스공, 코발진 폭탄, 뭉탱이, 바퀴벌레 불청객)을 피한다. 효과음은 코드로 만들고 M 키로 끈다. 빨간 위험 표시, WOW 보너스, 점수에 따라 최대 2배까지 빨라지는 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <style>
@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#0e0a1e;color:#fff;font:16px/1.4 'Do H
 main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px}
 #wrap{width:min(100%,calc((100vh - 120px) * 16 / 9));aspect-ratio:16/9;position:relative}
 canvas{width:100%;height:100%;display:block;border-radius:10px;background:#0e0a1e;box-shadow:0 0 0 2px #2c1d48}
-#pad{width:min(100%,calc((100vh - 120px) * 16 / 9));display:grid;grid-template-columns:1fr 1fr .6fr 1.8fr;gap:10px}
+#pad{width:min(100%,calc((100vh - 120px) * 16 / 9));display:grid;grid-template-columns:1fr 1fr .55fr .55fr 1.7fr;gap:10px}
 #pad div{display:contents}
 button{font:inherit;font-size:26px;color:#fff;background:#2c1d48;border:2px solid #ff2a6d;border-radius:16px;height:68px;padding:0;touch-action:none}
 button:active,button.on{background:#ff2a6d}
@@ -31,25 +31,36 @@ canvas:focus{outline:none}
 </head>
 <body>
 <main>
-  <div id="wrap"><canvas id="c" tabindex="0" width="1280" height="720" aria-label="케인 밈 피하기 게임 화면"></canvas></div>
+  <div id="wrap"><canvas id="c" tabindex="0" width="1024" height="576" aria-label="케인 밈 피하기 게임 화면"></canvas></div>
   <div id="pad">
     <div><button id="left" aria-label="왼쪽">◀</button><button id="right" aria-label="오른쪽">▶</button></div>
-    <div><button id="pause" aria-label="왕잠시 (일시정지)">Ⅱ</button><button id="jump">점프</button></div>
+    <div><button id="mute" aria-label="소리 켜기/끄기">♪</button><button id="pause" aria-label="왕잠시 (일시정지)">Ⅱ</button><button id="jump">점프</button></div>
   </div>
-  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 왕잠시 · R 주꾸다시</div>
+  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 왕잠시 · R 주꾸다시 · M 소리</div>
 </main>
 <script>
 {
 // ───────── 밈 설정 (여기만 고치면 돼!) ─────────
 const PATTERN_TEXT = {
-  rain:     {name:"밈 1 (글자 비)",   lines:["대사 1-1","대사 1-2","대사 1-3"], words:["밈","글자","케인"]},
-  charge:   {name:"밈 2 (돌진)",      lines:["대사 2-1","대사 2-2","대사 2-3"], words:["돌진"]},
+  // 밈 1: 처음엔 보글보글(비눗방울)인 척하다가 → "변화구!" → 김성근 응원가 예예예 글자 비
+  rain:     {name:"보글보글 한 판만~", name2:"변화구! 한화의 김성근 감독님 사랑해",
+             lines:["한판마안~","보글보글~","한화의 김성근 감독님 사랑해","예 예 예 예예예","ㅖㅖㅖㅖㅖㅖ"], words:["예"]},
+  // 밈 2: 춘잣! 돌진한 사람이 안 사라지고 계속 따라옴 (5명까지)
+  charge:   {name:"춘잣!",            lines:["춘잣!","빠르게 춘잣!","퀵무브로 춘잣!"], words:["춘잣"]},
   laser:    {name:"밈 3 (레이저)",    lines:["대사 3-1","대사 3-2","대사 3-3"], words:[]},
-  collapse: {name:"밈 4 (바닥 꺼짐)", lines:["대사 4-1","대사 4-2","대사 4-3"], words:["뚝"]},
+  // 밈 4: 바닥이 꺼지면 아래는 지하실, 누수 물방울이 발판을 떨어뜨림
+  collapse: {name:"방음부스 지하실",  lines:["방음부스 지하실","누수!","살려주세요"], words:["뚝"]},
   stomp:    {name:"밈 5 (쿵쿵)",      lines:["대사 5-1","대사 5-2","대사 5-3"], words:["케인"]},
-  bounce:   {name:"밈 6 (튕기는 공)", lines:["대사 6-1","대사 6-2"],            words:["통","통통"]},
+  // 밈 6: 노란 테니스공
+  bounce:   {name:"테니스공",         lines:["테니스공 무슨 색?","노란색!","연두색이라고!!"], words:[]},
+  // 밈 7: 런닝머신 (양쪽 끝은 바닥 없음 → 지하실)
   conveyor: {name:"밈 7 (런닝머신)",  lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
-  bomb:     {name:"밈 8 (폭탄)",      lines:["대사 8-1","대사 8-2","대사 8-3"], words:["펑"]},
+  bomb:     {name:"코발진",           lines:["코발진!","뭐가 헉이야!","내가 알아서 한다구우우우웃!"], words:["헉"]},
+  // 새 패턴: 뭉탱이 (무빙맨)
+  mung:     {name:"뭉탱이",           lines:["뭉탱이로 있다가~","유링게숭","아이그냥"], words:["뭉","탱","이"]},
+  // 새 패턴: 방송 도중 나타난 불청객 (바퀴벌레)
+  roach:    {name:"방송 도중 나타난 불청객", lines:["어 어? 어?...","흐악! 흐억!","신원파악킬러 렛츠고 반제곱 방어부스터"],
+             words:["신원파악킬러","렛츠고","반제곱","방어부스터"]},
 };
 const GAME_TITLE = "케인 밈 피하기";
 // 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
@@ -68,14 +79,15 @@ const RETRY_TEXT = "주꾸다시";                     // 다시 하기
 const PAUSE_TEXT = "왕잠시";                       // 일시정지
 
 // ───────── 게임 설정 ─────────
-const W = 1280, H = 720, FLOOR_Y = 620;
+const W = 1024, H = 576, FLOOR_Y = 496;   // 놀이터 크기 (좁게)
+const CONVEYOR_SPEED = 310, CONVEYOR_HOLE = 110;   // 런닝머신 속도 / 양쪽 끝 바닥 없는 폭 (지하실)
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
 const SCORE_PER_SEC = 25, WOW_BASE = 100;
 const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
-const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c";
+const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
 const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
-const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb"];
+const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach"];
 const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3;
 const FONT = "'Do Hyeon', system-ui, sans-serif";
 
@@ -122,6 +134,92 @@ function heart(x, y, r, col) {
   ctx.beginPath(); ctx.moveTo(x - r - 1, y - r / 6); ctx.lineTo(x + r + 1, y - r / 6); ctx.lineTo(x, y + r); ctx.fill();
 }
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 7); ctx.fill(); }
+function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+// ───────── 소리 (효과음은 코드로 직접 만들어서 나옴, M 키로 켜고 끄기) ─────────
+const SOUND_VOLUME = .5, RATE = 22050;
+let soundOn = true;
+try { soundOn = localStorage.getItem("kane_dodge_sound") !== "off"; } catch (e) {}
+let actx = null;
+const sounds = {}, soundLast = {};
+function synth(dur, f0, f1 = null, wave = "square", vol = .3, o = {}) {   // f0→f1 로 음 높이가 바뀌는 소리
+  if (f1 === null) f1 = f0;
+  const attack = o.attack ?? .004, decay = o.decay ?? 3, noise = o.noise || 0, vib = o.vib || 0;
+  const n = Math.floor(RATE * dur), out = new Float32Array(n);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE, k = i / Math.max(1, n - 1);
+    let f = f0 + (f1 - f0) * k;
+    if (vib) f *= 1 + .03 * Math.sin(t * vib * 2 * Math.PI);
+    ph += f / RATE;
+    const x = ph % 1;
+    let v = wave === "square" ? (x < .5 ? 1 : -1) : wave === "saw" ? 2 * x - 1 : wave === "tri" ? 4 * Math.abs(x - .5) - 1 : Math.sin(ph * 2 * Math.PI);
+    if (noise) v = v * (1 - noise) + (Math.random() * 2 - 1) * noise;
+    out[i] = v * Math.min(1, t / attack) * (1 - k) ** decay * vol;
+  }
+  return out;
+}
+function mix(...parts) {   // [시작 초, 소리] 여러 개 합치기
+  const n = Math.max(...parts.map(([st, sm]) => Math.floor(st * RATE) + sm.length)), buf = new Float32Array(n);
+  for (const [st, sm] of parts) { const o = Math.floor(st * RATE); for (let i = 0; i < sm.length; i++) buf[o + i] += sm[i]; }
+  return buf;
+}
+function makeSounds() {
+  const sy = synth;
+  return {
+    jump: sy(.11, 330, 660, "square", .18, {decay: 1.5}),
+    hit: mix([0, sy(.32, 420, 110, "square", .3, {decay: 1.2})], [0, sy(.18, 1, 1, "sine", .25, {noise: 1})]),
+    heal: mix([0, sy(.09, 660, 660, "sine", .35)], [.08, sy(.16, 990, 990, "sine", .35)]),
+    wow: mix(...[523, 659, 784, 1046].map((f, i) => [i * .07, sy(.12, f, f, "square", .16, {decay: 2})])),
+    bubble: mix([0, sy(.07, 260, 900, "sine", .4, {decay: 1})], [.09, sy(.06, 320, 1000, "sine", .3, {decay: 1})]),
+    switch: mix([0, sy(.28, 900, 80, "saw", .3, {decay: 1})], [.2, sy(.6, 1, 1, "sine", .3, {noise: 1, decay: 2.5})]),
+    ye: mix([0, sy(.2, 330, 300, "saw", .22, {decay: 2, vib: 8})], [0, sy(.2, 440, 400, "square", .12, {decay: 2})],
+            [0, sy(.12, 130, 45, "sine", .5, {decay: 1.5})], [0, sy(.05, 1, 1, "sine", .2, {noise: 1})]),
+    chunjat: mix([0, sy(.22, 1, 1, "sine", .3, {attack: .12, decay: 1, noise: 1})], [.12, sy(.08, 700, 1400, "square", .15)]),
+    dash: sy(.16, 1, 1, "sine", .25, {attack: .03, decay: 1.5, noise: 1}),
+    drip: sy(.07, 1400, 600, "sine", .4, {decay: 1}),
+    splash: sy(.3, 1, 1, "sine", .3, {decay: 2.5, noise: 1}),
+    tennis: mix([0, sy(.06, 520, 480, "sine", .35, {decay: 2})], [0, sy(.015, 1, 1, "sine", .3, {noise: 1})]),
+    boom: mix([0, sy(.5, 1, 1, "sine", .4, {decay: 2.2, noise: 1})], [0, sy(.35, 110, 35, "sine", .5, {decay: 1.2})]),
+    thud: mix([0, sy(.2, 150, 45, "sine", .55, {decay: 1.2})], [0, sy(.08, 1, 1, "sine", .2, {noise: 1})]),
+    scatter: mix(...[0, 1, 2, 3, 4].map(i => [i * .045, sy(.05, 500 + i * 180, 800 + i * 180, "square", .28, {decay: 1})])),
+    roach: mix(...[0, 1, 2, 3, 4, 5, 6].map(i => [i * .045, sy(.012, 1, 1, "sine", .3, {noise: 1, decay: .5})])),
+    shriek: sy(.3, 900, 1500, "square", .14, {decay: 1, vib: 14}),
+    speedup: sy(.4, 250, 1300, "square", .16, {decay: .8}),
+    gameover: mix(...[523, 392, 330, 262].map((f, i) => [i * .16, sy(.2, f, f * .97, "square", .18, {decay: 1.5})])),
+    zap: mix([0, sy(.14, 1300, 250, "square", .14, {decay: 1.2})], [0, sy(.1, 1, 1, "sine", .12, {noise: 1})]),
+  };
+}
+function initAudio() {   // 브라우저는 처음 누르거나 클릭할 때만 소리를 켤 수 있음
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      const made = makeSounds();
+      for (const k in made) { const d = made[k], b = actx.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d.map(v => clamp(v, -1, 1))); sounds[k] = b; }
+    }
+    if (actx.state === "suspended") actx.resume();
+  } catch (e) {}
+}
+function playSound(name) {
+  if (!soundOn || !actx || !sounds[name]) return;
+  const now = performance.now();
+  if (now - (soundLast[name] ?? -999) < 45) return;   // 같은 소리 너무 겹치지 않게
+  soundLast[name] = now;
+  try {
+    const src = actx.createBufferSource(), gn = actx.createGain();
+    src.buffer = sounds[name]; gn.gain.value = SOUND_VOLUME;
+    src.connect(gn); gn.connect(actx.destination); src.start();
+  } catch (e) {}
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem("kane_dodge_sound", soundOn ? "on" : "off"); } catch (e) {}
+  g.popup(soundOn ? "소리 켬" : "소리 끔", W / 2, 120, "#c8e6ff", 28, 1.0);
+  const b = document.getElementById("mute"); if (b) b.textContent = soundOn ? "♪" : "✕";
+}
 
 // ───────── 장애물들 ─────────
 class Warn {
@@ -143,12 +241,12 @@ class Box {
   hit(r) { return overlap(inflate(this.rect, -6, -6), r); }
 }
 class Ball {
-  constructor(x, y, vx, vy, r, o = {}) { Object.assign(this, {x, y, vx, vy, r, label: o.label || "", gravity: o.gravity || 0, bounce: !!o.bounce, life: o.life || 20, age: 0, harmful: true}); }
+  constructor(x, y, vx, vy, r, o = {}) { Object.assign(this, {x, y, vx, vy, r, label: o.label || "", gravity: o.gravity || 0, bounce: !!o.bounce, life: o.life || 20, color: o.color || null, snd: o.snd || null, person: !!o.person, age: 0, harmful: true}); }
   update(g, dt) {
     this.age += dt; this.vy += this.gravity * dt; this.x += this.vx * dt; this.y += this.vy * dt;
     if (this.bounce) {
       if ((this.x - this.r < 0 && this.vx < 0) || (this.x + this.r > W && this.vx > 0)) this.vx = -this.vx;
-      if (this.y + this.r > FLOOR_Y && this.vy > 0) { this.y = FLOOR_Y - this.r; this.vy = -Math.abs(this.vy) * .98; }
+      if (this.y + this.r > FLOOR_Y && this.vy > 0 && g.floorAt(this.x)) { this.y = FLOOR_Y - this.r; this.vy = -Math.abs(this.vy) * .98; if (this.snd) g.sfx(this.snd); }
       if (this.y - this.r < 0 && this.vy < 0) this.vy = -this.vy;
     }
     if (this.age > this.life) this.dead = true;
@@ -156,13 +254,32 @@ class Ball {
     if (this.x < -m || this.x > W + m || this.y < -m || this.y > H + m) this.dead = true;
   }
   draw() {
-    const fading = this.life - this.age < 1;
-    ctx.fillStyle = fading && Math.floor(this.age * 12) % 2 === 0 ? PINK_LIGHT : PINK;
-    ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, 7); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff";
-    if (this.r >= 16) { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.x, this.y, this.r - 4, 0, 7); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(2, this.r * .45), 0, 7); ctx.fill(); }
-    if (this.r >= 22) label(this.label, R(this.x - this.r, this.y - this.r, this.r * 2, this.r * 2));
+    const x = this.x, y = this.y, r = this.r;
+    if (this.color) {   // 테니스공
+      ctx.fillStyle = "#140f0a"; circle(x, y, r + 3);
+      ctx.fillStyle = this.color; circle(x, y, r);
+      const rot = this.age * (this.vx >= 0 ? 3 : -3), c = Math.cos(rot), sn = Math.sin(rot);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+      for (const sgn of [-1, 1]) {   // 하얀 곡선 2개
+        const cx0 = sgn * r * 1.45; let started = false;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const a = 2 * Math.PI * i / 40 - Math.PI + (sgn > 0 ? Math.PI : 0);
+          const px = cx0 + Math.cos(a) * r * 1.05, py = Math.sin(a) * r * 1.05;
+          if (px * px + py * py < (r - 3) ** 2) { const X = x + px * c - py * sn, Y = y + px * sn + py * c; if (started) ctx.lineTo(X, Y); else { ctx.moveTo(X, Y); started = true; } }
+        }
+        ctx.stroke();
+      }
+    } else if (this.person) drawPerson(x, y + r, r * 2.4, PINK_LIGHT, this.age, true, this.vx >= 0 ? 1 : -1);   // 흩어지는 뭉탱이 사람
+    else {
+      const fading = this.life - this.age < 1;
+      ctx.fillStyle = fading && Math.floor(this.age * 12) % 2 === 0 ? PINK_LIGHT : PINK;
+      circle(x, y, r);
+      ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff";
+      if (r >= 16) { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 4, 0, 7); ctx.stroke(); }
+      else circle(x, y, Math.max(2, r * .45));
+      if (r >= 22) label(this.label, R(x - r, y - r, r * 2, r * 2));
+    }
   }
   hit(r) { return circleRect(this.x, this.y, this.r * .85, r); }
 }
@@ -170,7 +287,7 @@ class Beam {
   constructor(rect, warn, active) { Object.assign(this, {rect, warn, active, t: 0}); }
   get firing() { return this.t >= this.warn && this.t < this.warn + this.active; }
   get harmful() { return this.firing; }
-  update(g, dt) { const was = this.firing; this.t += dt; if (!was && this.firing) g.shake = Math.max(g.shake, .3); if (this.t > this.warn + this.active + .2) this.dead = true; }
+  update(g, dt) { const was = this.firing; this.t += dt; if (!was && this.firing) { g.shake = Math.max(g.shake, .3); g.sfx("zap"); } if (this.t > this.warn + this.active + .2) this.dead = true; }
   draw() {
     const r = this.rect, vert = r.h > r.w;
     if (this.t < this.warn) { warnDraw(r, this.warn - this.t, this.warn, false); return; }
@@ -208,7 +325,7 @@ class Stomper {
     else if (this.state === 1) {
       this.vy += 5200 * dt; this.y += this.vy * dt;
       if (this.y + this.h / 2 >= FLOOR_Y) {
-        this.y = FLOOR_Y - this.h / 2; this.state = 2; this.t = 0; g.shake = Math.max(g.shake, .6);
+        this.y = FLOOR_Y - this.h / 2; this.state = 2; this.t = 0; g.shake = Math.max(g.shake, .6); g.sfx("thud");
         g.burst(this.x, FLOOR_Y - 4, PINK, 20); g.add(new Wave(this.x - this.w / 2, -1, 620)); g.add(new Wave(this.x + this.w / 2, 1, 620));
       }
     } else if (this.state === 2) { if (this.t > .35) { this.state = 3; this.t = 0; } }
@@ -230,20 +347,195 @@ class Bomb {
     if (this.fuse <= 0) {
       this.dead = true; const off = Math.random() * 6.283;
       for (let i = 0; i < this.n; i++) { const a = off + 6.283 * i / this.n; g.add(new Ball(this.x, this.y, Math.cos(a) * this.speed, Math.sin(a) * this.speed, 11)); }
-      g.burst(this.x, this.y, PINK, 18); g.shake = Math.max(g.shake, .35);
+      g.burst(this.x, this.y, PINK, 18); g.sfx("boom"); g.shake = Math.max(g.shake, .35);
     }
   }
   draw() {
-    const rr = this.r * (1 + .15 * Math.sin(this.age * 20));
-    ctx.strokeStyle = PINK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.x, this.y, this.r * 2.2 * Math.min(1, this.fuse) + rr, 0, 7); ctx.stroke();
-    ctx.fillStyle = Math.floor(this.age * 10) % 2 ? PINK_LIGHT : PINK; ctx.beginPath(); ctx.arc(this.x, this.y, rr, 0, 7); ctx.fill();
-    label(this.label, R(this.x - rr, this.y - rr, rr * 2, rr * 2));
+    const rr = this.r * (1 + .15 * Math.sin(this.age * 20)), x = this.x, y = this.y;
+    ctx.strokeStyle = PINK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, this.r * 2.2 * Math.min(1, this.fuse) + rr, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#14080e"; circle(x, y, rr + 3);
+    ctx.fillStyle = Math.floor(this.age * 10) % 2 ? "#ff4646" : PINK; circle(x, y, rr);
+    // 버럭한 얼굴 (코발진)
+    const e = rr * .38;
+    ctx.strokeStyle = "#19050a"; ctx.lineWidth = Math.max(2, rr / 9);
+    for (const sx of [-1, 1]) {
+      line(x + sx * e * 1.5, y - e * 1.15, x + sx * e * .35, y - e * .6);
+      ctx.fillStyle = "#fff"; circle(x + sx * e, y - e * .2, Math.max(2, rr / 7));
+    }
+    ctx.fillStyle = "#ffbeaa"; circle(x, y + e * .45, Math.max(3, rr * .24));
+    ctx.lineWidth = Math.max(2, rr / 10); ctx.beginPath(); ctx.ellipse(x, y + e * 1.4, e, e / 2, 0, Math.PI + .2, 2 * Math.PI - .2); ctx.stroke();
+    if (this.label) { const sz = Math.max(14, rr / 2 + 6); text(this.label, sz, x, y - rr - sz * .5); }
   }
   hit() { return false; }
 }
-class Solid {
-  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, gone: false, blink: 0}); }
-  update(dt) { if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.gone = true; } }
+class Later {   // 잠깐 뒤에 장애물을 만들어 줌 (안 아픔)
+  constructor(t, make, snd) { Object.assign(this, {t, make, snd, harmful: false}); }
+  update(g, dt) { this.t -= dt; if (this.t <= 0) { this.dead = true; g.add(this.make()); if (this.snd) g.sfx(this.snd); } }
+  draw() {}
+  hit() { return false; }
+}
+class Bubble {   // 보글보글 비눗방울: 바닥에서 흔들흔들 올라감
+  constructor(x, y, r, vy) { Object.assign(this, {x0: x, x, y, r, vy, age: 0, ph: Math.random() * 6.283, harmful: true}); }
+  pop(g) { this.dead = true; g.burst(this.x, this.y, "#aae1ff", 10); }
+  update(g, dt) { this.age += dt; this.y += this.vy * dt; this.x = this.x0 + Math.sin(this.age * 4 + this.ph) * 22; if (this.y < -this.r - 10) this.dead = true; }
+  draw() {
+    const {x, y, r} = this;
+    ctx.fillStyle = "rgba(120,200,255,.27)"; circle(x, y, r);
+    ctx.strokeStyle = "rgba(190,235,255,.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, 7); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.86)"; ctx.beginPath(); ctx.ellipse(x - r * .3, y - r * .44, r * .25, r * .16, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.63)"; circle(x + r * .45, y + r * .4, Math.max(2, r / 8));
+  }
+  hit(b) { return circleRect(this.x, this.y, this.r * .85, b); }
+}
+function drawPerson(x, fy, h, color, age = 0, moving = false, face = 1, flash = false) {   // 작은 사람 (춘잣맨 / 뭉탱이 사람들)
+  const head = h * .3, bodyTop = fy - h + head, leg = h * .32, col = flash ? "#fff" : color;
+  const swing = moving ? Math.sin(age * 22) * h * .14 : 0, dark = "#0f0a19";
+  ctx.strokeStyle = dark; ctx.lineWidth = Math.max(3, Math.floor(h * .11));
+  for (const sx of [-1, 1]) line(x + sx * h * .08, fy - leg, x + sx * h * .08 + sx * swing, fy);
+  const bw = h * .42, bh = h - head - leg + 4, bx = x - bw / 2;
+  ctx.fillStyle = dark; rrect(bx - 2, bodyTop - 2, bw + 4, bh + 4, 6); ctx.fill();
+  ctx.fillStyle = col; rrect(bx, bodyTop, bw, bh, 5); ctx.fill();
+  const hy = fy - h + head / 2, hr = head / 2 + 1;
+  ctx.fillStyle = dark; circle(x, hy, hr + 2);
+  ctx.fillStyle = "#ffdec8"; circle(x, hy, hr);
+  const ex = x + face * hr * .35, er = Math.max(1, hr / 5);
+  ctx.fillStyle = "#14141e"; circle(ex, hy - 1, er); circle(ex - face * hr * .55, hy - 1, er);
+}
+class Chaser {   // 춘잣맨: 옆에서 돌진 → 멈춰서 따라옴 → 가끔 '춘잣!' 하고 퀵무브
+  constructor(side, stopX, speed) {
+    Object.assign(this, {w: 40, h: 62, x: side < 0 ? -40 : W + 40, y: FLOOR_Y, dir: -side, stopX, speed, state: "enter", t: 0, cool: rnd(1.2, 2), age: 0, harmful: true});
+    this.vx = this.dir * 950;
+  }
+  get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
+  leave() { this.state = "leave"; this.dir = this.x < W / 2 ? -1 : 1; this.vx = this.dir * 950; }
+  update(g, dt) {
+    this.age += dt;
+    if (this.state === "enter") {
+      this.x += this.vx * dt;
+      if ((this.dir > 0 && this.x >= this.stopX) || (this.dir < 0 && this.x <= this.stopX)) { this.state = "chase"; this.vx = 0; }
+    } else if (this.state === "chase") {
+      const d = g.px - this.x, want = Math.abs(d) > 8 ? (d > 0 ? 1 : -1) * this.speed : 0;
+      this.vx += (want - this.vx) * Math.min(1, dt * 5);
+      for (const o of g.hazards) if (o !== this && o instanceof Chaser && o.state !== "leave" && Math.abs(o.x - this.x) < 34) this.vx += (this.x >= o.x ? 1 : -1) * 120;   // 서로 너무 겹치지 않게
+      if (Math.abs(this.vx) > 5) this.dir = this.vx > 0 ? 1 : -1;
+      this.x += this.vx * dt;
+      this.cool -= dt;
+      if (this.cool <= 0 && Math.abs(d) < 620) {
+        this.state = "tell"; this.t = .45; this.dir = d > 0 ? 1 : -1;
+        g.popup("춘잣!", clamp(this.x, 60, W - 60), this.y - this.h - 26, "#ffe65a", 26, .6);
+        g.sfx("chunjat");
+      }
+    } else if (this.state === "tell") {
+      this.t -= dt;
+      if (this.t <= 0) { this.state = "dash"; this.t = .3; this.vx = this.dir * 920; }
+    } else if (this.state === "dash") {
+      this.x += this.vx * dt; this.t -= dt;
+      if (this.t <= 0) { this.state = "chase"; this.vx = 0; this.cool = rnd(2.2, 3.4); }
+    } else {
+      this.x += this.vx * dt;
+      if (this.x < -80 || this.x > W + 80) this.dead = true;
+    }
+    if (this.state === "chase" || this.state === "tell" || this.state === "dash") this.x = clamp(this.x, this.w / 2, W - this.w / 2);
+  }
+  draw() {
+    const r = this.rect;
+    if (this.state === "tell") { ctx.fillStyle = "rgba(255,230,90,.35)"; ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 + 15, r.h / 2 + 15, 0, 0, 7); ctx.fill(); }
+    drawPerson(this.x, this.y, this.h, PINK, this.age, this.state !== "tell" && Math.abs(this.vx) > 20, this.dir, this.state === "tell" && Math.floor(this.age * 16) % 2 === 0);
+    if (this.state === "enter" || this.state === "dash") {
+      ctx.strokeStyle = "#ffc8e1"; ctx.lineWidth = 2;
+      const cx = r.x + r.w / 2;
+      for (let i = 0; i < 3; i++) { const yy = r.y + 14 + i * 16; line(cx - this.dir * (30 + i * 8), yy, cx - this.dir * (60 + i * 14), yy); }
+    }
+  }
+  hit(b) { return overlap(inflate(this.rect, -10, -6), b); }
+}
+class Drop {   // 누수 물방울: 발판에 떨어지면 그 발판이 무너짐
+  constructor(x, target = null, vy = 760) { Object.assign(this, {x, y: -24, vy, target, age: 0, harmful: true}); }
+  update(g, dt) {
+    this.age += dt; this.y += this.vy * dt;
+    const t = this.target;
+    if (t && !t.gone && t.rect.x - 4 <= this.x && this.x <= t.rect.x + t.rect.w + 4 && this.y >= t.rect.y - 8) {
+      this.dead = true; g.burst(this.x, t.rect.y, "#5aaaff", 14); g.sfx("splash");
+      if (t.blink <= 0) t.blink = .75;
+      return;
+    }
+    if (this.y > H + 40) this.dead = true;
+  }
+  draw() {
+    const x = this.x, y = this.y;
+    const shape = (top, half, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - top); ctx.lineTo(x - half, y - 1); ctx.lineTo(x + half, y - 1); ctx.closePath(); ctx.fill(); circle(x, y, rad); };
+    shape(30, 15, 15, "#0f0a19"); shape(26, 12, 12, "#5aaaff");
+    ctx.fillStyle = "#dcf0ff"; circle(x - 4, y - 3, 3);
+  }
+  hit(b) { return circleRect(this.x, this.y - 6, 12, b); }
+}
+class Clump {   // 뭉탱이: 사람들이 우르르 떨어져서 뭉쳐 있다가 → 유링게숭 흩어짐
+  constructor(x, n) {
+    const cols = Math.min(n, 4), rows = Math.ceil(n / cols);
+    Object.assign(this, {x, n, cols, rows, w: cols * 26 + 6, h: rows * 30 + 26, vy: 1000, landed: false, age: 0, harmful: true});
+    this.y = -this.h;   // 아랫변
+  }
+  get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
+  update(g, dt) {
+    this.age += dt;
+    if (!this.landed) {
+      this.y += this.vy * dt;
+      if (this.y >= FLOOR_Y) { this.y = FLOOR_Y; this.landed = true; g.shake = Math.max(g.shake, .35); g.burst(this.x, FLOOR_Y - 4, PINK, 14); g.sfx("thud"); }
+    }
+  }
+  scatter(g) {
+    this.dead = true; g.sfx("scatter");
+    for (let i = 0; i < this.n; i++) {
+      const vx = (i - (this.n - 1) / 2) * 75 + rnd(-40, 40);
+      g.add(new Ball(this.x + rnd(-20, 20), this.y - this.h / 2, vx, rnd(-760, -520), 13, {gravity: 1500, bounce: true, life: 1.4, person: true}));
+    }
+  }
+  draw() {
+    const wob = this.landed ? Math.sin(this.age * 18) * 2 : 0;
+    let k = 0;
+    for (let row = 0; row < this.rows; row++) for (let col = 0; col < this.cols; col++) {
+      if (k >= this.n) break;
+      const px = this.x - this.w / 2 + 16 + col * 26 + (row % 2) * 6 + wob * (col % 2 ? 1 : -1);
+      drawPerson(px, this.y - row * 26, 34, (row + col) % 2 ? PINK : PINK_LIGHT, 0, false, col % 2 ? 1 : -1);
+      k++;
+    }
+  }
+  hit(b) { return overlap(inflate(this.rect, -10, -10), b); }
+}
+class Roach {   // 바퀴벌레: 바닥을 막 기어다니다가 갑자기 방향을 홱 바꿈
+  constructor(x, y, d, fall = false) { Object.assign(this, {x, y, dir: d, fall, vy: 0, speed: rnd(270, 330), turn: rnd(.6, 1.3), pause: 0, leaving: false, age: 0, harmful: true}); }
+  get rect() { return R(this.x - 21, this.y - 20, 42, 20); }
+  leave() { this.leaving = true; this.pause = 0; this.dir = this.x < W / 2 ? -1 : 1; }
+  update(g, dt) {
+    this.age += dt;
+    if (this.fall) {
+      this.vy += 2400 * dt; this.y += this.vy * dt;
+      if (this.y >= FLOOR_Y) { this.y = FLOOR_Y; this.fall = false; g.sfx("roach"); }
+      return;
+    }
+    if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) this.dir = -this.dir; return; }
+    this.x += this.dir * this.speed * dt;
+    if (this.leaving) { if (this.x < -60 || this.x > W + 60) this.dead = true; return; }
+    this.turn -= dt;
+    if (this.turn <= 0 || (this.x < 30 && this.dir < 0) || (this.x > W - 30 && this.dir > 0)) { this.turn = rnd(.6, 1.4); this.pause = .2; g.sfx("roach"); }   // 멈칫 → 반대로
+  }
+  draw() {
+    const y = this.y, d = this.dir, x = this.x + (this.pause > 0 ? Math.sin(this.age * 40) * 2 : 0);
+    ctx.strokeStyle = "#3c1e0a"; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) { const lx = x - 10 + i * 10, k = Math.sin(this.age * 30 + i * 2) * 4; line(lx, y - 9, lx - 6 + k, y); line(lx, y - 9, lx + 6 - k, y - 1); }   // 다리
+    ctx.fillStyle = "#140a05"; ctx.beginPath(); ctx.ellipse(x, y - 11, 21, 10, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#7d4119"; ctx.beginPath(); ctx.ellipse(x, y - 11, 19, 8, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#46230a"; line(x, y - 17, x, y - 5);
+    ctx.fillStyle = "#c88c5a"; ctx.beginPath(); ctx.ellipse(x - 6, y - 14, 5, 2, 0, 0, 7); ctx.fill();
+    const hx = x + d * 20, wv = Math.sin(this.age * 12) * 5;
+    ctx.fillStyle = "#3c1e0a"; circle(hx, y - 11, 6);
+    ctx.strokeStyle = "#3c1e0a"; line(hx, y - 14, hx + d * 16, y - 26 + wv); line(hx, y - 12, hx + d * 18, y - 20 - wv);   // 더듬이
+  }
+  hit(b) { return overlap(inflate(this.rect, -6, -4), b); }
+}
+class Solid {   // 바닥/발판 (blink 동안 깜빡이다가 사라짐)
+  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, gone: false, blink: 0, goneT: 0}); }
+  update(dt) { this.goneT = this.gone ? this.goneT + dt : 0; if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.gone = true; } }
 }
 
 // ───────── 게임 본체 ─────────
@@ -274,46 +566,70 @@ const g = {
   },
   popup(t, x, y, color = "#fff", size = 30, life = 1.2) { this.popups.push([t, x, y, life, color, size]); },
   addSolid(r) { const s = new Solid(r); this.solids.push(s); return s; },
+  sfx(name) { playSound(name); },
 
   // ═════════ 패턴들 (yield 숫자 = 그만큼 기다리기) ═════════
-  *p_rain() {
+  *p_rain() {   // 밈 1: 보글보글 비눗방울인 척 → 변화구! → 김성근 응원가 '예 예 예 예예예' 박자 맞춰 글자 비
+    const txt = PATTERN_TEXT.rain;
     this.say(0);
-    for (let rd = 0; rd < 4; rd++) {
-      const xs = sample(range(60, W - 60, 110), 3 + rd);
-      for (const x of xs) this.warn(R(x - 45, 0, 90, FLOOR_Y), .7);
-      yield .7;
-      for (const x of xs) this.add(new Box(x, -60, 80, 80, {vy: 950, label: this.word()}));
-      yield .8;
+    for (let rd = 0; rd < 3; rd++) {
+      const xs = sample(range(80, W - 80, 120), 2 + rd);
+      for (const x of xs) this.warn(R(x - 34, 0, 68, FLOOR_Y), .6);
+      yield .6;
+      for (const x of xs) this.add(new Bubble(x, FLOOR_Y + 20, 30, -300 - rd * 40));
+      this.sfx("bubble");
+      yield .9;
       if (rd === 1) this.say(1);
     }
+    yield .5;
+    // ── 변화구! ──
+    for (const h of this.hazards) if (h instanceof Bubble) h.pop(this);
+    this.patternName = txt.name2 || txt.name; this.patternNameT = 2.6;
+    this.popup("변화구!!", W / 2, 200, "#ffe65a", 84, 1.3);
+    this.flash = .3; this.shake = .5;
+    this.sfx("switch");
     this.say(2);
-    const x = clamp(this.px, 120, W - 120);
-    this.warn(R(x - 110, 0, 220, FLOOR_Y), .9);
+    yield 1.1;
+    // 예 · 예 · 예 · 예예예  (박자 맞춰서)
+    const beat = .4;
+    for (let bar = 0; bar < 3; bar++) {
+      if (bar === 1) this.say(3);
+      const singles = sample(range(70, W - 70, 110), 3), d = pick([-1, 1]), x0 = Math.floor(rnd(180, W - 180));
+      const events = [[0, singles[0]], [1, singles[1]], [2, singles[2]], [3, x0 - d * 110], [3.5, x0], [4, x0 + d * 110]];
+      let prev = 0;
+      for (const [bt, x] of events) { yield (bt - prev) * beat; prev = bt; this.dropYe(x); }
+      yield (5.5 - prev) * beat;
+    }
+    this.say(4);
+    const x = clamp(this.px, 110, W - 110);
+    this.warn(R(x - 100, 0, 200, FLOOR_Y), .9);
     yield .9;
-    this.add(new Box(x, -120, 220, 200, {vy: 1100, label: this.firstWord("rain")}));
+    this.add(new Box(x, -110, 200, 180, {vy: 1100, label: "사랑해"}));
+    this.sfx("ye");
     yield 1.4;
   },
-  *p_charge() {
+  dropYe(x, lead = .6) {
+    this.warn(R(x - 40, 0, 80, FLOOR_Y), lead);
+    this.add(new Later(lead, () => new Box(x, -50, 80, 80, {vy: 1000, label: this.word()}), "ye"));
+  },
+  *p_charge() {   // 밈 2: 춘잣! 옆에서 돌진한 사람이 안 사라지고 계속 따라옴 (5명 되면 끝)
     this.say(0);
-    for (let i = 0; i < 6; i++) {
-      const side = pick([-1, 1]), low = Math.random() < .55;
-      const [y0, h] = low ? [FLOOR_Y - 60, 60] : [FLOOR_Y - 170, 90];
-      this.warn(R(0, y0, W, h), .75);
-      yield .75;
-      this.add(new Box(side === -1 ? -120 : W + 120, y0 + h / 2, 140, h, {vx: -side * 950, label: this.word(), shatter: false}));
-      yield .75;
-      if (i === 2) this.say(1);
+    const runners = [];
+    for (let i = 0; i < 5; i++) {
+      const side = pick([-1, 1]);
+      this.warn(R(0, FLOOR_Y - 62, W, 62), .7);
+      yield .7;
+      runners.push(this.add(new Chaser(side, rnd(W * .25, W * .75), rnd(120, 175))));
+      this.popup("춘잣!", side < 0 ? 70 : W - 70, FLOOR_Y - 100, "#ffe65a", 30, .8);
+      this.sfx("chunjat");
+      yield 2.4;
+      if (i === 1) this.say(1);
+      if (i === 3) this.say(2);
     }
-    this.say(2);
-    const side = pick([-1, 1]);
-    this.warn(R(0, FLOOR_Y - 60, W, 60), .7);
-    yield .7;
-    this.add(new Box(side === -1 ? -120 : W + 120, FLOOR_Y - 30, 160, 60, {vx: -side * 900, label: this.word(), shatter: false}));
-    yield .55;
-    this.warn(R(0, FLOOR_Y - 170, W, 90), .6);
-    yield .6;
-    this.add(new Box(side === -1 ? W + 120 : -120, FLOOR_Y - 125, 160, 90, {vx: side * 900, label: this.word(), shatter: false}));
-    yield 1.6;
+    yield 3.0;
+    for (const r of runners) r.leave();
+    this.sfx("dash");
+    yield 1.2;
   },
   *p_laser() {
     this.say(0);
@@ -332,31 +648,38 @@ const g = {
     this.add(new Beam(R(0, FLOOR_Y - 220, W, 70), .9, .5)); yield 1.5;
     this.add(new Beam(R(0, FLOOR_Y - 40, W, 40), .8, .4)); yield 1.4;
   },
-  *p_collapse() {
+  *p_collapse() {   // 밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 누수 물방울이 떨어진 발판은 무너짐
     this.say(0);
-    const plats = [0, 1, 2, 3].map(i => this.addSolid(R(140 + i * 280, 470 - (i % 2) * 60, 170, 18)));
+    const plats = [0, 1, 2, 3].map(i => this.addSolid(R(90 + i * 230, 380 - (i % 2) * 55, 150, 16)));
     yield .4;
     const floor = this.solids[0];
     floor.blink = 1.6;
-    this.popup("바닥 조심!", W / 2, FLOOR_Y + 40, "#ffc878", 30, 1.6);
+    this.popup("바닥 조심!", W / 2, FLOOR_Y - 40, "#ffc878", 30, 1.6);
     yield 2.0;
     this.say(1);
-    for (let rd = 0; rd < 6; rd++) {
+    for (let rd = 0; rd < 7; rd++) {
+      for (const p of plats) if (p.gone && p.goneT > 1.6) p.gone = false;   // 오래 사라진 발판은 다시 생김
+      const ok = plats.filter(p => !p.gone && p.blink <= 0);
       let standing = null;
-      for (const p of plats) { const r = p.rect; if (r.x - 10 <= this.px && this.px <= r.x + r.w + 10 && Math.abs(this.py - r.y) < 4) standing = p; }
-      const cand = plats.filter(p => !p.gone && p.blink <= 0);
-      const target = cand.includes(standing) && Math.random() < .7 ? standing : (cand.length ? pick(cand) : null);
-      if (target) target.blink = 1.0;
-      const x = 100 + Math.floor(Math.random() * (W - 200));
-      this.warn(R(x - 35, 0, 70, 460), .7);
-      yield .7;
-      this.add(new Box(x, -40, 60, 60, {vy: 800, label: this.word(), shatter: false}));
-      yield .6;
-      for (const p of plats) if (p.gone && p !== target) p.gone = false;
+      for (const p of ok) { const r = p.rect; if (r.x - 10 <= this.px && this.px <= r.x + r.w + 10 && Math.abs(this.py - r.y) < 4) standing = p; }
+      let target = null;
+      if (ok.length >= 2) target = standing && Math.random() < .7 ? standing : pick(ok);
+      if (target) {
+        const x = target.rect.x + target.rect.w / 2 + rnd(-40, 40), t = target;
+        this.warn(R(x - 26, 0, 52, t.rect.y), .7);
+        this.add(new Later(.7, () => new Drop(x, t), "drip"));
+      }
+      if (rd >= 2) {   // 그냥 떨어지는 물방울도
+        const fx = Math.floor(rnd(60, W - 60));
+        this.warn(R(fx - 22, 0, 44, FLOOR_Y), .7);
+        this.add(new Later(.7, () => new Drop(fx, null, 820), "drip"));
+      }
+      yield 1.45;
       if (rd === 3) this.say(2);
     }
-    for (const p of plats) p.gone = false;
-    yield .6;
+    yield .8;
+    for (const p of plats) { p.gone = false; p.blink = 0; }
+    yield .4;
     floor.gone = false; floor.blink = 0;
     this.burst(W / 2, FLOOR_Y, PLAT, 20);
     yield .8;
@@ -378,29 +701,39 @@ const g = {
     this.add(new Stomper(clamp(this.px + 200, 100, W - 100), w, .8));
     yield 2.4;
   },
-  *p_bounce() {
+  *p_bounce() {   // 밈 6: 통통 튀는 노란 테니스공
     this.say(0);
     for (let i = 0; i < 4; i++) {
-      const x = pick([140, W - 140]) + rnd(-60, 60), y = rnd(120, 260);
+      const x = pick([120, W - 120]) + rnd(-50, 50), y = rnd(110, 230);
       this.warn(R(x - 40, y - 40, 80, 80), .6, true);
       yield .6;
-      this.add(new Ball(x, y, pick([-1, 1]) * rnd(220, 330), -200, 34, {label: this.word(), gravity: 1400, bounce: true, life: 9 - i * .9}));
+      this.add(new Ball(x, y, pick([-1, 1]) * rnd(220, 330), -200, 34, {label: this.word(), gravity: 1400, bounce: true, life: 9 - i * .9, color: TENNIS, snd: "tennis"}));
+      this.sfx("tennis");
       yield .5;
+      if (i === 1) this.say(1);
     }
-    this.say(1);
-    yield 6.0;
+    yield 2.5;
+    this.say(2);
+    yield 3.5;
   },
-  *p_conveyor() {
+  *p_conveyor() {   // 밈 7: 바닥이 런닝머신 + 양쪽 끝은 바닥 없음 (지하실)
     this.say(0);
+    const floor = this.solids[0];
+    this.warn(R(0, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0);
+    this.warn(R(W - CONVEYOR_HOLE, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0);
+    this.popup("양쪽 끝 지하실!", W / 2, FLOOR_Y - 60, "#ffc878", 30, 1.2);
+    yield 1.0;
+    floor.rect = R(CONVEYOR_HOLE, FLOOR_Y, W - CONVEYOR_HOLE * 2, H - FLOOR_Y);
+    this.burst(CONVEYOR_HOLE, FLOOR_Y, PLAT, 10); this.burst(W - CONVEYOR_HOLE, FLOOR_Y, PLAT, 10);
     for (let rd = 0; rd < 2; rd++) {
       const d = pick([-1, 1]);
       this.conveyor = 0;
-      this.popup(d < 0 ? "<<<<<" : ">>>>>", W / 2, FLOOR_Y + 45, "#ffdc78", 40, 1.0);
+      this.popup(d < 0 ? "<<<<<" : ">>>>>", W / 2, FLOOR_Y + 40, "#ffdc78", 40, 1.0);
       yield 1.0;
-      this.conveyor = d * 230;
+      this.conveyor = d * CONVEYOR_SPEED;
       for (let i = 0; i < 5; i++) {
-        this.add(new Ball(d < 0 ? W + 60 : -60, FLOOR_Y - 26, d * 520, 0, 26, {label: this.word(), life: 6}));
-        const fx = 100 + Math.floor(Math.random() * (W - 200));
+        this.add(new Ball(d < 0 ? W + 60 : -60, FLOOR_Y - 26, d * 560, 0, 26, {label: this.word(), life: 6}));
+        const fx = Math.floor(rnd(CONVEYOR_HOLE + 40, W - CONVEYOR_HOLE - 40));
         this.warn(R(fx - 30, 0, 60, FLOOR_Y), .6);
         yield .6;
         this.add(new Box(fx, -40, 54, 54, {vy: 900}));
@@ -409,7 +742,9 @@ const g = {
       this.say(1 + rd);
     }
     this.conveyor = 0;
-    yield 1.2;
+    yield 1.0;
+    floor.rect = R(0, FLOOR_Y, W, H - FLOOR_Y);
+    yield .3;
   },
   *p_bomb() {
     this.say(0);
@@ -429,6 +764,69 @@ const g = {
     yield 3.0;
   },
 
+  *p_mung() {   // 새 패턴: 뭉탱이로 있다가 → 유링게숭 → 아이그냥 (3번, 갈수록 많아짐)
+    for (let rd = 0; rd < 3; rd++) {
+      this.say(0);
+      const n = 4 + rd * 2, centers = [rnd(160, W - 160)];
+      if (rd === 2) {
+        const c2 = centers[0] + pick([-1, 1]) * rnd(300, 420);
+        centers.push(clamp(c2 > 120 && c2 < W - 120 ? c2 : centers[0] - (c2 - centers[0]), 120, W - 120));
+      }
+      for (const cx of centers) this.warn(R(cx - 80, 0, 160, FLOOR_Y), .8);
+      yield .8;
+      const clumps = centers.map(cx => this.add(new Clump(cx, centers.length === 1 ? n : n - 2)));
+      yield 1.0;
+      this.say(1);
+      for (const c of clumps) c.scatter(this);
+      yield 1.0;
+      this.say(2);
+      const side = pick([-1, 1]);
+      this.warn(R(0, FLOOR_Y - 50, W, 50), .6);
+      yield .6;
+      this.add(new Box(side < 0 ? -90 : W + 90, FLOOR_Y - 25, 150, 50, {vx: -side * 900, label: "아이그냥", shatter: false}));
+      this.sfx("dash");
+      yield 1.1;
+    }
+  },
+  *p_roach() {   // 새 패턴: 방송 도중 나타난 불청객 (바퀴벌레가 바닥을 막 기어다님)
+    this.say(0);
+    const roaches = [];
+    for (let i = 0; i < 2; i++) {
+      const side = pick([-1, 1]), ex = side < 0 ? 30 : W - 30;
+      this.warn(R(ex - 40, FLOOR_Y - 60, 80, 80), .6, true);
+      yield .6;
+      roaches.push(this.add(new Roach(side < 0 ? -30 : W + 30, FLOOR_Y, -side)));
+      this.sfx("roach");
+      yield .9;
+    }
+    this.say(1);
+    this.popup("흐악!", W / 2, 200, "#ff78aa", 64, 1.0);
+    this.sfx("shriek");
+    for (let i = 0; i < 2; i++) {
+      let fx = Math.floor(rnd(80, W - 80));
+      if (Math.abs(fx - this.px) < 90) fx = clamp(fx + 260, 80, W - 80);
+      this.warn(R(fx - 30, 0, 60, FLOOR_Y), .7);
+      yield .7;
+      roaches.push(this.add(new Roach(fx, -20, pick([-1, 1]), true)));
+      yield .8;
+    }
+    yield 1.5;
+    this.say(2, 3.0);
+    const words = PATTERN_TEXT.roach.words.length ? PATTERN_TEXT.roach.words : [""];
+    for (let i = 0; i < words.length; i++) {
+      const wd = words[i], side = i % 2 === 0 ? -1 : 1;
+      const [y0, h] = i % 2 === 0 ? [FLOOR_Y - 56, 56] : [FLOOR_Y - 165, 80];
+      this.warn(R(0, y0, W, h), .7);
+      yield .7;
+      const w = Math.max(110, wd.length * 30 + 30);
+      this.add(new Box(side < 0 ? -w : W + w, y0 + h / 2, w, h, {vx: -side * 880, label: wd, shatter: false}));
+      this.sfx("dash");
+      yield .85;
+    }
+    for (const r of roaches) r.leave();
+    yield 1.4;
+  },
+
   nextPattern() {
     const choices = PATTERNS.filter(k => !this.lastKeys.slice(-2).includes(k));
     const key = pick(choices);
@@ -443,12 +841,14 @@ const g = {
   endPattern() {
     this.pattern = null; this.conveyor = 0;
     this.solids = this.solids.filter(s => s.isFloor);
-    for (const s of this.solids) { s.gone = false; s.blink = 0; }
+    for (const s of this.solids) { s.gone = false; s.blink = 0; s.rect = R(0, FLOOR_Y, W, H - FLOOR_Y); }
+    for (const h of this.hazards) if ((h instanceof Chaser || h instanceof Roach) && !h.dead) h.leave();
     if (!this.patternHit) {
       const bonus = WOW_BASE * (1 + Math.floor(this.score / 1250));
       this.score += bonus;
-      this.popup(WOW_TEXTS[Math.floor(Math.random() * WOW_TEXTS.length)], W / 2, 250, "#ffe65a", 72, 1.6);
-      this.popup("+" + bonus, W / 2, 330, "#fff", 34, 1.6);
+      this.popup(pick(WOW_TEXTS), W / 2, 220, "#ffe65a", 64, 1.6);
+      this.sfx("wow");
+      this.popup("+" + bonus, W / 2, 290, "#fff", 34, 1.6);
     }
     if (this.hp < MAX_HP && Math.random() < HEAL_CHANCE) this.heals.push({x: rnd(120, W - 120), y: -30, vy: 0, age: 0});
     this.gap = 1.6;
@@ -464,6 +864,7 @@ const g = {
     else if (this.jumps < 2) { this.vy = -DOUBLE_JUMP_V; this.jumps = 2; this.burst(this.px, this.py, PLAYER, 8); }
     else return false;
     this.jumpT = 0; this.jumpBuf = 0;
+    this.sfx("jump");
     return true;
   },
   jumpReleased() { this.jumpHeld = false; },
@@ -484,8 +885,10 @@ const g = {
     while (this.speedStep < SPEED_STEPS.length && this.score >= SPEED_STEPS[this.speedStep][0]) {
       const [, sp, txt] = SPEED_STEPS[this.speedStep++];
       this.speed = sp;
-      this.popups = this.popups.filter(p => p[2] !== 180);
-      this.popup(txt, W / 2, 180, "#ff78aa", 56, 2.5); this.flash = .4;
+      const stepTexts = SPEED_STEPS.map(st => st[2]);
+      this.popups = this.popups.filter(p => !stepTexts.includes(p[0]));
+      this.popup(txt, W / 2, 160, "#ff78aa", 50, 2.5); this.flash = .4;
+      this.sfx("speedup");
     }
 
     this.updatePlayer(wdt, mx);   // 캐릭터도 같은 배속
@@ -511,7 +914,7 @@ const g = {
       if (it.y > H + 50 || it.age > 9) it.dead = true;
       if (overlap(R(it.x - 16, it.y - 34, 32, 32), pr)) {
         it.dead = true; if (this.hp < MAX_HP) this.hp++;
-        this.popup(HEAL_TEXT, it.x, it.y - 50, HEALC, 32, 1.0); this.burst(it.x, it.y - 16, HEALC, 14);
+        this.popup(HEAL_TEXT, it.x, it.y - 50, HEALC, 32, 1.0); this.burst(it.x, it.y - 16, HEALC, 14); this.sfx("heal");
       }
     }
     this.heals = this.heals.filter(i => !i.dead);
@@ -573,6 +976,7 @@ const g = {
     this.burst(this.px, this.py - PS / 2, PLAYER, 24);
     if (this.hp > 0) this.popup(HIT_TEXT, Math.min(Math.max(this.px, 90), W - 90), Math.max(60, this.py - PS - 40), "#ff8cb4", 34, 0.9);
     buzz(40);
+    this.sfx(this.hp > 0 ? "hit" : "gameover");
     if (fell) { this.respawn(); this.inv = INVINCIBLE_TIME + .5; }
     if (this.hp === 1) this.dangerT = 2.5;
     if (this.hp <= 0) {
@@ -605,7 +1009,33 @@ function drawBg() {
   ctx.fillStyle = "rgba(255,255,255,.04)";
   for (let x = 0; x < W; x += 80) ctx.fillRect(x, 0, 1, FLOOR_Y);
 }
+function drawBasement() {   // 바닥 아래 = 방음부스 지하실 (바닥이 없어지면 보임)
+  const top = FLOOR_Y, t = g.clock;
+  ctx.fillStyle = "#100a1a"; ctx.fillRect(0, top, W, H - FLOOR_Y + 20);
+  ctx.strokeStyle = "#281c3a"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let row = 0; row < 4; row++) {
+    const y = top + 14 + row * 22;
+    ctx.moveTo(0, y); ctx.lineTo(W, y);
+    for (let x = (row % 2) * 30; x < W; x += 60) { ctx.moveTo(x, y - 22); ctx.lineTo(x, y); }
+  }
+  ctx.stroke();
+  const wy = H - 28 + Math.sin(t * 2) * 3;   // 물 (누수)
+  ctx.fillStyle = "rgba(60,130,230,.59)"; ctx.beginPath(); ctx.moveTo(0, wy + 40);
+  for (let x = 0; x <= W; x += 32) ctx.lineTo(x, wy + 12 + Math.sin(t * 3 + x * .03) * 4);
+  ctx.lineTo(W, wy + 40); ctx.closePath(); ctx.fill();
+  // 바닥이 없는 구간에 '지하실' 글자
+  const cover = g.solids.filter(s => s.isFloor && !s.gone).map(s => [s.rect.x, s.rect.x + s.rect.w]).sort((a, b) => a[0] - b[0]);
+  const gaps = []; let x = 0;
+  for (const [a, b] of cover) { if (a > x) gaps.push([x, a]); x = Math.max(x, b); }
+  if (x < W) gaps.push([x, W]);
+  for (const [a, b] of gaps) {
+    if (b - a < 60) continue;
+    if (b - a > 500) for (const cx of [a + (b - a) * .16, b - (b - a) * .16]) text("방음부스 지하실", 22, cx, top + 34, "#9682be");
+    else text("지하실", 20, (a + b) / 2, top + 34, "#9682be");
+  }
+}
 function drawSolids() {
+  drawBasement();
   for (const s of g.solids) {
     if (s.gone) continue;
     if (s.blink > 0 && Math.floor(s.blink * 14) % 2 === 0) continue;
@@ -615,8 +1045,10 @@ function drawSolids() {
       ctx.fillStyle = s.blink > 0 ? PINK : PLAT; ctx.fillRect(r.x, r.y - 2, r.w, 4);
       if (g.conveyor) {
         const d = g.conveyor > 0 ? 1 : -1, off = ((g.clock * 160 * d) % 60 + 60) % 60;
+        ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
         ctx.strokeStyle = "#ffdc78"; ctx.lineWidth = 3;
         for (let x = -60; x < W + 60; x += 60) { const cx = x + off; ctx.beginPath(); ctx.moveTo(cx, r.y + 10); ctx.lineTo(cx + 14 * d, r.y + 18); ctx.lineTo(cx, r.y + 26); ctx.stroke(); }
+        ctx.restore();
       }
     } else { ctx.fillStyle = s.blink > 0 ? PINK : PLAT; rrect(r.x, r.y, r.w, r.h, 4); ctx.fill(); }
   }
@@ -702,16 +1134,16 @@ function drawTitle() {
   ctx.fillStyle = PLAYER; ctx.fillRect(W * .15 - PS / 2, FLOOR_Y - hop - PS, PS, PS);
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(W * .15 - PS / 2 + 1, FLOOR_Y - hop - PS + 1, PS - 2, PS - 2);
   for (let i = 0; i < 6; i++) {
-    const x = (i * 260 + t * 220) % (W + 200) - 100, y = 300 + Math.sin(t * 2 + i) * 40;
+    const x = (i * 260 + t * 220) % (W + 200) - 100, y = 250 + Math.sin(t * 2 + i) * 40;
     ctx.fillStyle = PINK; ctx.fillRect(x - 30, y - 30, 60, 60);
     ctx.strokeStyle = PINK_LIGHT; ctx.lineWidth = 2; ctx.strokeRect(x - 25, y - 25, 50, 50);
   }
-  text(GAME_TITLE, 100, W / 2, 160 + Math.sin(t * 2.5) * 6);
-  text("쏟아지는 밈을 피해서 점수를 올려라!", 28, W / 2, 245, "#ffc8e1");
-  if (Math.floor(t * 2) % 2 === 0) text(touch ? "화면을 눌러서 시작" : "화면 클릭 또는 스페이스로 시작", 40, W / 2, 420, "#8ce6ff");
-  text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 왕잠시", 22, W / 2, 480, "#dcd2f0");
-  text("최고 기록  " + best.toLocaleString() + "   (" + gradeOf(best) + ")", 26, W / 2, 520, "#b4e6ff");
-  text("※ 비공식 팬게임", 20, W / 2, H - 40, "#aaa0be");
+  text(GAME_TITLE, 84, W / 2, 115 + Math.sin(t * 2.5) * 6);
+  text("쏟아지는 밈을 피해서 점수를 올려라!", 26, W / 2, 190, "#ffc8e1");
+  if (Math.floor(t * 2) % 2 === 0) text(touch ? "화면을 눌러서 시작" : "화면 클릭 또는 스페이스로 시작", 36, W / 2, 345, "#8ce6ff");
+  text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)     ♪ 소리" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 왕잠시     M 소리", 19, W / 2, 400, "#dcd2f0", "center", 1, W - 40);
+  text("최고 기록  " + best.toLocaleString() + "   (" + gradeOf(best) + ")", 23, W / 2, 438, "#b4e6ff");
+  text("※ 비공식 팬게임", 17, W / 2, H - 26, "#aaa0be");
 }
 
 // ───────── 입력 ─────────
@@ -728,6 +1160,8 @@ function onKeyDown(e) {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
   if (e.repeat) { held.add(e.code); return; }
   held.add(e.code);
+  initAudio();
+  if (e.code === "KeyM") { toggleSound(); return; }
   if (g.state === PLAYING) {
     if (JUMP_KEYS.includes(e.code)) g.jumpPressed();
     else if (e.code === "KeyP" || e.code === "Escape") g.state = PAUSED;
@@ -752,13 +1186,17 @@ cv.addEventListener("pointerdown", e => { e.preventDefault(); focusGame(); if (g
 cv.addEventListener("mousedown", focusGame);
 
 // 터치 버튼: 손가락마다 따로 기억 (pointer capture 안 씀)
-const pressing = {left: new Set(), right: new Set(), jump: new Set(), pause: new Set()};
+const pressing = {left: new Set(), right: new Set(), jump: new Set(), pause: new Set(), mute: new Set()};
 const isOn = id => pressing[id].size > 0;
 const actions = {
   jump: [() => { if (g.state === PLAYING) g.jumpPressed(); else primary(); }, () => { if (g.state === PLAYING) g.jumpReleased(); }],
   pause: [() => { if (g.state === PLAYING) g.state = PAUSED; else if (g.state === PAUSED) g.state = PLAYING; }, () => {}],
+  mute: [() => toggleSound(), () => {}],
   left: [() => {}, () => {}], right: [() => {}, () => {}],
 };
+document.getElementById("mute").textContent = soundOn ? "♪" : "✕";
+// 소리는 처음 누를 때 켜짐 (브라우저 규칙)
+for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, initAudio, {capture: true});
 for (const id of Object.keys(pressing)) {
   const b = document.getElementById(id);
   b.addEventListener("pointerdown", e => {
