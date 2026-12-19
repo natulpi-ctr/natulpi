@@ -52,8 +52,8 @@ PATTERN_TEXT = {
     "stomp":    {"name": "밈 5 (쿵쿵)",        "lines": ["대사 5-1", "대사 5-2", "대사 5-3"], "words": ["케인"]},
     # 밈 6: 노란 테니스공
     "bounce":   {"name": "테니스공",           "lines": ["테니스공 무슨 색?", "노란색!", "연두색이라고!!"], "words": []},
-    # 밈 7: 런닝머신 (양쪽 끝은 바닥 없음 → 지하실)
-    "conveyor": {"name": "밈 7 (런닝머신)",    "lines": ["대사 7-1", "대사 7-2", "대사 7-3"], "words": ["데굴"]},
+    # 밈 7: 의자자님 (런닝머신 속도 마하 9, 양쪽 끝은 바닥 없음)
+    "conveyor": {"name": "의자자님",           "lines": ["대사 7-1", "대사 7-2", "대사 7-3"], "words": ["데굴"]},
     "bomb":     {"name": "코발진",             "lines": ["코발진!", "뭐가 헉이야!", "내가 알아서 한다구우우우웃!"], "words": ["헉"]},
     # 새 패턴: 뭉탱이 (무빙맨)
     "mung":     {"name": "뭉탱이",             "lines": ["뭉탱이로 있다가~", "유링게숭", "아이그냥"], "words": ["뭉", "탱", "이"]},
@@ -70,6 +70,8 @@ PATTERN_TEXT = {
     # 새 패턴: 한탕이가 통통 → 채팅 헉 도배 → 계약서 팔랑팔랑
     "contract": {"name": "한탕이 / 계약서 깠다구",
                  "lines": ["한탕이 등장!", "헉 헉 헉 헉", "계약서 깠다구!"], "words": ["헉"]},
+    # 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도)  ※ 대사는 아직 임시
+    "leak":     {"name": "누수",              "lines": ["대사 누수-1", "대사 누수-2", "대사 누수-3"], "words": []},
 }
 GAME_TITLE = "케인 밈 피하기"
 # 배속 단계: (이 점수 넘으면, 배속, 뜨는 자막)  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
@@ -126,13 +128,93 @@ GRADES = [
 
 TITLE, PLAYING, PAUSED, GAME_OVER = range(4)
 
+# ───────────────────────── 한 색깔 선 스타일 ─────────────────────────
+# 원작처럼 그림·UI를 전부 한 색깔 선으로 그림 (칠한 도형 → 빈 테두리).
+# 내 캐릭터(하늘색 네모)랑 빨간 경고만 원래 색 그대로.
+LINE_STYLE = True               # False 로 바꾸면 원래 색칠 버전
+LINE_COLOR = (255, 150, 40)     # 주황 선
+LINE_W = 3                      # 칠한 도형이 바뀌는 테두리 두께
+_raw_draw = {n: getattr(pygame.draw, n) for n in ("rect", "circle", "ellipse", "polygon", "line", "lines", "aaline", "aalines", "arc")}
+_raw_depth = [0]
+
+
+class raw_colors:
+    """이 안에서 그린 건 원래 색 그대로 (캐릭터, 빨간 경고)"""
+
+    def __enter__(self):
+        _raw_depth[0] += 1
+
+    def __exit__(self, *a):
+        _raw_depth[0] -= 1
+
+
+def line_color(color):
+    """원래 색 → 주황 (어두운 색은 흐린 주황, 아주 어두운 그림자는 None = 안 그림)"""
+    if not LINE_STYLE or _raw_depth[0]:
+        return color
+    c = pygame.Color(color) if not isinstance(color, (tuple, list)) else pygame.Color(*color)
+    lum = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+    if lum < 26:
+        return None
+    k = max(0.15, min(1.0, (lum - 20) / 70))
+    rgb = tuple(int(BG[i] + (LINE_COLOR[i] - BG[i]) * k) for i in range(3))
+    return rgb + (c.a,) if c.a < 255 else rgb
+
+
+def _filled(name):
+    raw = _raw_draw[name]
+    width_pos = {"rect": 3, "circle": 4, "ellipse": 3, "polygon": 3}[name]
+
+    def draw(surface, color, *args, **kw):
+        if not LINE_STYLE or _raw_depth[0]:
+            return raw(surface, color, *args, **kw)
+        c = line_color(color)
+        if c is None:
+            return pygame.Rect(0, 0, 0, 0)
+        args = list(args)
+        i = width_pos - 2
+        if len(args) > i:
+            if args[i] == 0:
+                args[i] = LINE_W
+        elif kw.get("width", 0) == 0:
+            kw["width"] = LINE_W
+        return raw(surface, c, *args, **kw)
+    return draw
+
+
+def _stroked(name):
+    raw = _raw_draw[name]
+
+    def draw(surface, color, *args, **kw):
+        if not LINE_STYLE or _raw_depth[0]:
+            return raw(surface, color, *args, **kw)
+        c = line_color(color)
+        if c is None:
+            return pygame.Rect(0, 0, 0, 0)
+        return raw(surface, c, *args, **kw)
+    return draw
+
+
+for _n in ("rect", "circle", "ellipse", "polygon"):
+    setattr(pygame.draw, _n, _filled(_n))
+for _n in ("line", "lines", "aaline", "aalines", "arc"):
+    setattr(pygame.draw, _n, _stroked(_n))
+
+
+def keep_colors(fn):
+    """함수 안에서 그린 건 원래 색 그대로"""
+    def wrapped(*a, **kw):
+        with raw_colors():
+            return fn(*a, **kw)
+    return wrapped
+
 try:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 except NameError:               # 주피터 노트북에서 실행할 때
     BASE_DIR = os.getcwd()
 IMG_DIR = os.path.join(BASE_DIR, "케인밈")
-CONVEYOR_SPEED = 310.0          # 런닝머신 속도
-CONVEYOR_HOLE = 110             # 런닝머신 패턴 때 양쪽 끝 바닥 없는 폭 (지하실)
+CONVEYOR_SPEED = 400.0          # 런닝머신 속도 (마하 9! 내 이동 속도 380보다 빠름 → 점프로 버티기)
+CONVEYOR_HOLE = 110             # 런닝머신 패턴 때 양쪽 끝 바닥 없는 폭
 BEST_FILE = os.path.join(BASE_DIR, "kane_dodge_best.txt")
 
 
@@ -176,6 +258,9 @@ _text_cache = {}
 
 
 def text_outline(txt, size, color=(255, 255, 255), outline=(10, 8, 20), width=2):
+    if LINE_STYLE and not _raw_depth[0]:
+        color = line_color(color) or LINE_COLOR          # 글자도 같은 주황
+        outline = BG                                     # 테두리는 배경색
     key = (txt, size, color, outline, width)
     if key in _text_cache:
         return _text_cache[key]
@@ -230,6 +315,7 @@ SOUND_FILES = {
     "tennis": "테니스공", "boom": "코발진", "thud": "쿵", "scatter": "유링게숭", "roach": "바퀴",
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
     "glare": "하지말랬지", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
+    "chair": "의자자님", "flood": "물차오름", "wave": "파도",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -308,6 +394,10 @@ def _make_sounds():
                        for i, f in enumerate((1200, 300, 900, 150, 1500, 600, 200, 1100))]),
         "coin": _mix((0, sy(0.07, 988, 988, "square", 0.13, decay=0.5)), (0.07, sy(0.22, 1319, 1319, "square", 0.13, decay=2.0))),
         "paper": sy(0.18, 1, 1, "sine", 0.18, attack=0.03, decay=1.5, noise=1.0),
+        "flood": _mix((0, sy(1.2, 1, 1, "sine", 0.22, attack=0.2, decay=1.2, noise=1.0)), (0, sy(1.2, 70, 50, "sine", 0.4, attack=0.2, decay=1.2))),
+        "wave": _mix((0, sy(0.6, 1, 1, "sine", 0.3, attack=0.15, decay=1.6, noise=1.0)), (0.05, sy(0.4, 200, 90, "sine", 0.25, decay=1.5))),
+        "chair": _mix(*[(i * 0.05, sy(0.03, 1, 1, "sine", 0.22, noise=1.0, decay=0.6)) for i in range(6)],
+                      (0, sy(0.3, 180, 120, "square", 0.08, decay=1.0))),
         "glare": _mix((0, sy(0.45, 220, 900, "saw", 0.13, attack=0.05, decay=0.4, vib=12)), (0, sy(0.45, 110, 450, "square", 0.07, attack=0.05, decay=0.4))),
     }
 
@@ -414,6 +504,7 @@ class Warn(Hazard):
         if self.t <= 0:
             self.dead = True
 
+    @keep_colors                         # 빨간 경고는 원래 색
     def draw(self, g, s):
         k = 1 - self.t / self.max_t
         blink = 0.5 + 0.5 * math.sin(k * 30)
@@ -603,7 +694,7 @@ class Beam(Hazard):
             k = 1 - (self.t - self.warn) / self.active * 0.3
             glow = r.inflate(int(r.w * 0.4 * k) if r.h > r.w else 0, int(r.h * 0.4 * k) if r.w >= r.h else 0)
             surf = pygame.Surface((glow.w, glow.h), pygame.SRCALPHA)
-            surf.fill((255, 42, 109, 110))
+            surf.fill(tuple((line_color(PINK) or PINK)[:3]) + (110,))
             s.blit(surf, glow.topleft)
             pygame.draw.rect(s, PINK, r)
             core = r.inflate(-int(r.w * 0.6) if r.h > r.w else 0, -int(r.h * 0.6) if r.w >= r.h else 0)
@@ -611,7 +702,7 @@ class Beam(Hazard):
         else:
             a = int(255 * max(0.0, 1 - (self.t - self.warn - self.active) / 0.2))
             surf = pygame.Surface((r.w, r.h), pygame.SRCALPHA)
-            surf.fill((255, 140, 180, a // 2))
+            surf.fill(tuple((line_color(PINK_LIGHT) or PINK_LIGHT)[:3]) + (a // 2,))
             s.blit(surf, r.topleft)
 
     def hit(self, r):
@@ -1200,8 +1291,9 @@ class EyeBeam(Hazard):
         p0, p1 = self.ends()
         if self.t < self.warn:
             blink = int(self.t * 16) % 2
-            thick_line(s, (255, 40, 90) if blink else (255, 150, 185), p0, p1, 2 + 4 * self.t / self.warn)
-            pygame.draw.circle(s, (255, 40, 90), (int(p1[0]), int(p1[1])), 10, 2)
+            with raw_colors():                   # 조준선 = 빨간 경고
+                thick_line(s, (255, 40, 90) if blink else (255, 150, 185), p0, p1, 2 + 4 * self.t / self.warn)
+                pygame.draw.circle(s, (255, 40, 90), (int(p1[0]), int(p1[1])), 10, 2)
         elif self.firing:
             w = self.width * (1 - (self.t - self.warn) / self.active * 0.3)
             thick_line(s, (150, 20, 70), p0, p1, w * 1.7)
@@ -1461,6 +1553,175 @@ class Paper(Hazard):
         return self.rect.inflate(-8, -8).colliderect(rect)
 
 
+class Chair(Hazard):
+    """의자자님: 바퀴 달린 의자가 런닝머신 타고 데굴데굴 (점프로 넘기)"""
+
+    def __init__(self, side, speed):
+        self.d = -1 if side > 0 else 1
+        self.x = W + 50 if side > 0 else -50
+        self.y = FLOOR_Y
+        self.vy = 0.0
+        self.speed = speed
+        self.w, self.h = 52, 58
+        self.age = 0.0
+        self.seen_floor = False
+
+    @property
+    def rect(self):
+        return pygame.Rect(int(self.x - self.w / 2), int(self.y - self.h), self.w, self.h)
+
+    def update(self, g, dt):
+        self.age += dt
+        self.x += self.d * self.speed * dt
+        on = g.floor_at(self.x)
+        self.seen_floor = self.seen_floor or on
+        if self.seen_floor and not on:          # 바닥 끝나면 아래로 떨어짐
+            self.vy += 2600 * dt
+            self.y += self.vy * dt
+        if self.x < -120 or self.x > W + 120 or self.y > H + 120:
+            self.dead = True
+
+    def draw(self, g, s):
+        r = self.rect
+        pic = meme_image("chair", r.w, r.h)
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
+        back_x = r.right - 14 if self.d < 0 else r.left + 2     # 등받이는 뒤쪽
+        pygame.draw.rect(s, (90, 90, 110), (back_x, r.top, 12, 34), border_radius=5)
+        pygame.draw.rect(s, (60, 60, 80), (r.left + 4, r.top + 28, r.w - 8, 10), border_radius=4)   # 앉는 곳
+        pygame.draw.rect(s, (150, 150, 170), (r.centerx - 3, r.top + 38, 6, 10))                # 가스 실린더
+        pygame.draw.line(s, (150, 150, 170), (r.left + 6, r.bottom - 8), (r.right - 6, r.bottom - 8), 4)
+        ang = self.x / 9.0
+        for wx in (r.left + 8, r.right - 8):                                               # 바퀴 (굴러감)
+            pygame.draw.circle(s, (30, 30, 40), (wx, r.bottom - 5), 5)
+            pygame.draw.line(s, (200, 200, 210), (wx, r.bottom - 5),
+                             (wx + math.cos(ang) * 5, r.bottom - 5 + math.sin(ang) * 5), 2)
+
+    def hit(self, rect):
+        return self.rect.inflate(-10, -8).colliderect(rect)
+
+
+class Armrest(Box):
+    """느타리리님 (의자 팔걸이): 위에서 떨어짐"""
+
+    def __init__(self, x, vy=900):
+        super().__init__(x, -40, 56, 50, vy=vy, img="armrest")
+
+    def draw(self, g, s):
+        r = self.rect
+        pic = meme_image("armrest", r.w, r.h)
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
+        pygame.draw.ellipse(s, (120, 110, 130), (r.left, r.top, r.w, 20))                    # 느타리 갓 = 팔걸이 패드
+        pygame.draw.ellipse(s, (160, 150, 170), (r.left + 6, r.top + 3, r.w - 12, 8))
+        pygame.draw.rect(s, (80, 80, 95), (r.centerx - 7, r.top + 14, 14, r.h - 14), border_radius=4)  # 기둥
+        pygame.draw.rect(s, (80, 80, 95), (r.centerx - 7, r.bottom - 8, 22, 8), border_radius=3)
+
+    def hit(self, rect):
+        return self.rect.inflate(-10, -6).colliderect(rect)
+
+
+class Aircon(Hazard):
+    """천장 에어컨 (안 아픔). 물방울이 여기서 떨어짐"""
+    harmful = False
+
+    def __init__(self, x):
+        self.x, self.tx = x, x
+        self.y, self.ty = -60.0, 108.0
+        self.age = 0.0
+
+    def move_to(self, x):
+        self.tx = clamp(x, 90, W - 90)
+
+    def leave(self):
+        self.ty = -100.0
+
+    def update(self, g, dt):
+        self.age += dt
+        k = min(1.0, dt * 6)
+        self.x += (self.tx - self.x) * k
+        self.y += (self.ty - self.y) * k
+        if self.ty < 0 and self.y < -80:
+            self.dead = True
+
+    def draw(self, g, s):
+        r = pygame.Rect(int(self.x - 80), int(self.y - 22), 160, 44)
+        pic = meme_image("aircon", r.w, r.h)
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
+        pygame.draw.rect(s, (220, 225, 235), r, border_radius=10)
+        pygame.draw.rect(s, (120, 125, 140), r, 2, border_radius=10)
+        for i in range(4):
+            y = r.bottom - 14 + i * 3
+            pygame.draw.line(s, (120, 125, 140), (r.left + 16, y), (r.right - 16, y), 1)
+        pygame.draw.circle(s, (90, 255, 140), (r.right - 16, r.top + 12), 3)
+        wob = math.sin(self.age * 9) * 2
+        pygame.draw.circle(s, (90, 170, 255), (int(self.x + wob), r.bottom + 6), 5)        # 새는 물
+
+
+class Flood(Hazard):
+    """차오르는 물: 물에 닿으면 아픔. level=물 높이, tilt=출렁(왼쪽이 올라가면 +), 큰 파도 하나"""
+
+    def __init__(self):
+        self.level, self.to_level, self.rate = FLOOR_Y + 40.0, FLOOR_Y + 40.0, 120.0
+        self.tilt, self.to_tilt, self.tilt_rate = 0.0, 0.0, 500.0
+        self.wave_x, self.wave_d, self.wave_h = None, 1, 0.0
+        self.age = 0.0
+
+    @property
+    def harmful(self):
+        return self.level < FLOOR_Y - 4
+
+    def rise(self, level, secs):
+        self.to_level = level
+        self.rate = abs(level - self.level) / max(0.05, secs)
+
+    def slosh(self, tilt, secs):
+        self.to_tilt = tilt
+        self.tilt_rate = abs(tilt - self.tilt) / max(0.05, secs)
+
+    def big_wave(self, d, h):
+        self.wave_d, self.wave_h = d, h
+        self.wave_x = -80.0 if d > 0 else W + 80.0
+
+    def surface(self, x):
+        y = self.level - self.tilt * (1 - x / (W / 2))          # 가운데는 그대로, 양쪽이 시소처럼
+        if self.wave_x is not None:
+            y -= self.wave_h * math.exp(-((x - self.wave_x) / 62.0) ** 2)
+        return y
+
+    def update(self, g, dt):
+        self.age += dt
+        for a, b, r in (("level", "to_level", "rate"), ("tilt", "to_tilt", "tilt_rate")):
+            v, t, rt = getattr(self, a), getattr(self, b), getattr(self, r)
+            v = min(t, v + rt * dt) if v < t else max(t, v - rt * dt)
+            setattr(self, a, v)
+        if self.wave_x is not None:
+            self.wave_x += self.wave_d * 560 * dt
+            if self.wave_x < -200 or self.wave_x > W + 200:
+                self.wave_x = None
+
+    def draw(self, g, s):
+        pts = []
+        for x in range(0, W + 16, 16):
+            pts.append((x, self.surface(x) + math.sin(self.age * 4 + x * 0.04) * 3))
+        surf = pygame.Surface((W, H), pygame.SRCALPHA)
+        pygame.draw.polygon(surf, (60, 130, 230, 110), pts + [(W, H), (0, H)])
+        s.blit(surf, (0, 0))
+        pygame.draw.lines(s, (150, 210, 255), False, pts, 3)
+        for k in range(1, 4):                       # 물 속 물결 줄
+            yy = [(x, y + k * 26 + math.sin(self.age * 3 + x * 0.05 + k) * 3) for x, y in pts]
+            yy = [(x, y) for x, y in yy if y < H]
+            if len(yy) > 1:
+                pygame.draw.lines(s, (90, 160, 240), False, yy, 1)
+
+    def hit(self, rect):
+        return rect.bottom > self.surface(rect.centerx) + 6
+
+
 class Solid:
     """바닥/발판 (blink 동안 깜빡이다가 사라짐)"""
 
@@ -1540,6 +1801,7 @@ class Game:
         self.hazards = []
         self.solids = [Solid((0, FLOOR_Y, W, H - FLOOR_Y), True)]
         self.conveyor = 0.0
+        self.basement_text = True
         self.heals = []
         self.particles = []
         self.tasks = []
@@ -1797,12 +2059,13 @@ class Game:
         yield 3.5
 
     def p_conveyor(self):
-        """밈 7: 바닥이 런닝머신 + 양쪽 끝은 바닥 없음 (지하실). 반대로 버티면서 굴러오는 거 점프"""
+        """밈 7: 의자자님. 런닝머신 마하 9 + 양쪽 끝은 바닥 없음. 의자자님 점프로 넘고 느타리리님 피하기"""
         self.say(0)
         floor = self.solids[0]
         self.warn((0, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0)
         self.warn((W - CONVEYOR_HOLE, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0)
-        self.popup("양쪽 끝 지하실!", W / 2, FLOOR_Y - 60, (255, 200, 120), 30, 1.2)
+        self.popup("양쪽 끝 조심!", W / 2, FLOOR_Y - 60, (255, 200, 120), 30, 1.2)
+        self.basement_text = False                 # 여기는 지하실 아님
         yield 1.0
         floor.rect = pygame.Rect(CONVEYOR_HOLE, FLOOR_Y, W - CONVEYOR_HOLE * 2, H - FLOOR_Y)
         self.burst(CONVEYOR_HOLE, FLOOR_Y, PLATFORM_COLOR, 10)
@@ -1814,13 +2077,13 @@ class Game:
             yield 1.0
             self.conveyor = d * CONVEYOR_SPEED
             for i in range(5):
-                x = W + 60 if d < 0 else -60
-                self.add(Ball(x, FLOOR_Y - 26, d * 560, 0, 26, label=self.word(), img="conveyor", life=6))
+                self.add(Chair(1 if d < 0 else -1, CONVEYOR_SPEED + 240))
+                self.sfx("chair")
                 fx = random.randrange(CONVEYOR_HOLE + 40, W - CONVEYOR_HOLE - 40)
-                self.warn((fx - 30, 0, 60, FLOOR_Y), 0.6)
-                yield 0.6
-                self.add(Box(fx, -40, 54, 54, vy=900, label="", img="conveyor"))
+                self.warn((fx - 30, 0, 60, FLOOR_Y), 0.95)   # 떨어지는 동안에도 표시 남아있게
                 yield 0.55
+                self.add(Armrest(fx, vy=1300))
+                yield 0.6
             self.say(1 + rnd)
         self.conveyor = 0.0
         yield 1.0
@@ -2035,13 +2298,82 @@ class Game:
         self.add(Paper(x, 160, 210, vy=900, sway=0, big=True))
         yield 2.0
 
+    def p_leak(self):
+        """누수 물맵: 에어컨 물방울 → 물 차오름(발판으로 피난) → 출렁출렁 → 큰 파도 점프"""
+        self.say(0)
+        ac = self.add(Aircon(W / 2))
+        yield 0.8
+        for i in range(3):                              # ① 에어컨 물방울
+            yield from self.ac_drip(ac, FLOOR_Y)
+        yield 0.3
+        self.say(1)                                     # ② 물이 차오름 → 발판 위로
+        plats = [self.add_solid((70 + i * 242, 370, 170, 16)) for i in range(4)]
+        for p in plats:
+            self.burst(p.rect.centerx, p.rect.top, PLATFORM_COLOR, 8)
+        self.warn((0, 432, W, FLOOR_Y - 432), 1.3)
+        yield 1.3
+        flood = self.add(Flood())
+        flood.rise(432, 1.4)
+        self.sfx("flood")
+        self.shake = max(self.shake, 0.4)
+        yield 1.5
+        yield from self.ac_drip(ac, 432)
+        self.say(2)                                     # ③ 출렁출렁 (한쪽이 확 올라감)
+        side = random.choice((-1, 1))
+        tilt = 250
+        ww = int(W / 2 * (1 - 56 / tilt)) + 16           # 물이 발판 위로 넘치는 범위
+        for i in range(3):
+            wr = (0, 432 - tilt, ww, tilt) if side < 0 else (W - ww, 432 - tilt, ww, tilt)
+            self.warn(wr, 0.85)
+            ac.move_to(self.px)
+            yield 0.25
+            self.warn((ac.tx - 24, ac.ty + 20, 48, 372 - ac.ty - 20), 0.6)
+            self.add(Later(0.6, lambda x=ac.tx: self._ac_drop(x), "drip"))
+            yield 0.6
+            flood.slosh(tilt if side < 0 else -tilt, 0.3)
+            self.sfx("wave")
+            yield 0.8
+            flood.slosh(0, 0.35)
+            yield 0.4
+            side = -side
+        yield 0.2
+        d = random.choice((-1, 1))                       # ④ 마지막 큰 파도 (점프!)
+        self.warn((0, 260, 90, 172) if d > 0 else (W - 90, 260, 90, 172), 1.0)
+        self.popup(">>>" if d > 0 else "<<<", 70 if d > 0 else W - 70, 230, (150, 210, 255), 34, 1.0)
+        yield 1.0
+        flood.big_wave(d, 150)
+        self.sfx("wave")
+        self.shake = max(self.shake, 0.5)
+        yield 2.0
+        flood.rise(FLOOR_Y + 40, 1.0)                    # 물 빠짐
+        ac.leave()
+        yield 1.1
+        flood.dead = True
+        for p in plats:
+            p.blink = 0.6
+        yield 0.8
+        self.solids = [s for s in self.solids if s.is_floor]
+
+    def ac_drip(self, ac, bottom):
+        """에어컨이 내 위로 와서 물방울 하나"""
+        ac.move_to(self.px + random.uniform(-40, 40))
+        yield 0.25
+        self.warn((ac.tx - 24, ac.ty + 20, 48, bottom - ac.ty - 20), 0.6)
+        self.add(Later(0.6, lambda x=ac.tx: self._ac_drop(x), "drip"))
+        yield 0.6
+
+    def _ac_drop(self, x):
+        d = Drop(x, None, 820)
+        d.y = 140.0
+        return d
+
     def add_solid(self, rect):
         so = Solid(rect)
         self.solids.append(so)
         return so
 
     PATTERNS = ["rain", "charge", "laser", "collapse", "stomp", "bounce", "conveyor", "bomb", "mung", "roach",
-                "train", "hack", "contract"]
+                "train", "hack", "contract", "leak"]
 
     def next_pattern(self):
         choices = [k for k in self.PATTERNS if k not in self.last_keys[-2:]]
@@ -2057,12 +2389,13 @@ class Game:
     def end_pattern(self):
         self.pattern = None
         self.conveyor = 0.0
+        self.basement_text = True
         self.solids = [s for s in self.solids if s.is_floor]
         for s in self.solids:
             s.gone, s.blink = False, 0.0
             s.rect = pygame.Rect(0, FLOOR_Y, W, H - FLOOR_Y)
         for h in self.hazards:
-            if isinstance(h, (Chaser, Roach, Glare, Hopper)) and not h.dead:
+            if isinstance(h, (Chaser, Roach, Glare, Hopper, Aircon)) and not h.dead:
                 h.leave()
         if not self.pattern_hit:
             bonus = WOW_BASE * (1 + int(self.score // 1250))
@@ -2376,7 +2709,7 @@ class Game:
         if x < W:
             gaps.append((x, W))
         for a, b in gaps:
-            if b - a < 60:
+            if b - a < 60 or not self.basement_text:
                 continue
             if b - a > 500:
                 for cx in (a + (b - a) * 0.16, b - (b - a) * 0.16):
@@ -2395,12 +2728,13 @@ class Game:
                 continue
             r = so.rect.move(ox, oy)
             if so.is_floor:
-                pygame.draw.rect(s, FLOOR_COLOR, r)
+                with raw_colors():                       # 바닥 속은 배경색으로 가림
+                    pygame.draw.rect(s, BG if LINE_STYLE else FLOOR_COLOR, r)
                 pygame.draw.line(s, PINK if so.blink > 0 else PLATFORM_COLOR, r.topleft, r.topright, 4)
                 if self.conveyor:
                     s.set_clip(r)
                     d = 1 if self.conveyor > 0 else -1
-                    off = (self.clock_t * 160 * d) % 60
+                    off = (self.clock_t * abs(self.conveyor) * 0.8 * d) % 60
                     for x in range(-60, W + 60, 60):
                         cx = x + off
                         pts = [(cx, r.top + 10), (cx + 14 * d, r.top + 18), (cx, r.top + 26)]
@@ -2409,6 +2743,7 @@ class Game:
             else:
                 pygame.draw.rect(s, PINK if so.blink > 0 else PLATFORM_COLOR, r, border_radius=4)
 
+    @keep_colors                         # 내 캐릭터는 원래 색 (하늘색 네모)
     def draw_player(self, s, ox, oy):
         if self.inv > 0 and int(self.inv * 14) % 2 == 0:
             return
@@ -2434,9 +2769,14 @@ class Game:
         pygame.draw.rect(s, (255, 255, 255), (cap.x + 6, cap.y + 4, 10, 4), border_radius=2)
 
     def heart(self, s, x, y, r, col):
-        pygame.draw.circle(s, col, (x - r // 2, y - r // 4), r // 2 + 2)
-        pygame.draw.circle(s, col, (x + r // 2, y - r // 4), r // 2 + 2)
-        pygame.draw.polygon(s, col, [(x - r - 1, y - r // 6), (x + r + 1, y - r // 6), (x, y + r)])
+        """하트 한 개 (한 줄 선으로 이어진 모양)"""
+        k = r / 15.0
+        pts = []
+        for i in range(32):
+            t = math.tau * i / 32
+            pts.append((x + 16 * math.sin(t) ** 3 * k,
+                        y - 2 - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * k))
+        pygame.draw.polygon(s, col, pts)
 
     def draw_hud(self, s):
         for i in range(MAX_HP):
@@ -2553,14 +2893,16 @@ class Game:
 
     def draw_title(self, s):
         t = self.clock_t
-        pygame.draw.rect(s, FLOOR_COLOR, (0, FLOOR_Y, W, H - FLOOR_Y))
+        with raw_colors():
+            pygame.draw.rect(s, BG if LINE_STYLE else FLOOR_COLOR, (0, FLOOR_Y, W, H - FLOOR_Y))
         pygame.draw.line(s, PLATFORM_COLOR, (0, FLOOR_Y), (W, FLOOR_Y), 4)
         # 데모 네모가 통통
         hop = abs(math.sin(t * 3)) * 120
         r = pygame.Rect(0, 0, PLAYER_SIZE, PLAYER_SIZE)
         r.midbottom = (W * 0.15, FLOOR_Y - hop)
-        pygame.draw.rect(s, PLAYER_COLOR, r)
-        pygame.draw.rect(s, (255, 255, 255), r, 2)
+        with raw_colors():                       # 내 캐릭터는 원래 색
+            pygame.draw.rect(s, PLAYER_COLOR, r)
+            pygame.draw.rect(s, (255, 255, 255), r, 2)
         for i in range(6):
             x = (i * 260 + t * 220) % (W + 200) - 100
             box = pygame.Rect(0, 0, 60, 60)

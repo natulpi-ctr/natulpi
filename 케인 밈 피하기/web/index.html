@@ -4,24 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>케인 밈 피하기</title>
-<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 케인 밈 장애물(보글보글→예예예 변화구, 춘잣 추격, 눈에서 레이저 쏘는 화난 얼굴, 방음부스 지하실 누수, 노란 테니스공, 코발진 폭탄, 뭉탱이, 바퀴벌레 불청객, 열차 놓친 승객, 클로버핏 비트코인 해킹, 한탕이 계약서)을 피한다. 효과음은 코드로 만들고 M 키로 끈다. 빨간 위험 표시, WOW 보너스, 점수에 따라 최대 2배까지 빨라지는 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
+<meta name="claude:search" content="옆에서 보는 2D 피하기 게임. 하늘색 네모 캐릭터로 좌우 이동하고 점프와 더블 점프로 위에서 떨어지고 옆에서 날아오는 케인 밈 장애물(보글보글→예예예 변화구, 춘잣 추격, 눈에서 레이저 쏘는 화난 얼굴, 방음부스 지하실 누수, 노란 테니스공, 코발진 폭탄, 뭉탱이, 바퀴벌레 불청객, 열차 놓친 승객, 클로버핏 비트코인 해킹, 한탕이 계약서, 런닝머신 위로 굴러오는 의자자님, 에어컨 누수로 물이 차오르는 물맵)을 피한다. 그림과 UI는 전부 주황색 한 색깔 선으로 그리고 캐릭터와 빨간 경고만 원래 색. 효과음은 코드로 만들고 M 키로 끈다. 빨간 위험 표시, WOW 보너스, 점수에 따라 최대 2배까지 빨라지는 배속, 체력 5칸에서 최대 10칸. 키보드와 폰 터치 버튼으로 할 수 있는 비공식 팬게임.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#0e0a1e;color:#fff;font:16px/1.4 'Do Hyeon',system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0e0a1e;color:#ff9628;font:16px/1.4 'Do Hyeon',system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px}
 #wrap{width:min(100%,calc((100vh - 120px) * 16 / 9));aspect-ratio:16/9;position:relative}
-canvas{width:100%;height:100%;display:block;border-radius:10px;background:#0e0a1e;box-shadow:0 0 0 2px #2c1d48}
+canvas{width:100%;height:100%;display:block;border-radius:10px;background:#0e0a1e;box-shadow:0 0 0 2px #6b3f1a}
 #pad{width:min(100%,calc((100vh - 120px) * 16 / 9));display:grid;grid-template-columns:1fr 1fr .55fr .55fr 1.7fr;gap:10px}
 #pad div{display:contents}
-button{font:inherit;font-size:26px;color:#fff;background:#2c1d48;border:2px solid #ff2a6d;border-radius:16px;height:68px;padding:0;touch-action:none}
-button:active,button.on{background:#ff2a6d}
+button{font:inherit;font-size:26px;color:#ff9628;background:transparent;border:3px solid #ff9628;border-radius:16px;height:68px;padding:0;touch-action:none}
+button:active,button.on{background:#ff9628;color:#0e0a1e}
 button:focus-visible{outline:3px solid #3ce6ff;outline-offset:2px}
-#jump{border-color:#3ce6ff}
-#jump.on,#jump:active{background:#3ce6ff;color:#0e0a1e}
-#hint{font-size:14px;color:#b9a9d6}
+#hint{font-size:14px;color:#c27a2c}
 #pad{display:none}
 body.touch #pad{display:grid}
 body.touch #hint{display:none}
@@ -54,8 +52,8 @@ const PATTERN_TEXT = {
   stomp:    {name:"밈 5 (쿵쿵)",      lines:["대사 5-1","대사 5-2","대사 5-3"], words:["케인"]},
   // 밈 6: 노란 테니스공
   bounce:   {name:"테니스공",         lines:["테니스공 무슨 색?","노란색!","연두색이라고!!"], words:[]},
-  // 밈 7: 런닝머신 (양쪽 끝은 바닥 없음 → 지하실)
-  conveyor: {name:"밈 7 (런닝머신)",  lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
+  // 밈 7: 의자자님 (런닝머신 속도 마하 9, 양쪽 끝은 바닥 없음)
+  conveyor: {name:"의자자님",         lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
   bomb:     {name:"코발진",           lines:["코발진!","뭐가 헉이야!","내가 알아서 한다구우우우웃!"], words:["헉"]},
   // 새 패턴: 뭉탱이 (무빙맨)
   mung:     {name:"뭉탱이",           lines:["뭉탱이로 있다가~","유링게숭","아이그냥"], words:["뭉","탱","이"]},
@@ -68,6 +66,8 @@ const PATTERN_TEXT = {
   hack:     {name:"클로버핏 비트코인 해킹", lines:["클로버핏 치트 다운로드 중...","해킹!!","코인이 날아간다~"], words:[]},
   // 새 패턴: 한탕이가 통통 → 채팅 헉 도배 → 계약서 팔랑팔랑
   contract: {name:"한탕이 / 계약서 깠다구", lines:["한탕이 등장!","헉 헉 헉 헉","계약서 깠다구!"], words:["헉"]},
+  // 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도)  ※ 대사는 아직 임시
+  leak:     {name:"누수",             lines:["대사 누수-1","대사 누수-2","대사 누수-3"], words:[]},
 };
 const GAME_TITLE = "케인 밈 피하기";
 // 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
@@ -87,18 +87,79 @@ const PAUSE_TEXT = "왕잠시";                       // 일시정지
 
 // ───────── 게임 설정 ─────────
 const W = 1024, H = 576, FLOOR_Y = 496;   // 놀이터 크기 (좁게)
-const CONVEYOR_SPEED = 310, CONVEYOR_HOLE = 110;   // 런닝머신 속도 / 양쪽 끝 바닥 없는 폭 (지하실)
+const CONVEYOR_SPEED = 400, CONVEYOR_HOLE = 110;   // 런닝머신 속도 (마하 9! 내 이동 380보다 빠름 → 점프로 버티기) / 양쪽 끝 바닥 없는 폭
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
 const SCORE_PER_SEC = 25, WOW_BASE = 100;
 const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
 const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
 const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
-const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach","train","hack","contract"];
+const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];
 const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3;
 const FONT = "'Do Hyeon', system-ui, sans-serif";
 
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+
+// ───────── 한 색깔 선 스타일 ─────────
+// 원작처럼 그림·UI를 전부 한 색깔 선으로 그림 (칠한 도형 → 빈 테두리).
+// 내 캐릭터(하늘색 네모)랑 빨간 경고만 원래 색 그대로.
+const LINE_STYLE = true;            // false 로 바꾸면 원래 색칠 버전
+const LINE_COLOR = [255, 150, 40];  // 주황 선
+const LINE_W = 3;                   // 칠한 도형이 바뀌는 테두리 두께
+let RAW = 0;
+function keepColors(fn) { RAW++; try { return fn(); } finally { RAW--; } }   // 이 안에서 그린 건 원래 색
+const _colorCache = {}, _pc = document.createElement("canvas").getContext("2d");
+function parseColor(c) {
+  if (typeof c !== "string") return [255, 150, 40, 1];   // 그라데이션
+  if (_colorCache[c]) return _colorCache[c];
+  let m, out;
+  if ((m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i))) out = [1, 2, 3].map(i => parseInt(m[i] + m[i], 16)).concat(1);
+  else if ((m = c.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i))) out = [1, 2, 3].map(i => parseInt(m[i], 16)).concat(1);
+  else if ((m = c.match(/^rgba?\(([^)]+)\)$/i))) { const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); out = [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  else { _pc.fillStyle = "#000"; _pc.fillStyle = c; out = _pc.fillStyle === c ? [0, 0, 0, 1] : parseColor(_pc.fillStyle); }
+  return (_colorCache[c] = out);
+}
+function lineColor(c) {   // 원래 색 → 주황 (어두운 색은 흐린 주황, 아주 어두운 그림자는 null = 안 그림)
+  const [r, gg, b, a] = parseColor(c), lum = .3 * r + .59 * gg + .11 * b;
+  if (lum < 26) return null;
+  const k = Math.max(.15, Math.min(1, (lum - 20) / 70)), bg = [14, 10, 30];
+  const m = bg.map((v, i) => Math.round(v + (LINE_COLOR[i] - v) * k));
+  return `rgba(${m[0]},${m[1]},${m[2]},${a})`;
+}
+if (LINE_STYLE) {
+  const P = CanvasRenderingContext2D.prototype;
+  const o = {fill: P.fill, stroke: P.stroke, fillRect: P.fillRect, strokeRect: P.strokeRect, fillText: P.fillText, strokeText: P.strokeText};
+  const withStroke = (c, w, f) => { const s0 = ctx.strokeStyle, w0 = ctx.lineWidth; ctx.strokeStyle = c; if (w) ctx.lineWidth = w; f(); ctx.strokeStyle = s0; ctx.lineWidth = w0; };
+  ctx.fill = function (...a) {
+    if (RAW) return o.fill.apply(this, a);
+    const c = lineColor(this.fillStyle); if (!c) return;
+    withStroke(c, LINE_W, () => o.stroke.apply(this, a.filter(x => typeof x !== "string")));
+  };
+  ctx.fillRect = function (x, y, w, h) {
+    if (RAW || (w >= W && h >= H)) return o.fillRect.call(this, x, y, w, h);   // 화면 전체 덮는 건 그대로 (배경, 번쩍임, 어둡게)
+    const c = lineColor(this.fillStyle); if (!c) return;
+    if (Math.abs(w) <= LINE_W * 2 || Math.abs(h) <= LINE_W * 2) { const f0 = this.fillStyle; this.fillStyle = c; o.fillRect.call(this, x, y, w, h); this.fillStyle = f0; return; }
+    withStroke(c, LINE_W, () => o.strokeRect.call(this, x + 1.5, y + 1.5, w - 3, h - 3));
+  };
+  ctx.stroke = function (...a) {
+    if (RAW) return o.stroke.apply(this, a);
+    const c = lineColor(this.strokeStyle); if (!c) return;
+    withStroke(c, 0, () => o.stroke.apply(this, a));
+  };
+  ctx.strokeRect = function (...a) {
+    if (RAW) return o.strokeRect.apply(this, a);
+    const c = lineColor(this.strokeStyle); if (!c) return;
+    withStroke(c, 0, () => o.strokeRect.apply(this, a));
+  };
+  ctx.fillText = function (...a) {   // 글자도 같은 주황
+    if (RAW) return o.fillText.apply(this, a);
+    const f0 = this.fillStyle; this.fillStyle = lineColor(f0) || `rgb(${LINE_COLOR})`; o.fillText.apply(this, a); this.fillStyle = f0;
+  };
+  ctx.strokeText = function (...a) {   // 글자 테두리는 배경색
+    if (RAW) return o.strokeText.apply(this, a);
+    withStroke(BG, 0, () => o.strokeText.apply(this, a));
+  };
+}
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -125,7 +186,8 @@ function label(t, r) {
   const size = clamp(Math.min(r.h * 0.55, r.w * 0.9 / Math.max(1, t.length) * 1.4), 12, 64);
   text(t, size, r.x + r.w / 2, r.y + r.h / 2 + 2, "#fff", "center", 1, r.w * 0.92);
 }
-function warnDraw(r, t, maxT, circle) {
+function warnDraw(...a) { keepColors(() => warnDrawRaw(...a)); }   // 빨간 경고는 원래 색
+function warnDrawRaw(r, t, maxT, circle) {
   const k = 1 - t / maxT, blink = 0.5 + 0.5 * Math.sin(k * 30);
   ctx.save();
   ctx.fillStyle = `rgba(255,40,90,${(50 + 70 * blink) / 255})`;
@@ -135,10 +197,13 @@ function warnDraw(r, t, maxT, circle) {
   ctx.restore();
   if (r.w > 60 && r.h > 60) text("!", 34, r.x + r.w / 2, r.y + r.h / 2, "#ffe6f0");
 }
-function heart(x, y, r, col) {
-  ctx.fillStyle = col; ctx.beginPath();
-  ctx.arc(x - r / 2, y - r / 4, r / 2 + 2, 0, 7); ctx.arc(x + r / 2, y - r / 4, r / 2 + 2, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(x - r - 1, y - r / 6); ctx.lineTo(x + r + 1, y - r / 6); ctx.lineTo(x, y + r); ctx.fill();
+function heart(x, y, r, col) {   // 하트 한 개 (한 줄 선으로 이어진 모양)
+  const k = r / 15; ctx.fillStyle = col; ctx.beginPath();
+  for (let i = 0; i < 32; i++) {
+    const t = Math.PI * 2 * i / 32;
+    ctx.lineTo(x + 16 * Math.sin(t) ** 3 * k, y - 2 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * k);
+  }
+  ctx.closePath(); ctx.fill();
 }
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 7); ctx.fill(); }
@@ -201,6 +266,9 @@ function makeSounds() {
     hack: mix(...[1200, 300, 900, 150, 1500, 600, 200, 1100].map((f, i) => [i * .045, sy(.045, f, f * .7, "square", .13, {decay: .5})])),
     coin: mix([0, sy(.07, 988, 988, "square", .13, {decay: .5})], [.07, sy(.22, 1319, 1319, "square", .13, {decay: 2})]),
     paper: sy(.18, 1, 1, "sine", .18, {attack: .03, decay: 1.5, noise: 1}),
+    chair: mix(...[0, 1, 2, 3, 4, 5].map(i => [i * .05, sy(.03, 1, 1, "sine", .22, {noise: 1, decay: .6})]), [0, sy(.3, 180, 120, "square", .08, {decay: 1})]),
+    flood: mix([0, sy(1.2, 1, 1, "sine", .22, {attack: .2, decay: 1.2, noise: 1})], [0, sy(1.2, 70, 50, "sine", .4, {attack: .2, decay: 1.2})]),
+    wave: mix([0, sy(.6, 1, 1, "sine", .3, {attack: .15, decay: 1.6, noise: 1})], [.05, sy(.4, 200, 90, "sine", .25, {decay: 1.5})]),
     glare: mix([0, sy(.45, 220, 900, "saw", .13, {attack: .05, decay: .4, vib: 12})], [0, sy(.45, 110, 450, "square", .07, {attack: .05, decay: .4})]),
   };
 }
@@ -620,10 +688,10 @@ class EyeBeam {   // 눈에서 나가는 레이저: 얇은 빨간 선으로 조�
   }
   draw() {
     const [x0, y0, x1, y1] = this.ends();
-    if (this.t < this.warn) {
+    if (this.t < this.warn) keepColors(() => {   // 조준선 = 빨간 경고
       thickLine(Math.floor(this.t * 16) % 2 ? "#ff285a" : "#ff96b9", x0, y0, x1, y1, 2 + 4 * this.t / this.warn);
       ctx.strokeStyle = "#ff285a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x1, y1, 10, 0, 7); ctx.stroke();
-    } else if (this.firing) {
+    }); else if (this.firing) {
       const w = this.width * (1 - (this.t - this.warn) / this.active * .3);
       thickLine("#961446", x0, y0, x1, y1, w * 1.7);
       thickLine(PINK, x0, y0, x1, y1, w);
@@ -757,6 +825,90 @@ class Paper {   // 계약서: 팔랑팔랑 떨어짐. 큰 계약서는 바닥에
   }
   hit(b) { return overlap(inflate(this.rect, -8, -8), b); }
 }
+class Chair {   // 의자자님: 바퀴 달린 의자가 런닝머신 타고 데굴데굴 (점프로 넘기)
+  constructor(side, speed) { Object.assign(this, {d: side > 0 ? -1 : 1, x: side > 0 ? W + 50 : -50, y: FLOOR_Y, vy: 0, speed, w: 52, h: 58, seen: false, harmful: true}); }
+  get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
+  update(g, dt) {
+    this.x += this.d * this.speed * dt;
+    const on = g.floorAt(this.x); this.seen = this.seen || on;
+    if (this.seen && !on) { this.vy += 2600 * dt; this.y += this.vy * dt; }   // 바닥 끝나면 떨어짐
+    if (this.x < -120 || this.x > W + 120 || this.y > H + 120) this.dead = true;
+  }
+  draw() {
+    const r = this.rect, bx = this.d < 0 ? r.x + r.w - 14 : r.x + 2;
+    ctx.fillStyle = "#5a5a6e"; rrect(bx, r.y, 12, 34, 5); ctx.fill();                  // 등받이
+    ctx.fillStyle = "#3c3c50"; rrect(r.x + 4, r.y + 28, r.w - 8, 10, 4); ctx.fill();    // 앉는 곳
+    ctx.fillStyle = "#9696aa"; ctx.fillRect(this.x - 3, r.y + 38, 6, 10);              // 가스 실린더
+    ctx.strokeStyle = "#9696aa"; ctx.lineWidth = 4; line(r.x + 6, r.y + r.h - 8, r.x + r.w - 6, r.y + r.h - 8);
+    const a = this.x / 9;
+    for (const wx of [r.x + 8, r.x + r.w - 8]) {                                         // 바퀴 (굴러감)
+      ctx.fillStyle = "#1e1e28"; circle(wx, r.y + r.h - 5, 5);
+      ctx.strokeStyle = "#c8c8d2"; ctx.lineWidth = 2; line(wx, r.y + r.h - 5, wx + Math.cos(a) * 5, r.y + r.h - 5 + Math.sin(a) * 5);
+    }
+  }
+  hit(rr) { return overlap(inflate(this.rect, -10, -8), rr); }
+}
+class Armrest extends Box {   // 느타리리님 (의자 팔걸이): 위에서 떨어짐
+  constructor(x, vy = 900) { super(x, -40, 56, 50, {vy}); }
+  draw() {
+    const r = this.rect;
+    ctx.fillStyle = "#786e82"; ctx.beginPath(); ctx.ellipse(this.x, r.y + 10, r.w / 2, 10, 0, 0, 7); ctx.fill();   // 느타리 갓 = 팔걸이 패드
+    ctx.fillStyle = "#a096aa"; ctx.beginPath(); ctx.ellipse(this.x, r.y + 7, r.w / 2 - 6, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#50505f"; rrect(this.x - 7, r.y + 14, 14, r.h - 14, 4); ctx.fill(); rrect(this.x - 7, r.y + r.h - 8, 22, 8, 3); ctx.fill();
+  }
+  hit(rr) { return overlap(inflate(this.rect, -10, -6), rr); }
+}
+class Aircon {   // 천장 에어컨 (안 아픔). 물방울이 여기서 떨어짐
+  constructor(x) { Object.assign(this, {x, tx: x, y: -60, ty: 108, age: 0, harmful: false}); }
+  moveTo(x) { this.tx = clamp(x, 90, W - 90); }
+  leave() { this.ty = -100; }
+  update(g, dt) {
+    this.age += dt; const k = Math.min(1, dt * 6);
+    this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
+    if (this.ty < 0 && this.y < -80) this.dead = true;
+  }
+  draw() {
+    const x = this.x - 80, y = this.y - 22;
+    ctx.fillStyle = "#dce1eb"; rrect(x, y, 160, 44, 10); ctx.fill();
+    ctx.strokeStyle = "#787d8c"; ctx.lineWidth = 2; rrect(x, y, 160, 44, 10); ctx.stroke();
+    ctx.lineWidth = 1; for (let i = 0; i < 4; i++) line(x + 16, y + 30 + i * 3, x + 144, y + 30 + i * 3);
+    ctx.fillStyle = "#5aff8c"; circle(x + 144, y + 12, 3);
+    ctx.fillStyle = "#5aaaff"; circle(this.x + Math.sin(this.age * 9) * 2, y + 50, 5);   // 새는 물
+  }
+  hit() { return false; }
+}
+class Flood {   // 차오르는 물: 물에 닿으면 아픔. level = 물 높이, tilt = 출렁(왼쪽이 올라가면 +), 큰 파도 하나
+  constructor() { Object.assign(this, {level: FLOOR_Y + 40, toLevel: FLOOR_Y + 40, rate: 120, tilt: 0, toTilt: 0, tiltRate: 500, waveX: null, waveD: 1, waveH: 0, age: 0}); }
+  get harmful() { return this.level < FLOOR_Y - 4; }
+  rise(level, secs) { this.toLevel = level; this.rate = Math.abs(level - this.level) / Math.max(.05, secs); }
+  slosh(tilt, secs) { this.toTilt = tilt; this.tiltRate = Math.abs(tilt - this.tilt) / Math.max(.05, secs); }
+  bigWave(d, h) { this.waveD = d; this.waveH = h; this.waveX = d > 0 ? -80 : W + 80; }
+  surface(x) {
+    let y = this.level - this.tilt * (1 - x / (W / 2));   // 가운데는 그대로, 양쪽이 시소처럼
+    if (this.waveX !== null) y -= this.waveH * Math.exp(-(((x - this.waveX) / 62) ** 2));
+    return y;
+  }
+  update(g, dt) {
+    this.age += dt;
+    const step = (v, t, r) => v < t ? Math.min(t, v + r * dt) : Math.max(t, v - r * dt);
+    this.level = step(this.level, this.toLevel, this.rate); this.tilt = step(this.tilt, this.toTilt, this.tiltRate);
+    if (this.waveX !== null) { this.waveX += this.waveD * 560 * dt; if (this.waveX < -200 || this.waveX > W + 200) this.waveX = null; }
+  }
+  draw() {
+    const pts = []; for (let x = 0; x <= W + 16; x += 16) pts.push([x, this.surface(x) + Math.sin(this.age * 4 + x * .04) * 3]);
+    ctx.fillStyle = "rgba(60,130,230,.43)"; ctx.beginPath(); ctx.moveTo(0, H);
+    for (const [x, y] of pts) ctx.lineTo(x, y);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#96d2ff"; ctx.lineWidth = 3; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    ctx.strokeStyle = "#5aa0f0"; ctx.lineWidth = 1;
+    for (let k = 1; k < 4; k++) {   // 물 속 물결 줄
+      ctx.beginPath(); let first = true;
+      for (const [x, y] of pts) { const yy = y + k * 26 + Math.sin(this.age * 3 + x * .05 + k) * 3; if (yy >= H) continue; first ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); first = false; }
+      ctx.stroke();
+    }
+  }
+  hit(r) { return r.y + r.h > this.surface(r.x + r.w / 2) + 6; }
+}
 class Solid {   // 바닥/발판 (blink 동안 깜빡이다가 사라짐)
   constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, gone: false, blink: 0, goneT: 0}); }
   update(dt) { this.goneT = this.gone ? this.goneT + dt : 0; if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.gone = true; } }
@@ -772,7 +924,7 @@ const g = {
     Object.assign(this, {
       px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1, jumpHeld: false, jumpT: 9, jumpBuf: 0,
       hp: START_HP, inv: 0, score: 0, speed: 1, speedStep: 0,
-      hazards: [], solids: [new Solid(R(0, FLOOR_Y, W, H - FLOOR_Y), true)], conveyor: 0,
+      hazards: [], solids: [new Solid(R(0, FLOOR_Y, W, H - FLOOR_Y), true)], conveyor: 0, basementText: true,
       heals: [], particles: [], pattern: null, patternKey: null, patternName: "", patternNameT: 0,
       patternHit: false, patternWait: 0, gap: 1.5, lastKeys: [], subtitle: null, popups: [],
       shake: 0, flash: 0, glitch: 0, dangerT: 0, newBest: false, deadT: 0,
@@ -950,12 +1102,13 @@ const g = {
     this.say(2);
     yield 3.5;
   },
-  *p_conveyor() {   // 밈 7: 바닥이 런닝머신 + 양쪽 끝은 바닥 없음 (지하실)
+  *p_conveyor() {   // 밈 7: 의자자님. 런닝머신 마하 9 + 양쪽 끝은 바닥 없음. 의자자님 점프로 넘고 느타리리님 피하기
     this.say(0);
     const floor = this.solids[0];
     this.warn(R(0, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0);
     this.warn(R(W - CONVEYOR_HOLE, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0);
-    this.popup("양쪽 끝 지하실!", W / 2, FLOOR_Y - 60, "#ffc878", 30, 1.2);
+    this.popup("양쪽 끝 조심!", W / 2, FLOOR_Y - 60, "#ffc878", 30, 1.2);
+    this.basementText = false;   // 여기는 지하실 아님
     yield 1.0;
     floor.rect = R(CONVEYOR_HOLE, FLOOR_Y, W - CONVEYOR_HOLE * 2, H - FLOOR_Y);
     this.burst(CONVEYOR_HOLE, FLOOR_Y, PLAT, 10); this.burst(W - CONVEYOR_HOLE, FLOOR_Y, PLAT, 10);
@@ -966,12 +1119,12 @@ const g = {
       yield 1.0;
       this.conveyor = d * CONVEYOR_SPEED;
       for (let i = 0; i < 5; i++) {
-        this.add(new Ball(d < 0 ? W + 60 : -60, FLOOR_Y - 26, d * 560, 0, 26, {label: this.word(), life: 6}));
+        this.add(new Chair(d < 0 ? 1 : -1, CONVEYOR_SPEED + 240)); this.sfx("chair");
         const fx = Math.floor(rnd(CONVEYOR_HOLE + 40, W - CONVEYOR_HOLE - 40));
-        this.warn(R(fx - 30, 0, 60, FLOOR_Y), .6);
-        yield .6;
-        this.add(new Box(fx, -40, 54, 54, {vy: 900}));
+        this.warn(R(fx - 30, 0, 60, FLOOR_Y), .95);   // 떨어지는 동안에도 표시 남아있게
         yield .55;
+        this.add(new Armrest(fx, 1300));
+        yield .6;
       }
       this.say(1 + rd);
     }
@@ -980,6 +1133,61 @@ const g = {
     floor.rect = R(0, FLOOR_Y, W, H - FLOOR_Y);
     yield .3;
   },
+  *p_leak() {   // 누수 물맵: 에어컨 물방울 → 물 차오름(발판으로 피난) → 출렁출렁 → 큰 파도 점프
+    this.say(0);
+    const ac = this.add(new Aircon(W / 2));
+    yield .8;
+    for (let i = 0; i < 3; i++) yield* this.acDrip(ac, FLOOR_Y);   // ① 에어컨 물방울
+    yield .3;
+    this.say(1);                                                     // ② 물이 차오름 → 발판 위로
+    const plats = [0, 1, 2, 3].map(i => this.addSolid(R(70 + i * 242, 370, 170, 16)));
+    for (const p of plats) this.burst(p.rect.x + p.rect.w / 2, p.rect.y, PLAT, 8);
+    this.warn(R(0, 432, W, FLOOR_Y - 432), 1.3);
+    yield 1.3;
+    const flood = this.add(new Flood());
+    flood.rise(432, 1.4); this.sfx("flood"); this.shake = Math.max(this.shake, .4);
+    yield 1.5;
+    yield* this.acDrip(ac, 432);
+    this.say(2);                                                     // ③ 출렁출렁 (한쪽이 확 올라감)
+    let side = pick([-1, 1]);
+    const tilt = 250, ww = Math.floor(W / 2 * (1 - 56 / tilt)) + 16;   // 물이 발판 위로 넘치는 범위
+    for (let i = 0; i < 3; i++) {
+      this.warn(side < 0 ? R(0, 432 - tilt, ww, tilt) : R(W - ww, 432 - tilt, ww, tilt), .85);
+      ac.moveTo(this.px);
+      yield .25;
+      const x = ac.tx;
+      this.warn(R(x - 24, ac.ty + 20, 48, 372 - ac.ty - 20), .6);
+      this.add(new Later(.6, () => this.acDrop(x), "drip"));
+      yield .6;
+      flood.slosh(side < 0 ? tilt : -tilt, .3); this.sfx("wave");
+      yield .8;
+      flood.slosh(0, .35);
+      yield .4;
+      side = -side;
+    }
+    yield .2;
+    const d = pick([-1, 1]);                                         // ④ 마지막 큰 파도 (점프!)
+    this.warn(d > 0 ? R(0, 260, 90, 172) : R(W - 90, 260, 90, 172), 1.0);
+    this.popup(d > 0 ? ">>>" : "<<<", d > 0 ? 70 : W - 70, 230, "#96d2ff", 34, 1.0);
+    yield 1.0;
+    flood.bigWave(d, 150); this.sfx("wave"); this.shake = Math.max(this.shake, .5);
+    yield 2.0;
+    flood.rise(FLOOR_Y + 40, 1.0); ac.leave();                       // 물 빠짐
+    yield 1.1;
+    flood.dead = true;
+    for (const p of plats) p.blink = .6;
+    yield .8;
+    this.solids = this.solids.filter(s => s.isFloor);
+  },
+  *acDrip(ac, bottom) {   // 에어컨이 내 위로 와서 물방울 하나
+    ac.moveTo(this.px + rnd(-40, 40));
+    yield .25;
+    const x = ac.tx;
+    this.warn(R(x - 24, ac.ty + 20, 48, bottom - ac.ty - 20), .6);
+    this.add(new Later(.6, () => this.acDrop(x), "drip"));
+    yield .6;
+  },
+  acDrop(x) { const d = new Drop(x, null, 820); d.y = 140; return d; },
   *p_bomb() {
     this.say(0);
     for (let rd = 0; rd < 3; rd++) {
@@ -1186,10 +1394,10 @@ const g = {
     this.patternWait = 0;
   },
   endPattern() {
-    this.pattern = null; this.conveyor = 0;
+    this.pattern = null; this.conveyor = 0; this.basementText = true;
     this.solids = this.solids.filter(s => s.isFloor);
     for (const s of this.solids) { s.gone = false; s.blink = 0; s.rect = R(0, FLOOR_Y, W, H - FLOOR_Y); }
-    for (const h of this.hazards) if ((h instanceof Chaser || h instanceof Roach || h instanceof Glare || h instanceof Hopper) && !h.dead) h.leave();
+    for (const h of this.hazards) if ((h instanceof Chaser || h instanceof Roach || h instanceof Glare || h instanceof Hopper || h instanceof Aircon) && !h.dead) h.leave();
     if (!this.patternHit) {
       const bonus = WOW_BASE * (1 + Math.floor(this.score / 1250));
       this.score += bonus;
@@ -1377,7 +1585,7 @@ function drawBasement() {   // 바닥 아래 = 방음부스 지하실 (바닥이
   for (const [a, b] of cover) { if (a > x) gaps.push([x, a]); x = Math.max(x, b); }
   if (x < W) gaps.push([x, W]);
   for (const [a, b] of gaps) {
-    if (b - a < 60) continue;
+    if (b - a < 60 || !g.basementText) continue;
     if (b - a > 500) for (const cx of [a + (b - a) * .16, b - (b - a) * .16]) text("방음부스 지하실", 22, cx, top + 34, "#9682be");
     else text("지하실", 20, (a + b) / 2, top + 34, "#9682be");
   }
@@ -1389,10 +1597,10 @@ function drawSolids() {
     if (s.blink > 0 && Math.floor(s.blink * 14) % 2 === 0) continue;
     const r = s.rect;
     if (s.isFloor) {
-      ctx.fillStyle = FLOOR; ctx.fillRect(r.x, r.y, r.w, r.h);
+      keepColors(() => { ctx.fillStyle = LINE_STYLE ? BG : FLOOR; ctx.fillRect(r.x, r.y, r.w, r.h); });   // 바닥 속은 배경색으로 가림
       ctx.fillStyle = s.blink > 0 ? PINK : PLAT; ctx.fillRect(r.x, r.y - 2, r.w, 4);
       if (g.conveyor) {
-        const d = g.conveyor > 0 ? 1 : -1, off = ((g.clock * 160 * d) % 60 + 60) % 60;
+        const d = g.conveyor > 0 ? 1 : -1, off = ((g.clock * Math.abs(g.conveyor) * .8 * d) % 60 + 60) % 60;
         ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
         ctx.strokeStyle = "#ffdc78"; ctx.lineWidth = 3;
         for (let x = -60; x < W + 60; x += 60) { const cx = x + off; ctx.beginPath(); ctx.moveTo(cx, r.y + 10); ctx.lineTo(cx + 14 * d, r.y + 18); ctx.lineTo(cx, r.y + 26); ctx.stroke(); }
@@ -1401,7 +1609,8 @@ function drawSolids() {
     } else { ctx.fillStyle = s.blink > 0 ? PINK : PLAT; rrect(r.x, r.y, r.w, r.h, 4); ctx.fill(); }
   }
 }
-function drawPlayer() {
+function drawPlayer() { keepColors(drawPlayerRaw); }   // 내 캐릭터는 원래 색 (하늘색 네모)
+function drawPlayerRaw() {
   if (g.inv > 0 && Math.floor(g.inv * 14) % 2 === 0) return;
   const w = PS, h = PS, x = Math.round(g.px - PS / 2), y = Math.round(g.py - PS);   // 크기 안 변하는 정사각형
   ctx.fillStyle = "#0a0a14"; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
@@ -1480,11 +1689,13 @@ function draw() {
 }
 function drawTitle() {
   const t = g.clock;
-  ctx.fillStyle = FLOOR; ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+  keepColors(() => { ctx.fillStyle = LINE_STYLE ? BG : FLOOR; ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y); });
   ctx.fillStyle = PLAT; ctx.fillRect(0, FLOOR_Y - 2, W, 4);
   const hop = Math.abs(Math.sin(t * 3)) * 120;
-  ctx.fillStyle = PLAYER; ctx.fillRect(W * .15 - PS / 2, FLOOR_Y - hop - PS, PS, PS);
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(W * .15 - PS / 2 + 1, FLOOR_Y - hop - PS + 1, PS - 2, PS - 2);
+  keepColors(() => {
+    ctx.fillStyle = PLAYER; ctx.fillRect(W * .15 - PS / 2, FLOOR_Y - hop - PS, PS, PS);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(W * .15 - PS / 2 + 1, FLOOR_Y - hop - PS + 1, PS - 2, PS - 2);
+  });
   for (let i = 0; i < 6; i++) {
     const x = (i * 260 + t * 220) % (W + 200) - 100, y = 250 + Math.sin(t * 2 + i) * 40;
     ctx.fillStyle = PINK; ctx.fillRect(x - 30, y - 30, 60, 60);
