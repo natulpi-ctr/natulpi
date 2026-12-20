@@ -47,8 +47,8 @@ PATTERN_TEXT = {
     # 밈 3: 화난 얼굴이 눈에서 레이저 (조준 → 발사)
     "laser":    {"name": "너 내가 이런 거 하지 말라고 했지?!",
                  "lines": ["너 내가...", "이런 거 하지 말라고 했지?!", "하지 말라고 했지?!!"], "words": []},
-    # 밈 4: 바닥이 꺼지면 아래는 지하실, 누수 물방울이 발판을 떨어뜨림
-    "collapse": {"name": "방음부스 지하실",     "lines": ["방음부스 지하실", "누수!", "살려주세요"], "words": ["뚝"]},
+    # 밈 4: 바닥이 꺼지면 아래는 지하실, 상황극 총이랑 치킨이 위에서 떨어짐 (내 쪽 or 발판 무너뜨림)
+    "collapse": {"name": "방음부스 지하실",     "lines": ["방음부스 지하실", "대사 4-2", "살려주세요"], "words": ["뚝"]},
     "stomp":    {"name": "밈 5 (쿵쿵)",        "lines": ["대사 5-1", "대사 5-2", "대사 5-3"], "words": ["케인"]},
     # 밈 6: 노란 테니스공
     "bounce":   {"name": "테니스공",           "lines": ["테니스공 무슨 색?", "노란색!", "연두색이라고!!"], "words": []},
@@ -215,6 +215,8 @@ except NameError:               # 주피터 노트북에서 실행할 때
 IMG_DIR = os.path.join(BASE_DIR, "케인밈")
 CONVEYOR_SPEED = 400.0          # 런닝머신 속도 (마하 9! 내 이동 속도 380보다 빠름 → 점프로 버티기)
 CONVEYOR_HOLE = 110             # 런닝머신 패턴 때 양쪽 끝 바닥 없는 폭
+BULLET_SPEED = 1450.0           # 지하실 총알 (빠르고 작음)
+CHICKEN_SPEED = 560.0           # 지하실 치킨 (느리고 큼)
 BEST_FILE = os.path.join(BASE_DIR, "kane_dodge_best.txt")
 
 
@@ -280,10 +282,46 @@ def text_outline(txt, size, color=(255, 255, 255), outline=(10, 8, 20), width=2)
 
 
 _images = {}
+LINE_TRACE = True               # 케인밈 폴더에 넣은 그림도 주황 선으로 따기 (False = 원래 그림 그대로)
+
+
+def trace_lines(raw):
+    """사진/그림 → 주황 선 그림 (윤곽선 따기). 한 번만 계산해서 저장해 둠"""
+    w0, h0 = raw.get_size()
+    k = 256 / max(w0, h0)                                # 256 크기로 줄여서 선 따기
+    sw, sh = max(8, int(w0 * k)), max(8, int(h0 * k))
+    img = pygame.transform.smoothscale(raw, (sw, sh))
+    out = pygame.Surface((sw, sh), pygame.SRCALPHA)
+    out.fill(LINE_COLOR + (0,))
+    try:
+        import numpy as np
+        rgb = pygame.surfarray.array3d(img).astype(np.float32)
+        alpha = pygame.surfarray.array_alpha(img).astype(np.float32) / 255
+        gray = (rgb[..., 0] * 0.3 + rgb[..., 1] * 0.59 + rgb[..., 2] * 0.11) * alpha + alpha * 60   # 투명한 곳 경계도 선
+        p = np.pad(gray, 1, mode="edge")
+        gx = (p[2:, :-2] + 2 * p[2:, 1:-1] + p[2:, 2:]) - (p[:-2, :-2] + 2 * p[:-2, 1:-1] + p[:-2, 2:])
+        gy = (p[:-2, 2:] + 2 * p[1:-1, 2:] + p[2:, 2:]) - (p[:-2, :-2] + 2 * p[1:-1, :-2] + p[2:, :-2])
+        mag = np.hypot(gx, gy)
+        lo = np.percentile(mag, 80)
+        hi = max(lo + 1, np.percentile(mag, 97))
+        a = np.clip((mag - lo) / (hi - lo), 0, 1) * 255
+        pa = pygame.surfarray.pixels_alpha(out)
+        pa[:] = a.astype(np.uint8)
+        del pa
+    except ImportError:                                  # numpy 없으면 pygame 기능으로
+        bg = pygame.Surface((sw, sh))
+        bg.blit(img, (0, 0))
+        edge = pygame.transform.laplacian(pygame.transform.grayscale(bg))
+        for x in range(sw):
+            for y in range(sh):
+                v = edge.get_at((x, y)).r
+                if v > 24:
+                    out.set_at((x, y), LINE_COLOR + (min(255, v * 4),))
+    return out
 
 
 def meme_image(name, w, h):
-    """케인밈/<name>.png 이 있으면 (w, h)에 맞춘 그림, 없으면 None"""
+    """케인밈/<name>.png 이 있으면 (w, h)에 맞춘 그림, 없으면 None (주황 선 모드면 선으로 딴 그림)"""
     key = (name, int(w), int(h))
     if key in _images:
         return _images[key]
@@ -300,6 +338,11 @@ def meme_image(name, w, h):
                 break
         _images[name] = raw
     raw = _images[name]
+    if raw is not None and LINE_STYLE and LINE_TRACE:
+        tk = ("__trace__", name)
+        if tk not in _images:
+            _images[tk] = trace_lines(raw)
+        raw = _images[tk]
     if raw is not None and w > 2 and h > 2:
         img = pygame.transform.smoothscale(raw, (int(w), int(h)))
     _images[key] = img
@@ -315,7 +358,7 @@ SOUND_FILES = {
     "tennis": "테니스공", "boom": "코발진", "thud": "쿵", "scatter": "유링게숭", "roach": "바퀴",
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
     "glare": "하지말랬지", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
-    "chair": "의자자님", "flood": "물차오름", "wave": "파도",
+    "chair": "의자자님", "flood": "물차오름", "wave": "파도", "gun": "총", "chicken": "치킨",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -396,6 +439,10 @@ def _make_sounds():
         "paper": sy(0.18, 1, 1, "sine", 0.18, attack=0.03, decay=1.5, noise=1.0),
         "flood": _mix((0, sy(1.2, 1, 1, "sine", 0.22, attack=0.2, decay=1.2, noise=1.0)), (0, sy(1.2, 70, 50, "sine", 0.4, attack=0.2, decay=1.2))),
         "wave": _mix((0, sy(0.6, 1, 1, "sine", 0.3, attack=0.15, decay=1.6, noise=1.0)), (0.05, sy(0.4, 200, 90, "sine", 0.25, decay=1.5))),
+        "gun": _mix((0, sy(0.12, 1, 1, "sine", 0.45, decay=3.0, noise=1.0)), (0, sy(0.15, 160, 50, "sine", 0.5, decay=2.0)),
+                    (0.02, sy(0.05, 1800, 700, "square", 0.08, decay=1.5))),
+        "chicken": _mix(*[(i * 0.03, sy(0.025, 1, 1, "sine", 0.25, noise=1.0, decay=0.4)) for i in range(5)],
+                        (0, sy(0.35, 1, 1, "sine", 0.18, attack=0.05, decay=1.5, noise=1.0))),
         "chair": _mix(*[(i * 0.05, sy(0.03, 1, 1, "sine", 0.22, noise=1.0, decay=0.6)) for i in range(6)],
                       (0, sy(0.3, 180, 120, "square", 0.08, decay=1.0))),
         "glare": _mix((0, sy(0.45, 220, 900, "saw", 0.13, attack=0.05, decay=0.4, vib=12)), (0, sy(0.45, 110, 450, "square", 0.07, attack=0.05, decay=0.4))),
@@ -1722,6 +1769,94 @@ class Flood(Hazard):
         return rect.bottom > self.surface(rect.centerx) + 6
 
 
+class Gun(Hazard):
+    """상황극 총 (안 아픔): 위에서 내려와서 아래로 조준 → 탕!"""
+    harmful = False
+
+    def __init__(self, x, warn):
+        self.x, self.warn = x, warn
+        self.y = 92.0
+        self.t = 0.0
+        self.fired = 0.0
+
+    def update(self, g, dt):
+        self.t += dt
+        self.fired = max(0.0, self.fired - dt)
+        if self.t > self.warn + 0.5:
+            self.dead = True
+
+    def draw(self, g, s):
+        slide = min(1.0, self.t / 0.2)                     # 위에서 쓱 내려옴
+        x = self.x
+        y = self.y - self.fired * 40 - (1 - slide) * 130   # 쏘면 반동으로 살짝 위로
+        pic = meme_image("gun", 40, 64)
+        if pic is not None:
+            s.blit(pic, (x - 20, y - 32))
+        else:
+            pygame.draw.rect(s, (150, 150, 165), (x - 6, y - 20, 12, 44), border_radius=3)     # 총열 (아래로)
+            pygame.draw.rect(s, (110, 110, 125), (x - 30, y - 26, 30, 14), border_radius=4)    # 손잡이
+            pygame.draw.circle(s, (150, 150, 165), (int(x - 10), int(y - 6)), 6, 2)            # 방아쇠
+        if self.fired > 0.05:
+            pygame.draw.circle(s, (255, 230, 120), (int(x), int(y + 32)), int(8 + self.fired * 40))  # 탕!
+
+
+class Bullet(Hazard):
+    """총알/치킨: 위에서 아래로 쭉. target 발판이 있으면 거기 박혀서 발판이 무너짐
+    총알은 빠르고 작음, 치킨은 느리고 큼"""
+
+    def __init__(self, x, y, target=None, kind="bullet"):
+        self.x, self.y, self.target, self.kind = x, y, target, kind
+        self.speed = BULLET_SPEED if kind == "bullet" else CHICKEN_SPEED
+        self.w, self.h = (8, 22) if kind == "bullet" else (34, 50)
+        self.age = 0.0
+
+    @property
+    def rect(self):
+        return pygame.Rect(int(self.x - self.w / 2), int(self.y - self.h / 2), self.w, self.h)
+
+    def update(self, g, dt):
+        self.age += dt
+        self.y += self.speed * dt
+        t = self.target
+        if t is not None and not t.gone and self.y + self.h / 2 >= t.rect.top:
+            self.dead = True
+            g.burst(self.x, t.rect.top, (255, 230, 120), 12)
+            g.sfx("thud")
+            g.shake = max(g.shake, 0.2)
+            if t.blink <= 0:
+                t.blink = 0.75
+            return
+        if self.y > H + 60:
+            self.dead = True
+
+    def draw(self, g, s):
+        r = self.rect
+        if self.kind == "chicken":                      # 치킨 다리 (빙글빙글)
+            ang = self.age * 8
+            pic = meme_image("chicken", 52, 52)
+            if pic is not None:
+                p2 = pygame.transform.rotate(pic, -math.degrees(ang))
+                s.blit(p2, p2.get_rect(center=r.center))
+                return
+            c, sn = math.cos(ang), math.sin(ang)
+            rot = lambda px, py: (r.centerx + px * c - py * sn, r.centery + px * sn + py * c)
+            pts = [rot(-8 + math.cos(a) * 17, math.sin(a) * 14) for a in [i * math.tau / 16 for i in range(16)]]
+            pygame.draw.polygon(s, (205, 120, 40), pts)                        # 튀김옷 덩어리
+            pygame.draw.line(s, (240, 230, 210), rot(6, 0), rot(22, 0), 6)    # 뼈
+            pygame.draw.circle(s, (240, 230, 210), [int(v) for v in rot(24, -4)], 4)
+            pygame.draw.circle(s, (240, 230, 210), [int(v) for v in rot(24, 4)], 4)
+            for a in (0.6, 2.2, 3.9):                                          # 바삭한 무늬
+                pygame.draw.circle(s, (240, 170, 70), [int(v) for v in rot(-6 + math.cos(a) * 8, math.sin(a) * 8)], 3)
+            return
+        pygame.draw.rect(s, (255, 220, 110), r, border_radius=4)
+        for i in range(1, 4):                           # 꼬리 잔상
+            ty = r.top - i * 14
+            pygame.draw.line(s, (255, 200, 90), (self.x - 2 + i, ty), (self.x - 2 + i, ty - 10), 2)
+
+    def hit(self, rect):
+        return self.rect.colliderect(rect)
+
+
 class Solid:
     """바닥/발판 (blink 동안 깜빡이다가 사라짐)"""
 
@@ -1976,7 +2111,7 @@ class Game:
         self.sfx("glare")
 
     def p_collapse(self):
-        """밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 누수 물방울이 떨어진 발판은 무너짐"""
+        """밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 상황극 총이랑 치킨이 위에서: 내 쪽으로, 또는 발판에 맞아서 무너뜨림"""
         self.say(0)
         plats = [self.add_solid((90 + i * 230, 380 - (i % 2) * 55, 150, 16)) for i in range(4)]
         yield 0.4
@@ -1998,14 +2133,12 @@ class Game:
             target = None
             if len(ok) >= 2:
                 target = standing if standing and random.random() < 0.7 else random.choice(ok)
-            if target:
+            if target:                            # 발판 쏘기 → 무너짐
                 x = target.rect.centerx + random.uniform(-40, 40)
-                self.warn((x - 26, 0, 52, target.rect.top), 0.7)
-                self.add(Later(0.7, lambda x=x, t=target: Drop(x, t), "drip"))
-            if rnd >= 2:                          # 그냥 떨어지는 물방울도
-                fx = random.randrange(60, W - 60)
-                self.warn((fx - 22, 0, 44, FLOOR_Y), 0.7)
-                self.add(Later(0.7, lambda fx=fx: Drop(fx, None, 820), "drip"))
+                self.shoot(x, 0.7, target, random.choice(("bullet", "chicken")))
+            if rnd >= 2:                          # 아무 데나 한 발 더
+                x = random.randrange(60, W - 60)
+                self.shoot(x, 0.75, None, "chicken" if rnd % 2 else "bullet")
             yield 1.45
             if rnd == 3:
                 self.say(2)
@@ -2021,6 +2154,23 @@ class Game:
             p.blink = 0.6
         yield 0.8
         self.solids = [s for s in self.solids if s.is_floor]
+
+    def shoot(self, x, warn, target=None, kind="bullet"):
+        """x 위치에 위에서 아래로 총알 or 치킨 한 개 (세로 빨간 경고 → 탕! / 휙!)"""
+        hw = 22 if kind == "bullet" else 32                # 치킨은 커서 경고도 두껍게
+        bottom = target.rect.top if target else FLOOR_Y
+        start = 92.0 + 40 if kind == "bullet" else -40.0
+        speed = BULLET_SPEED if kind == "bullet" else CHICKEN_SPEED
+        self.warn((x - hw, 0, hw * 2, bottom), warn + (bottom - start) / speed)   # 떨어지는 동안도 표시
+        if kind == "bullet":
+            gun = self.add(Gun(x, warn))
+
+            def fire():
+                gun.fired = 0.25
+                return Bullet(x, start, target)
+            self.add(Later(warn, fire, "gun"))
+        else:
+            self.add(Later(warn, lambda: Bullet(x, start, target, "chicken"), "chicken"))
 
     def p_stomp(self):
         """밈 5: 큰 얼굴이 내 위로 쿵! 충격파는 점프"""
@@ -2694,11 +2844,6 @@ class Game:
             pygame.draw.line(s, (40, 28, 58), (0, y), (W, y), 2)
             for x in range((row % 2) * 30, W, 60):
                 pygame.draw.line(s, (40, 28, 58), (x + ox, y - 22), (x + ox, y), 2)
-        wy = H - 16 + math.sin(self.clock_t * 2) * 3
-        water = pygame.Surface((W, 40), pygame.SRCALPHA)
-        pts = [(0, 40)] + [(x, 12 + math.sin(self.clock_t * 3 + x * 0.03) * 4) for x in range(0, W + 1, 32)] + [(W, 40)]
-        pygame.draw.polygon(water, (60, 130, 230, 150), pts)
-        s.blit(water, (0, wy - 12))
         # 바닥이 없는 구간에 '지하실' 글자
         cover = sorted((so.rect.left, so.rect.right) for so in self.solids if so.is_floor and not so.gone)
         gaps, x = [], 0
