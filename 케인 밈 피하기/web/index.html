@@ -48,12 +48,18 @@ const PATTERN_TEXT = {
   // 밈 3: 화난 얼굴이 눈에서 레이저 (조준 → 발사)
   laser:    {name:"너 내가 이런 거 하지 말라고 했지?!", lines:["너 내가...","이런 거 하지 말라고 했지?!","하지 말라고 했지?!!"], words:[]},
   // 밈 4: 바닥이 꺼지면 아래는 지하실, 상황극 총이랑 치킨이 위에서 떨어짐 (발판 무너뜨림)
-  collapse: {name:"방음부스 지하실",  lines:["방음부스 지하실","대사 4-2","살려주세요"], words:["뚝"]},
-  stomp:    {name:"밈 5 (쿵쿵)",      lines:["대사 5-1","대사 5-2","대사 5-3"], words:["케인"]},
+  collapse: {name:"방음부스 지하실",  lines:[["방음부스 지하실","누가 위에서 뭘 던져요!","살려주세요"],
+                                     ["방음부스 지하실","상황극 시작합니다~","살려주세요"],
+                                     ["방음부스 지하실","지하실에 갇혔어요...","살려주세요"]], words:["뚝"]},
+  stomp:    {name:"밈 5 (쿵쿵)",      lines:[["뭐 이런 게 다 있어?!","혼자 뭐하냐고 지금!","은평구 대지진!"],
+                                    ["쿵!","쿵쿵!!","스틱 팔치녀 발동!"],
+                                    ["게임 왜 이래?!","스틱 두들긴다!","지뢰진!!"]], words:["케인"]},
   // 밈 6: 노란 테니스공
   bounce:   {name:"테니스공",         lines:["테니스공 무슨 색?","노란색!","연두색이라고!!"], words:[]},
   // 밈 7: 의자자님 (런닝머신 속도 마하 9, 양쪽 끝은 바닥 없음)
-  conveyor: {name:"의자자님",         lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
+  conveyor: {name:"의자자님",         lines:[["의자자님 등장!","속도 마하 9!!","느타리리님 떨어진다~"],
+                                    ["의자자님 굴러오신다~","이렇게 되면 무슨 현상 발생?","이런 현상 발생~"],
+                                    ["런닝머신 켰다!","의자자님 마하 9!","느타리리님 조심!!"]], words:["데굴"]},
   bomb:     {name:"코발진",           lines:["코발진!","뭐가 헉이야!","내가 알아서 한다구우우우웃!"], words:["헉"]},
   // 새 패턴: 뭉탱이 (무빙맨)
   mung:     {name:"뭉탱이",           lines:["뭉탱이로 있다가~","유링게숭","아이그냥"], words:["뭉","탱","이"]},
@@ -66,8 +72,10 @@ const PATTERN_TEXT = {
   hack:     {name:"클로버핏 비트코인 해킹", lines:["클로버핏 치트 다운로드 중...","해킹!!","코인이 날아간다~"], words:[]},
   // 새 패턴: 한탕이가 통통 → 채팅 헉 도배 → 계약서 팔랑팔랑
   contract: {name:"한탕이 / 계약서 깠다구", lines:["한탕이 등장!","헉 헉 헉 헉","계약서 깠다구!"], words:["헉"]},
-  // 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도)  ※ 대사는 아직 임시
-  leak:     {name:"누수",             lines:["대사 누수-1","대사 누수-2","대사 누수-3"], words:[]},
+  // 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도)
+  leak:     {name:"누수",             lines:[["어? 에어컨에서 물이...?","누수!! 물 찬다!!","방음부스 지하실 잠긴다~"],
+                                    ["똑... 똑...","지하실에 물 찬다!","파도 온다 점프!!"],
+                                    ["에어컨 누수 사건","살려주세요 물이 차요!","출렁출렁~"]], words:[]},
 };
 const GAME_TITLE = "케인 밈 피하기";
 // 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
@@ -980,7 +988,7 @@ const g = {
   get prect() { return R(this.px - PS / 2, this.py - PS, PS, PS); },
   add(h) { this.hazards.push(h); return h; },
   warn(r, t, circle) { return this.add(new Warn(r, t, circle)); },
-  say(i, dur = 2.2) { const l = PATTERN_TEXT[this.patternKey].lines; if (l.length) this.subtitle = [l[Math.min(i, l.length - 1)], dur]; },
+  say(i, dur = 2.2) { const l = this.patternLines; if (l.length) this.subtitle = [l[Math.min(i, l.length - 1)], dur]; },
   word() { const w = PATTERN_TEXT[this.patternKey].words; return w.length ? pick(w) : ""; },
   firstWord(k) { const w = PATTERN_TEXT[k].words; return w.length ? w[0] : ""; },
   floorAt(x) { return this.solids.some(s => s.isFloor && !s.gone && s.rect.x <= x && x <= s.rect.x + s.rect.w); },
@@ -1436,6 +1444,8 @@ const g = {
     this.lastKeys.push(key);
     this.patternKey = key;
     this.patternName = PATTERN_TEXT[key].name;
+    const ls = PATTERN_TEXT[key].lines;     // 대사 세트가 여러 개면 이번 판에 쓸 세트 하나 고르기
+    this.patternLines = ls.length && Array.isArray(ls[0]) ? pick(ls) : ls;
     this.patternNameT = 2.2;
     this.patternHit = false;
     this.pattern = this["p_" + key]();
