@@ -97,7 +97,7 @@ const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
 const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
 const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
-const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];
+const PATTERNS = ["rain","charge","laser","collapse","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];   // 쿵쿵(stomp)은 일단 뺌. 다시 넣으려면 여기에 "stomp" 만 적으면 돼
 const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3, SELECT = 4;
 // 맵 고르기 화면 (고른 맵만 나옴, 최고 기록엔 안 들어감)
 const PICK_COLS = 5;                 // 한 줄에 맵 몇 개

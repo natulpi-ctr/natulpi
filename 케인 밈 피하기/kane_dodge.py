@@ -2675,7 +2675,8 @@ class Game:
         self.solids.append(so)
         return so
 
-    PATTERNS = ["rain", "charge", "laser", "collapse", "stomp", "bounce", "conveyor", "bomb", "mung", "roach",
+    # 쿵쿵(stomp)은 일단 뺌. 다시 넣으려면 아래 목록에 "stomp" 만 적으면 돼
+    PATTERNS = ["rain", "charge", "laser", "collapse", "bounce", "conveyor", "bomb", "mung", "roach",
                 "train", "hack", "contract", "leak"]
 
     def next_pattern(self):
