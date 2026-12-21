@@ -322,6 +322,27 @@ def trace_lines(raw):
     return out
 
 
+def bold_lines(surf, r):
+    """선 그림의 선을 r 픽셀만큼 굵게 (작게 줄여도 선이 또렷하게)"""
+    try:
+        import numpy as np
+    except ImportError:
+        return surf
+    a = pygame.surfarray.array_alpha(surf)
+    p = np.pad(a, r)
+    m = a.copy()
+    sw, sh = a.shape
+    for dx in range(-r, r + 1):
+        for dy in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r:
+                m = np.maximum(m, p[r + dx:r + dx + sw, r + dy:r + dy + sh])
+    out = surf.copy()
+    pa = pygame.surfarray.pixels_alpha(out)
+    pa[:] = m
+    del pa
+    return out
+
+
 def meme_image(name, w, h):
     """케인밈/<name>.png 이 있으면 (w, h)에 맞춘 그림, 없으면 None (주황 선 모드면 선으로 딴 그림)"""
     key = (name, int(w), int(h))
@@ -345,6 +366,12 @@ def meme_image(name, w, h):
         if tk not in _images:
             _images[tk] = trace_lines(raw)
         raw = _images[tk]
+        r = min(8, int(round(0.9 * max(raw.get_size()) / max(1, w, h))))   # 작게 줄일수록 선을 굵게 (안 그러면 흐려서 안 보임)
+        if r > 0:
+            bk = ("__bold__", name, r)
+            if bk not in _images:
+                _images[bk] = bold_lines(raw, r)
+            raw = _images[bk]
     if raw is not None and w > 2 and h > 2:
         img = pygame.transform.smoothscale(raw, (int(w), int(h)))
     _images[key] = img

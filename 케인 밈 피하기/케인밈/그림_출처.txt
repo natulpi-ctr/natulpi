@@ -1,24 +1,54 @@
 케인밈 폴더 그림 출처
 =====================
 
-대부분 Microsoft Fluent UI Emoji (Flat) 를 PNG로 바꾼 거야. MIT 라이선스라 자유롭게 써도 돼.
-  https://github.com/microsoft/fluentui-emoji  (Copyright (c) Microsoft Corporation, MIT License)
+전부 실제 케인 밈 원본 짤·장면을 보고 직접 새로 그린 그림이야 (2026-12-21).
+원본 사진을 그대로 퍼온 건 하나도 없어. 구도·표정·소품만 원본을 따라 그림.
+원본 사진을 직접 넣고 싶으면 아래 링크에서 받아서 같은 이름으로 덮어 넣으면 돼.
+(게임이 알아서 주황 선으로 따 줌)
 
-  bubble.png   = Bubbles (제일 큰 방울만 잘라냄)
-  charge.png   = Person running
-  laser.png    = Pouting face (화난 빨간 얼굴)
-  drop.png     = Droplet
-  bounce.png   = Tennis (공만 잘라냄)
-  bomb.png     = Bomb
-  roach.png    = Cockroach
-  chair.png    = Chair
-  gun.png      = Water pistol (총구가 아래로 가게 돌림)
-  chicken.png  = Poultry leg
-  hammer.png   = Hammer
-  contract.png = Page facing up
+━━━━━━━━━━ 케인 밈 원본이 있는 그림 ━━━━━━━━━━
+laser.png    "너 내가 이런 거 하지 말라고 했지?!" 짤
+             새빨간 화면, 안경 너머로 눈이 하얗게 빛나고 입 쩍 벌리고 버럭하는 얼굴
+             원본: 나무위키 케인(인터넷 방송인)/밈 → "너 내가 이런 거 하지 말라고 했지?!"
+             https://namu.wiki/w/케인(인터넷%20방송인)/밈
 
-  aircon.png   = Tabler Icons "air-conditioning" (MIT License)  https://github.com/tabler/tabler-icons
-  armrest.png  = 직접 그린 의자 팔걸이
+tongue.png   혀 짤 (카페 댓글에 도배되는, 케인 혀를 과하게 길게 늘인 짤)
+             원본: 위 문서 같은 항목 설명
+
+bomb.png     코발진 (소리 지르면서 코가 새빨개지는 케인 얼굴 + 폭탄 심지)
+             원본: 팬 영상 "[케인] 코발진" (나무위키 코발진 문서)
+             https://namu.wiki/w/코발진
+
+hantang.png  한탕이 (ALTI 아바타: 2등신, 옆으로 쓸린 까만 바가지 머리, 굵은 눈썹,
+             동그란 안경, 검은 정장 + 흰 셔츠)
+             원본: 나무위키 케인(인터넷 방송인)/밈 → "한탕이" 사진
+
+charge.png   춘잣맨 = 무빙맨 영상 속 케인 (헐렁한 하늘색 RVELO 티, 검은 반바지, 맨발,
+             휙 걸어 나오는 모습, 오른쪽 보고)
+             원본: [케인] 무빙맨 첫 장면  https://www.youtube.com/watch?v=92volEdYcCQ
+             나무위키 뭉탱이 문서 → 춘잣  https://namu.wiki/w/뭉탱이
+
+chair.png    구 의자자님 (검은 메쉬 등받이 + 헤드레스트, 회색 팔걸이, 바퀴 5개, 옆에서 본 모습)
+armrest.png  느타리리님 = 구 의자자님의 회색 팔걸이 (패드 + 은색 기둥)
+             원본: 나무위키 케인(인터넷 방송인)/밈 → "의자자님 / 느타리리님" 사진
+
+kane.png     케인 얼굴 (나무위키 케인 아이콘처럼 크게 부푼 머리 + 앞머리 쓸림 + 동그란 철테 안경)
+             쿵쿵 밈이 아직 안 정해져서 "케인 얼굴"로만 넣어 둠
+             원본: 나무위키 케인 관련 문서 틀의 케인 아이콘
+
+contract.png 계약서 깠다구 ("계약서" 글자 + 도장 찍힌 종이)
+             원본: 나무위키 케인(인터넷 방송인)/밈 → "계약서 깠다구"
+
+━━━━━━━━━━ 원본 짤은 따로 없고 물건 자체가 밈인 그림 ━━━━━━━━━━
+bounce.png   테니스공 (케인이 "연두색"이라고 우기는 그 공)
+bubble.png   보글보글 비눗방울
+drop.png     누수 물방울 (방음부스 에어컨 누수)
+aircon.png   방음부스 벽걸이 에어컨 (누수)
+roach.png    방송 도중 나타난 불청객 = 바퀴벌레 (옆에서 본 모습, 오른쪽 보고)
+             https://namu.wiki/w/방송%20도중%20나타난%20불청객
+gun.png      지하실 상황극 총 (권총, 총구 아래로)
+hammer.png   지하실 상황극 망치 ("망치와 총으로 처리했다")
+chicken.png  지하실 배급 치킨
 
 윤곽선/ 폴더 = 위 그림들을 미리 주황 선으로 딴 버전.
   게임은 케인밈 폴더 그림을 알아서 주황 선으로 따니까 평소엔 안 써도 돼.
@@ -27,6 +57,3 @@
 안 넣은 것: rain.png, mung.png, roach_text.png
   이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
-
-뺀 것: kane.png(모아이), hantang.png(돈 입 얼굴)
-  케인 밈 원본이랑 상관없는 그림이라 뺌. 지금은 코드로 그린 기본 모양이 나와.
