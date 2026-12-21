@@ -284,7 +284,7 @@ def text_outline(txt, size, color=(255, 255, 255), outline=(10, 8, 20), width=2)
 
 
 _images = {}
-LINE_TRACE = True               # 케인밈 폴더에 넣은 그림도 주황 선으로 따기 (False = 원래 그림 그대로)
+LINE_TRACE = False              # True = 케인밈 폴더 그림도 주황 선으로 따기, False = 원래 그림(원본 짤) 그대로
 
 
 def trace_lines(raw):
