@@ -592,27 +592,40 @@ function drawPerson(x, fy, h, color, age = 0, moving = false, face = 1, flash = 
   const ex = x + face * hr * .35, er = Math.max(1, hr / 5);
   ctx.fillStyle = "#14141e"; circle(ex, hy - 1, er); circle(ex - face * hr * .55, hy - 1, er);
 }
-class Chaser {   // 춘잣맨: 화면 끝에서 "춘잣!" (반짝) → 퀵무브로 정류장 사람들 사이를 휙 새치기하며 지나감 (점프로 넘기)
-  constructor(side, tell = .45, speed = 950) { Object.assign(this, {w: 40, h: 62, dir: -side, x: side < 0 ? 26 : W - 26, y: FLOOR_Y, vx: 0, speed, state: "tell", t: tell, age: 0}); }
+class Chaser {   // 춘잣맨: 화면 끝에서 "춘잣!" (반짝) → 퀵무브로 정류장 사람들 사이를 휙 새치기하며 지나감 (점프로 넘기). stay면 지나가다 멈춰서 남은 뒤, 대쉬 없이 뛰어서 플레이어를 계속 따라옴
+  constructor(side, tell = .45, speed = 950, stay = false) { Object.assign(this, {stay, w: 40, h: 62, dir: -side, x: side < 0 ? 26 : W - 26, y: FLOOR_Y, vx: 0, speed, state: "tell", t: tell, age: 0}); }
   get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
-  get harmful() { return this.state === "dash"; }
-  leave() { if (this.state === "tell") this.dead = true; }
+  get harmful() { return this.state === "dash" || this.state === "follow"; }
+  leave() {
+    if (this.state === "tell") this.dead = true;
+    else if (this.state === "stop" || this.state === "follow") { this.dir = g.px > this.x ? -1 : 1; this.state = "leave"; this.vx = this.dir * 420; }   // 플레이어 반대쪽으로 뛰어서 나감 (안 아픔)
+  }
   update(g, dt) {
     this.age += dt;
     if (this.state === "tell") { this.t -= dt; if (this.t <= 0) { this.state = "dash"; this.vx = this.dir * this.speed; g.sfx("dash"); } }
-    else { this.x += this.vx * dt; if (this.x < -80 || this.x > W + 80) this.dead = true; }
+    else if (this.state === "stop") { this.dir = g.px >= this.x ? 1 : -1; this.t -= dt; if (this.t <= 0) this.state = "follow"; }   // 멈춰서 반짝 (안 아픔) → 따라오기 시작
+    else if (this.state === "follow") {   // 속도 300 (플레이어는 380), 방향 바꿀 때 살짝 미끄러짐 → 뛰어넘을 틈
+      const gap = g.px - this.x;
+      if (Math.abs(gap) > 6) this.dir = gap > 0 ? 1 : -1;
+      this.vx = clamp(this.vx + this.dir * 1100 * dt, -300, 300);
+      this.x = clamp(this.x + this.vx * dt, 26, W - 26);
+    }
+    else {
+      this.x += this.vx * dt;
+      if (this.stay && this.state === "dash" && ((this.x - g.px) * this.dir > 170 || (this.dir > 0 ? W - this.x : this.x) < 60)) { this.state = "stop"; this.t = .6; this.vx = 0; }   // 플레이어를 지나친 다음에 멈춤
+      if (this.x < -80 || this.x > W + 80) this.dead = true; }
   }
   draw() {
-    const r = this.rect;
-    if (this.state === "tell") { ctx.fillStyle = "rgba(255,230,90,.35)"; ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 + 15, r.h / 2 + 15, 0, 0, 7); ctx.fill(); }
-    if (!drawMeme("charge", r.x, r.y, r.w, r.h, this.dir < 0)) drawPerson(this.x, this.y, this.h, PINK, this.age, this.state === "dash", this.dir, this.state === "tell" && Math.floor(this.age * 16) % 2 === 0);
+    const r = this.rect, blink = this.state === "tell" || this.state === "stop";
+    if (blink) { ctx.fillStyle = "rgba(255,230,90,.35)"; ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 + 15, r.h / 2 + 15, 0, 0, 7); ctx.fill(); }
+    if (!drawMeme("charge", r.x, r.y, r.w, r.h, this.dir < 0)) drawPerson(this.x, this.y, this.h, PINK, this.age, !blink, this.dir, blink && Math.floor(this.age * 16) % 2 === 0);
     if (this.state === "dash") {
       ctx.strokeStyle = "#ffc8e1"; ctx.lineWidth = 2;
       const cx = r.x + r.w / 2;
       for (let i = 0; i < 3; i++) { const yy = r.y + 14 + i * 16; line(cx - this.dir * (30 + i * 8), yy, cx - this.dir * (60 + i * 14), yy); }
     }
   }
-  hit(b) { return this.state === "dash" && overlap(inflate(this.rect, -10, -6), b); }
+  hit(b) { return this.harmful && overlap(inflate(this.rect, -10, -6), b); }
 }
 class Crowd {   // 동인천역 앞 버스 정류장: 줄 안 서고 뭉탱이로 서 있는 사람들 (안 아픔, 배경)
   constructor() { Object.assign(this, {people: [0, 1, 2, 3, 4, 5, 6].map(i => [W * .3 + i * 62 + rnd(-12, 12), rnd(44, 56)]), age: 0, k: 0, leaving: false, harmful: false}); }
@@ -1125,16 +1138,17 @@ const g = {
     this.warn(R(x - 40, 0, 80, FLOOR_Y), lead);
     this.add(new Later(lead, () => new Box(x, -50, 80, 80, {vy: 1000, label: this.word()}), "ye"));
   },
-  *p_charge() {   // 밈 2: 춘잣! 버스 정류장에 사람들이 뭉탱이로 서 있는데, 춘잣맨이 "지 혼자!" 퀵무브로 사이를 휙 새치기. 마지막은 3연속 춘잣
+  *p_charge() {   // 밈 2: 춘잣! 버스 정류장에 사람들이 뭉탱이로 서 있는데, 춘잣맨이 "지 혼자!" 퀵무브로 사이를 휙 새치기. 중간에 딱 1명은 안 나가고 남아서 플레이어를 따라옴 (대쉬 없음). 마지막은 3연속 춘잣
     this.say(0);
     const crowd = this.add(new Crowd());
     yield .6;
-    let side = pick([-1, 1]);
+    let side = pick([-1, 1]), follower;
     for (let i = 0; i < 6; i++) {
       if (i === 3) this.say(1);   // 빠르게 춘잣!
       const tell = i < 3 ? .7 : .45;
       this.warn(R(0, FLOOR_Y - 62, W, 62), tell);
-      this.add(new Chaser(side, tell));
+      const c = this.add(new Chaser(side, tell, 950, i === 2));
+      if (i === 2) follower = c;   // 이 1명만 남아서 끝까지 따라옴
       this.popup("춘잣!", side < 0 ? 70 : W - 70, FLOOR_Y - 100, "#ffe65a", 30, .8);
       this.sfx("chunjat");
       yield tell + 1.2;
@@ -1147,6 +1161,7 @@ const g = {
     this.sfx("chunjat");
     yield 3.0;
     crowd.leave();
+    follower.leave();
     yield .6;
   },
   *p_laser() {   // 밈 3: 너 내가 이런 거 하지 말라고 했지?! 카페 댓글에 혀 짤이 도배돼서 스크롤처럼 내려옴 → 화난 얼굴이 버럭! (충격파 + 혀 짤 싹 사라짐)
