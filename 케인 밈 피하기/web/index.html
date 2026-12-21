@@ -93,9 +93,9 @@ const BULLET_SPEED = 1450, HAMMER_SPEED = 820, CHICKEN_SPEED = 560;   // 지하�
 const FALL_SPEED = {bullet: BULLET_SPEED, hammer: HAMMER_SPEED, chicken: CHICKEN_SPEED};
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
 const SCORE_PER_SEC = 25, WOW_BASE = 100;
-const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
+const PS = 22,   /* 보이는 네모 = 히트박스 */ MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
-const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
+const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#ff9628", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
 const GRADES = [[0,"D"],[400,"D+"],[900,"C"],[1600,"C+"],[3000,"B"],[5000,"B+"],[9000,"A"],[15000,"A+"],[22000,"S"],[32000,"S+"],[48000,"SS"],[90000,"MASTER"],[150000,"LEGEND"]];
 const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];
 const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3;
@@ -1666,7 +1666,7 @@ const g = {
     this.fx(dt);
 
     if (this.inv <= 0) {
-      const hb = inflate(pr, -4, -4);
+      const hb = pr;   // 그려진 네모 그대로가 히트박스
       for (const h of this.hazards) if (h.harmful && h.hit(hb)) { this.getHit(); break; }
     }
   },
@@ -1794,15 +1794,13 @@ function drawSolids() {
     } else { ctx.fillStyle = s.blink > 0 ? PINK : PLAT; rrect(r.x, r.y, r.w, r.h, 4); ctx.fill(); }
   }
 }
-function drawPlayer() { keepColors(drawPlayerRaw); }   // 내 캐릭터는 원래 색 (하늘색 네모)
+function drawPlayer() { keepColors(drawPlayerRaw); }   // 내 캐릭터는 원래 색 (주황으로 꽉 찬 네모)
 function drawPlayerRaw() {
   if (g.inv > 0 && Math.floor(g.inv * 14) % 2 === 0) return;
-  const w = PS, h = PS, x = Math.round(g.px - PS / 2), y = Math.round(g.py - PS);   // 크기 안 변하는 정사각형
-  ctx.fillStyle = "#0a0a14"; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  const w = PS, h = PS, x = Math.round(g.px - PS / 2), y = Math.round(g.py - PS);   // 히트박스랑 똑같은 크기 (테두리로 안 키움)
   ctx.fillStyle = PLAYER; ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-  const ex = g.px + g.face * 5;
-  ctx.fillStyle = "#0f1428"; ctx.fillRect(ex - 2, y + 7, 4, 7); ctx.fillRect(ex + 5 * g.face - 2, y + 7, 4, 7);
+  const ex = Math.round(g.px) + g.face * 3;
+  ctx.fillStyle = "#28140a"; ctx.fillRect(ex - 2, y + 6, 4, 7); ctx.fillRect(ex + 5 * g.face - 2, y + 6, 4, 7);
 }
 function drawHeal(it) {
   if (it.age > 7 && Math.floor(it.age * 10) % 2 === 0) return;
@@ -1879,7 +1877,6 @@ function drawTitle() {
   const hop = Math.abs(Math.sin(t * 3)) * 120;
   keepColors(() => {
     ctx.fillStyle = PLAYER; ctx.fillRect(W * .15 - PS / 2, FLOOR_Y - hop - PS, PS, PS);
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(W * .15 - PS / 2 + 1, FLOOR_Y - hop - PS + 1, PS - 2, PS - 2);
   });
   for (let i = 0; i < 6; i++) {
     const x = (i * 260 + t * 220) % (W + 200) - 100, y = 250 + Math.sin(t * 2 + i) * 40;
@@ -1968,7 +1965,7 @@ const touchL = () => isOn("left"), touchR = () => isOn("right");
 // ───────── 반복 ─────────
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now;   // 렉 걸려도 한 번에 멀리 안 튀게
   const mx = ((held.has("KeyD") || held.has("ArrowRight") || touchR()) ? 1 : 0) - ((held.has("KeyA") || held.has("ArrowLeft") || touchL()) ? 1 : 0);
   g.step(dt, mx);
   draw();

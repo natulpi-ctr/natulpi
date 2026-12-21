@@ -102,7 +102,7 @@ HEAL_CHANCE = 0.6               # 패턴 끝날 때 회복 아이템 나올 확�
 SCORE_PER_SEC = 25
 WOW_BASE = 100                  # WOW 보너스: 1250점마다 100점씩 커짐
 
-PLAYER_SIZE = 26
+PLAYER_SIZE = 22                # 보이는 네모 = 히트박스 (딱 이 크기만큼만 맞음)
 MOVE_SPEED = 380.0
 GRAVITY = 3200.0
 JUMP_V = 1000.0
@@ -113,11 +113,11 @@ JUMP_BUFFER = 0.15              # 땅 닿기 직전에 누른 점프도 기억�
 COYOTE = 0.1
 MAX_FALL = 1500.0
 
-# 색 (원작처럼 적은 분홍, 나는 하늘색 네모)
+# 색 (원작처럼 적은 분홍, 나는 주황색으로 꽉 찬 네모)
 BG = (14, 10, 30)
 PINK = (255, 42, 109)
 PINK_LIGHT = (255, 140, 180)
-PLAYER_COLOR = (60, 230, 255)
+PLAYER_COLOR = (255, 150, 40)  # 주황 (선 색이랑 같은 주황, 대신 속까지 꽉 채움)
 FLOOR_COLOR = (44, 30, 70)
 PLATFORM_COLOR = (210, 200, 240)
 HEAL_COLOR = (90, 255, 140)
@@ -2796,7 +2796,7 @@ class Game:
 
         # 맞았나?
         if self.inv <= 0:
-            hb = pr.inflate(-4, -4)
+            hb = pr                       # 그려진 네모 그대로가 히트박스
             for h in self.hazards:
                 if h.harmful and h.hit(hb):
                     self.get_hit()
@@ -3023,17 +3023,15 @@ class Game:
             else:
                 pygame.draw.rect(s, PINK if so.blink > 0 else PLATFORM_COLOR, r, border_radius=4)
 
-    @keep_colors                         # 내 캐릭터는 원래 색 (하늘색 네모)
+    @keep_colors                         # 내 캐릭터는 원래 색 (주황으로 꽉 찬 네모)
     def draw_player(self, s, ox, oy):
         if self.inv > 0 and int(self.inv * 14) % 2 == 0:
             return
-        pr = self.player_rect.move(ox, oy)          # 크기 안 변하는 정사각형
-        pygame.draw.rect(s, (10, 10, 20), pr.inflate(6, 6))
+        pr = self.player_rect.move(ox, oy)          # 히트박스랑 똑같은 크기 (테두리로 안 키움)
         pygame.draw.rect(s, PLAYER_COLOR, pr)
-        pygame.draw.rect(s, (255, 255, 255), pr, 2)
-        ex = pr.centerx + self.face * 5
-        pygame.draw.rect(s, (15, 20, 40), (ex - 2, pr.y + 7, 4, 7))
-        pygame.draw.rect(s, (15, 20, 40), (ex + 5 * self.face - 2, pr.y + 7, 4, 7))
+        ex = pr.centerx + self.face * 3
+        pygame.draw.rect(s, (40, 20, 10), (ex - 2, pr.y + 6, 4, 7))
+        pygame.draw.rect(s, (40, 20, 10), (ex + 5 * self.face - 2, pr.y + 6, 4, 7))
 
     def draw_heal(self, s, it, ox, oy):
         x, y = int(it.x + ox), int(it.y + oy - 16 + math.sin(it.age * 5) * 3)
@@ -3182,7 +3180,6 @@ class Game:
         r.midbottom = (W * 0.15, FLOOR_Y - hop)
         with raw_colors():                       # 내 캐릭터는 원래 색
             pygame.draw.rect(s, PLAYER_COLOR, r)
-            pygame.draw.rect(s, (255, 255, 255), r, 2)
         for i in range(6):
             x = (i * 260 + t * 220) % (W + 200) - 100
             box = pygame.Rect(0, 0, 60, 60)
@@ -3232,7 +3229,7 @@ def main():
     clock = pygame.time.Clock()
     running = True
     while running:
-        dt = min(clock.tick(60) / 1000.0, 1 / 20)
+        dt = min(clock.tick(60) / 1000.0, 1 / 30)   # 렉 걸려도 한 번에 멀리 안 튀게
         for e in pygame.event.get():
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 running = False
@@ -3251,7 +3248,7 @@ def main():
         if (sw, sh) == (W, H):
             window.blit(screen, (0, 0))
         else:
-            window.blit(pygame.transform.smoothscale(screen, (sw, sh)), ((ww - sw) // 2, (wh - sh) // 2))
+            window.blit(pygame.transform.scale(screen, (sw, sh)), ((ww - sw) // 2, (wh - sh) // 2))   # 빠른 확대 (smoothscale은 느려서 입력이 밀림)
         pygame.display.flip()
     pygame.quit()
 
