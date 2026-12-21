@@ -36,24 +36,27 @@ import pygame
 # ───────────────────────── 밈 설정 (여기만 고치면 돼!) ─────────────────────────
 # name  : 패턴 시작할 때 화면 위에 뜨는 밈 이름
 # lines : 패턴 도중 화면 아래에 자막으로 나오는 대사 (순서대로 나옴)
+#         [[...], [...]] 처럼 여러 세트를 적으면 패턴 나올 때마다 한 세트를 랜덤으로 골라
 # words : 날아오는 물건에 적히는 글자
 PATTERN_TEXT = {
     # 밈 1: 처음엔 보글보글(비눗방울) 인 척하다가 → "변화구!" → 김성근 응원가 예예예 글자 비
     "rain":     {"name": "보글보글 한 판만~", "name2": "변화구! 한화의 김성근 감독님 사랑해",
                  "lines": ["한판마안~", "보글보글~", "한화의 김성근 감독님 사랑해", "예 예 예 예예예", "ㅖㅖㅖㅖㅖㅖ"],
                  "words": ["예"]},
-    # 밈 2: 춘잣! 돌진한 사람이 안 사라지고 계속 따라옴 (5명까지)
+    # 밈 2: 춘잣! 버스 정류장에 뭉탱이로 서 있는 사람들 사이로 "지 혼자!" 퀵무브 새치기
     "charge":   {"name": "춘잣!",             "lines": ["춘잣!", "빠르게 춘잣!", "퀵무브로 춘잣!"], "words": ["춘잣"]},
-    # 밈 3: 화난 얼굴이 눈에서 레이저 (조준 → 발사)
+    # 밈 3: 카페 댓글에 혀 짤 도배(스크롤 방해) → 화난 얼굴이 버럭!
     "laser":    {"name": "너 내가 이런 거 하지 말라고 했지?!",
                  "lines": ["너 내가...", "이런 거 하지 말라고 했지?!", "하지 말라고 했지?!!"], "words": []},
-    # 밈 4: 바닥이 꺼지면 아래는 지하실, 상황극 총이랑 치킨이 위에서 떨어짐 (내 쪽 or 발판 무너뜨림)
-    "collapse": {"name": "방음부스 지하실",     "lines": ["방음부스 지하실", "대사 4-2", "살려주세요"], "words": ["뚝"]},
-    "stomp":    {"name": "밈 5 (쿵쿵)",        "lines": ["대사 5-1", "대사 5-2", "대사 5-3"], "words": ["케인"]},
+    # 밈 4: 바닥이 꺼지면 아래는 지하실. 위에서 상황극 총·망치, 배급 치킨이 떨어짐 (내 쪽 or 발판 무너뜨림)
+    "collapse": {"name": "방음부스 지하실",     "lines": ["방음부스 지하실", "꺼내주세요", "살려주세요"], "words": ["뚝"]},
+    # 밈 5: 아직 밈 안 정함. 대사는 스틱 팔치녀(은평구 대지진)로 정할 때 쓰는 원본 대사
+    "stomp":    {"name": "밈 5 (쿵쿵)",        "lines": ["뭐 이런 게 다 있어?!", "혼자 뭐하냐고 지금!", "은평구 대지진!"], "words": ["케인"]},
     # 밈 6: 노란 테니스공
     "bounce":   {"name": "테니스공",           "lines": ["테니스공 무슨 색?", "노란색!", "연두색이라고!!"], "words": []},
-    # 밈 7: 의자자님 (런닝머신 속도 마하 9, 양쪽 끝은 바닥 없음)
-    "conveyor": {"name": "의자자님",           "lines": ["대사 7-1", "대사 7-2", "대사 7-3"], "words": ["데굴"]},
+    # 밈 7: 의자자님 (케인 자리 비우면 의자자님이 대리방송 → 집 다녀오기: 마하 9 → 느타리리님이 더 자라났다)
+    "conveyor": {"name": "의자자님",           "lines": ["의자자님 한판 해요", "집 다녀오기: 마하 9", "느타리리님이 더 자라났다"],
+                 "words": ["도네"]},
     "bomb":     {"name": "코발진",             "lines": ["코발진!", "뭐가 헉이야!", "내가 알아서 한다구우우우웃!"], "words": ["헉"]},
     # 새 패턴: 뭉탱이 (무빙맨)
     "mung":     {"name": "뭉탱이",             "lines": ["뭉탱이로 있다가~", "유링게숭", "아이그냥"], "words": ["뭉", "탱", "이"]},
@@ -70,17 +73,17 @@ PATTERN_TEXT = {
     # 새 패턴: 한탕이가 통통 → 채팅 헉 도배 → 계약서 팔랑팔랑
     "contract": {"name": "한탕이 / 계약서 깠다구",
                  "lines": ["한탕이 등장!", "헉 헉 헉 헉", "계약서 깠다구!"], "words": ["헉"]},
-    # 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도)  ※ 대사는 아직 임시
-    "leak":     {"name": "누수",              "lines": ["대사 누수-1", "대사 누수-2", "대사 누수-3"], "words": []},
+    # 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도). 대사 = 누수 사건 직후 쏟아진 영도 키워드
+    "leak":     {"name": "누수",              "lines": ["누수", "홍수", "파도", "워터파크"], "words": []},
 }
 GAME_TITLE = "케인 밈 피하기"
 # 배속 단계: (이 점수 넘으면, 배속, 뜨는 자막)  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
-SPEED_STEPS = [
-    (2000, 1.2, "한국인이 좋아하는 속도!!"),
-    (3500, 1.4, "이건 못 참지!!"),
-    (5500, 1.6, "오우 제대로 놀아보자!!"),
-    (8000, 1.8, "굉장해 엄청나!!"),
-    (11000, 2.0, "이걸 깨는 사람이 있을까?!"),
+SPEED_STEPS = [                                # 자막은 전부 케인이 실제로 하는 말
+    (2000, 1.2, "이렇게 되면 무슨 현상 발생?"),
+    (3500, 1.4, "이런 현상 발생~"),
+    (5500, 1.6, "안 되겠네. 주캐 갑니다"),
+    (8000, 1.8, "초특급 역전 갑니다"),
+    (11000, 2.0, "마하 9"),
 ]
 DANGER_TEXT = "체력 한 칸..."                 # 체력 1칸 남았을 때 잠깐 뜨는 경고
 HEAL_TEXT = "영양제 +1"                       # 회복 아이템(영양제) 먹었을 때
@@ -213,10 +216,9 @@ try:
 except NameError:               # 주피터 노트북에서 실행할 때
     BASE_DIR = os.getcwd()
 IMG_DIR = os.path.join(BASE_DIR, "케인밈")
-CONVEYOR_SPEED = 400.0          # 런닝머신 속도 (마하 9! 내 이동 속도 380보다 빠름 → 점프로 버티기)
-CONVEYOR_HOLE = 110             # 런닝머신 패턴 때 양쪽 끝 바닥 없는 폭
 BULLET_SPEED = 1450.0           # 지하실 총알 (빠르고 작음)
-CHICKEN_SPEED = 560.0           # 지하실 치킨 (느리고 큼)
+CHICKEN_SPEED = 560.0           # 지하실 배급 치킨 (느리고 큼)
+HAMMER_SPEED = 820.0            # 지하실 상황극 망치 (중간)
 BEST_FILE = os.path.join(BASE_DIR, "kane_dodge_best.txt")
 
 
@@ -357,8 +359,8 @@ SOUND_FILES = {
     "switch": "변화구", "ye": "예", "chunjat": "춘잣", "dash": "슈슉", "drip": "누수", "splash": "첨벙",
     "tennis": "테니스공", "boom": "코발진", "thud": "쿵", "scatter": "유링게숭", "roach": "바퀴",
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
-    "glare": "하지말랬지", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
-    "chair": "의자자님", "flood": "물차오름", "wave": "파도", "gun": "총", "chicken": "치킨",
+    "glare": "하지말랬지", "tongue": "혀짤", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
+    "chair": "의자자님", "flood": "물차오름", "wave": "파도", "gun": "총", "hammer": "망치", "chicken": "치킨",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -441,10 +443,12 @@ def _make_sounds():
         "wave": _mix((0, sy(0.6, 1, 1, "sine", 0.3, attack=0.15, decay=1.6, noise=1.0)), (0.05, sy(0.4, 200, 90, "sine", 0.25, decay=1.5))),
         "gun": _mix((0, sy(0.12, 1, 1, "sine", 0.45, decay=3.0, noise=1.0)), (0, sy(0.15, 160, 50, "sine", 0.5, decay=2.0)),
                     (0.02, sy(0.05, 1800, 700, "square", 0.08, decay=1.5))),
+        "hammer": _mix((0, sy(0.18, 1, 1, "sine", 0.2, attack=0.04, decay=1.2, noise=1.0)), (0.02, sy(0.25, 120, 60, "sine", 0.3, decay=1.5))),
         "chicken": _mix(*[(i * 0.03, sy(0.025, 1, 1, "sine", 0.25, noise=1.0, decay=0.4)) for i in range(5)],
                         (0, sy(0.35, 1, 1, "sine", 0.18, attack=0.05, decay=1.5, noise=1.0))),
         "chair": _mix(*[(i * 0.05, sy(0.03, 1, 1, "sine", 0.22, noise=1.0, decay=0.6)) for i in range(6)],
                       (0, sy(0.3, 180, 120, "square", 0.08, decay=1.0))),
+        "tongue": sy(0.22, 1, 1, "sine", 0.16, attack=0.02, decay=1.4, noise=1.0),
         "glare": _mix((0, sy(0.45, 220, 900, "saw", 0.13, attack=0.05, decay=0.4, vib=12)), (0, sy(0.45, 110, 450, "square", 0.07, attack=0.05, decay=0.4))),
     }
 
@@ -973,69 +977,37 @@ def draw_person(s, x, foot_y, h, color, age=0.0, moving=False, face=1, flash=Fal
 
 
 class Chaser(Hazard):
-    """춘잣맨: 옆에서 돌진 → 멈춰서 따라옴 → 가끔 '춘잣!' 하고 퀵무브"""
+    """춘잣맨: 화면 끝에서 "춘잣!" (반짝) → 퀵무브로 정류장 사람들 사이를 휙 새치기하며 지나감 (점프로 넘기)"""
 
-    def __init__(self, side, stop_x, speed):
+    def __init__(self, side, tell=0.45, speed=950):
         self.w, self.h = 40, 62
-        self.x = -40 if side < 0 else W + 40
-        self.y = FLOOR_Y
         self.dir = -side
-        self.vx = self.dir * 950
-        self.stop_x = stop_x
+        self.x = 26 if side < 0 else W - 26
+        self.y = FLOOR_Y
+        self.vx = 0.0
         self.speed = speed
-        self.state = "enter"
-        self.t = 0.0
-        self.cool = random.uniform(1.2, 2.0)
+        self.state, self.t = "tell", tell
         self.age = 0.0
 
     @property
     def rect(self):
         return pygame.Rect(int(self.x - self.w / 2), int(self.y - self.h), self.w, self.h)
 
-    def leave(self):
-        self.state = "leave"
-        self.dir = -1 if self.x < W / 2 else 1
-        self.vx = self.dir * 950
+    @property
+    def harmful(self):
+        return self.state == "dash"
 
     def update(self, g, dt):
         self.age += dt
-        if self.state == "enter":
-            self.x += self.vx * dt
-            if (self.dir > 0 and self.x >= self.stop_x) or (self.dir < 0 and self.x <= self.stop_x):
-                self.state, self.vx = "chase", 0.0
-        elif self.state == "chase":
-            d = g.px - self.x
-            want = (1 if d > 0 else -1) * self.speed if abs(d) > 8 else 0.0
-            self.vx += (want - self.vx) * min(1, dt * 5)
-            for o in g.hazards:                      # 서로 너무 겹치지 않게
-                if o is not self and isinstance(o, Chaser) and o.state != "leave" and abs(o.x - self.x) < 34:
-                    self.vx += (1 if self.x >= o.x else -1) * 120
-            if abs(self.vx) > 5:
-                self.dir = 1 if self.vx > 0 else -1
-            self.x += self.vx * dt
-            self.cool -= dt
-            if self.cool <= 0 and abs(d) < 620:
-                self.state, self.t = "tell", 0.45
-                self.dir = 1 if d > 0 else -1
-                g.popup("춘잣!", clamp(self.x, 60, W - 60), self.y - self.h - 26, (255, 230, 90), 26, 0.6)
-                g.sfx("chunjat")
-        elif self.state == "tell":
+        if self.state == "tell":
             self.t -= dt
             if self.t <= 0:
-                self.state, self.t = "dash", 0.3
-                self.vx = self.dir * 920
-        elif self.state == "dash":
-            self.x += self.vx * dt
-            self.t -= dt
-            if self.t <= 0:
-                self.state, self.vx = "chase", 0.0
-                self.cool = random.uniform(2.2, 3.4)
+                self.state, self.vx = "dash", self.dir * self.speed
+                g.sfx("dash")
         else:
             self.x += self.vx * dt
             if self.x < -80 or self.x > W + 80:
                 self.dead = True
-        if self.state in ("chase", "tell", "dash"):
-            self.x = clamp(self.x, self.w / 2, W - self.w / 2)
 
     def draw(self, g, s):
         r = self.rect
@@ -1047,16 +1019,49 @@ class Chaser(Hazard):
         if pic is not None:
             s.blit(pygame.transform.flip(pic, self.dir < 0, False), r.topleft)
         else:
-            moving = self.state != "tell" and abs(self.vx) > 20
-            draw_person(s, self.x, self.y, self.h, PINK, self.age, moving, self.dir,
+            draw_person(s, self.x, self.y, self.h, PINK, self.age, self.state == "dash", self.dir,
                         flash=self.state == "tell" and int(self.age * 16) % 2 == 0)
-        if self.state in ("enter", "dash"):
+        if self.state == "dash":
             for i in range(3):
                 yy = r.y + 14 + i * 16
                 pygame.draw.line(s, (255, 200, 225), (r.centerx - self.dir * (30 + i * 8), yy), (r.centerx - self.dir * (60 + i * 14), yy), 2)
 
     def hit(self, rect):
-        return self.rect.inflate(-10, -6).colliderect(rect)
+        return self.state == "dash" and self.rect.inflate(-10, -6).colliderect(rect)
+
+    def leave(self):
+        if self.state == "tell":
+            self.dead = True
+
+
+class Crowd(Hazard):
+    """동인천역 앞 버스 정류장: 줄 안 서고 뭉탱이로 서 있는 사람들 (안 아픔, 배경)"""
+    harmful = False
+
+    def __init__(self):
+        self.people = [(W * 0.3 + i * 62 + random.uniform(-12, 12), random.uniform(44, 56)) for i in range(7)]
+        self.age = 0.0
+        self.k = 0.0                 # 나타나기/사라지기
+        self.leaving = False
+
+    def leave(self):
+        self.leaving = True
+
+    def update(self, g, dt):
+        self.age += dt
+        self.k = clamp(self.k + (-dt if self.leaving else dt) * 3, 0, 1)
+        if self.leaving and self.k <= 0:
+            self.dead = True
+
+    def draw(self, g, s):
+        if self.k <= 0:
+            return
+        sx = int(W * 0.3 - 70)                                   # 정류장 표지판
+        pygame.draw.line(s, PLATFORM_COLOR, (sx, FLOOR_Y), (sx, FLOOR_Y - 110), 3)
+        pygame.draw.rect(s, PLATFORM_COLOR, (sx - 22, FLOOR_Y - 140, 44, 30), 2, border_radius=6)
+        draw_label(s, "버스", pygame.Rect(sx - 22, FLOOR_Y - 140, 44, 30))
+        for x, h in self.people:
+            draw_person(s, x, FLOOR_Y, h * self.k, PLATFORM_COLOR, self.age, False, 1)
 
 
 class Drop(Hazard):
@@ -1234,23 +1239,50 @@ def thick_line(s, color, p0, p1, w):
                                    (p1[0] - nx, p1[1] - ny), (p0[0] - nx, p0[1] - ny)])
 
 
+class Tongue(Box):
+    """밈 3: 혀 짤 (케인 혀를 길~게 늘인 짤). 카페 댓글 도배처럼 위에서 아래로 스크롤돼서 내려옴"""
+
+    def __init__(self, x, vy, h=300):
+        super().__init__(x, -h / 2, 64, h, vy=vy, img="tongue", shatter=False)
+
+    def update(self, g, dt):
+        super().update(g, dt)
+        if self.y - self.h / 2 > FLOOR_Y:
+            self.dead = True
+
+    def draw(self, g, s):
+        r = self.rect
+        pic = meme_image("tongue", r.w, r.h)
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
+        pygame.draw.rect(s, PINK, r, 3, border_radius=6)                     # 짤 테두리
+        face = pygame.Rect(r.x + 8, r.y + 8, r.w - 16, r.w - 16)             # 위쪽 얼굴
+        pygame.draw.ellipse(s, PINK_LIGHT, face, 3)
+        for sx in (-1, 1):
+            pygame.draw.circle(s, PINK_LIGHT, (face.centerx + sx * 10, face.centery - 4), 3)
+        tw = 22                                                             # 아래로 쭉 늘어난 혀
+        tongue = pygame.Rect(r.centerx - tw // 2, face.centery + 8, tw, r.bottom - 10 - face.centery - 8)
+        pygame.draw.rect(s, (255, 110, 140), tongue, border_radius=tw // 2)
+        pygame.draw.line(s, (200, 60, 100), (r.centerx, tongue.top + 8), (r.centerx, tongue.bottom - 12), 2)
+
+    def hit(self, rect):
+        return self.rect.inflate(-14, -10).colliderect(rect)
+
+
 class Glare(Hazard):
-    """밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 했지?!' → 눈에서 레이저 (얼굴은 안 아픔)"""
+    """밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 했지?!' (얼굴은 안 아픔). charge 동안 부들부들 → 버럭"""
     harmful = False
 
     def __init__(self, x, y, r=56):
         self.x, self.y, self.r = x, -r - 20.0, r
         self.tx, self.ty = x, y
-        self.charge = 0.0          # 레이저 모으는 중 (눈 빨개짐)
+        self.charge = 0.0          # 버럭 직전 (부들부들, 빨개짐)
         self.leaving = False
         self.age = 0.0
 
     def move_to(self, x):
         self.tx = x
-
-    def eyes(self):
-        e = self.r * 0.38
-        return [(self.x - e, self.y - self.r * 0.1), (self.x + e, self.y - self.r * 0.1)]
 
     def leave(self):
         self.leaving = True
@@ -1267,98 +1299,25 @@ class Glare(Hazard):
 
     def draw(self, g, s):
         r = self.r
-        x = self.x + (math.sin(self.age * 50) * 2 if self.charge > 0 else 0)
+        x = self.x + (math.sin(self.age * 50) * 3 if self.charge > 0 else 0)
         y = self.y
         hot = self.charge > 0 and int(self.age * 14) % 2 == 0
         pic = meme_image("laser", r * 2, r * 2)
         if pic is not None:
             s.blit(pic, (int(x - r), int(y - r)))
-        else:
-            dark = (25, 5, 12)
-            pygame.draw.circle(s, dark, (int(x), int(y)), r + 4)
-            pygame.draw.circle(s, (255, 70, 70) if hot else PINK_LIGHT, (int(x), int(y)), r)
-            e = r * 0.38
-            for sx in (-1, 1):                     # 버럭 눈썹
-                thick_line(s, dark, (x + sx * e * 1.55, y - r * 0.55), (x + sx * e * 0.3, y - r * 0.3), max(4, r // 7))
-                pygame.draw.circle(s, (255, 255, 255), (int(x + sx * e), int(y - r * 0.1)), int(r * 0.17))
-                pygame.draw.circle(s, dark, (int(x + sx * e), int(y - r * 0.08)), int(r * 0.08))
-            mouth = pygame.Rect(0, 0, int(r * 0.8), int(r * 0.48))   # 소리 지르는 입 + 혀
-            mouth.center = (int(x), int(y + r * 0.45))
-            pygame.draw.ellipse(s, (60, 8, 20), mouth)
-            tongue = pygame.Rect(0, 0, int(r * 0.46), int(r * 0.26))
-            tongue.midbottom = (mouth.centerx, mouth.bottom - 2)
-            pygame.draw.ellipse(s, (255, 110, 140), tongue)
-            pygame.draw.ellipse(s, dark, mouth, 3)
-        if self.charge > 0:                        # 눈에 레이저 모이는 중
-            for ex, ey in self.eyes():
-                ex += x - self.x
-                rr = int(r * 0.16 + (r * 0.12 if hot else r * 0.06))
-                pygame.draw.circle(s, (255, 40, 60), (int(ex), int(ey)), rr)
-                pygame.draw.circle(s, (255, 230, 230), (int(ex), int(ey)), max(2, rr // 2))
-
-
-class EyeBeam(Hazard):
-    """눈에서 나가는 레이저: 얇은 빨간 선으로 조준 → 0.35초 발사"""
-
-    def __init__(self, src, eye, tx, ty, warn, active=0.35, width=24):
-        self.src, self.eye = src, eye
-        x0, y0 = src.eyes()[eye]
-        dx, dy = tx - x0, ty - y0
-        ln = math.hypot(dx, dy) or 1
-        self.ux, self.uy = dx / ln, dy / ln            # 조준한 방향은 고정
-        self.warn, self.active, self.width = warn, active, width
-        self.t = 0.0
-
-    def ends(self):
-        x0, y0 = self.src.eyes()[self.eye]
-        ln = (FLOOR_Y - y0) / self.uy if self.uy > 0.05 else 2000
-        ln = min(ln, 2000)
-        return (x0, y0), (x0 + self.ux * ln, y0 + self.uy * ln)
-
-    @property
-    def firing(self):
-        return self.warn <= self.t < self.warn + self.active
-
-    @property
-    def harmful(self):
-        return self.firing
-
-    def update(self, g, dt):
-        was = self.firing
-        self.t += dt
-        if not was and self.firing:
-            g.shake = max(g.shake, 0.3)
-            g.sfx("zap")
-            p1 = self.ends()[1]
-            g.burst(p1[0], p1[1] - 4, PINK, 10)
-        if self.t > self.warn + self.active + 0.2:
-            self.dead = True
-
-    def draw(self, g, s):
-        p0, p1 = self.ends()
-        if self.t < self.warn:
-            blink = int(self.t * 16) % 2
-            with raw_colors():                   # 조준선 = 빨간 경고
-                thick_line(s, (255, 40, 90) if blink else (255, 150, 185), p0, p1, 2 + 4 * self.t / self.warn)
-                pygame.draw.circle(s, (255, 40, 90), (int(p1[0]), int(p1[1])), 10, 2)
-        elif self.firing:
-            w = self.width * (1 - (self.t - self.warn) / self.active * 0.3)
-            thick_line(s, (150, 20, 70), p0, p1, w * 1.7)
-            thick_line(s, PINK, p0, p1, w)
-            thick_line(s, (255, 255, 255), p0, p1, w * 0.35)
-            pygame.draw.circle(s, (255, 255, 255), (int(p0[0]), int(p0[1])), int(w * 0.55))
-        else:
-            k = max(0.0, 1 - (self.t - self.warn - self.active) / 0.2)
-            if k > 0:
-                thick_line(s, (255, 140, 180), p0, p1, self.width * 0.4 * k)
-
-    def hit(self, r):
-        if not self.firing:
-            return False
-        (x0, y0), (x1, y1) = self.ends()
-        dx, dy = x1 - x0, y1 - y0
-        k = clamp(((r.centerx - x0) * dx + (r.centery - y0) * dy) / (dx * dx + dy * dy or 1), 0, 1)
-        return circle_rect_hit(x0 + dx * k, y0 + dy * k, self.width * 0.42, r)
+            return
+        dark = (25, 5, 12)
+        pygame.draw.circle(s, dark, (int(x), int(y)), r + 4)
+        pygame.draw.circle(s, (255, 70, 70) if hot else PINK_LIGHT, (int(x), int(y)), r)
+        e = r * 0.38
+        for sx in (-1, 1):                     # 버럭 눈썹
+            thick_line(s, dark, (x + sx * e * 1.55, y - r * 0.55), (x + sx * e * 0.3, y - r * 0.3), max(4, r // 7))
+            pygame.draw.circle(s, (255, 255, 255), (int(x + sx * e), int(y - r * 0.1)), int(r * 0.17))
+            pygame.draw.circle(s, dark, (int(x + sx * e), int(y - r * 0.08)), int(r * 0.08))
+        mouth = pygame.Rect(0, 0, int(r * 0.8), int(r * 0.48))   # 소리 지르는 입
+        mouth.center = (int(x), int(y + r * 0.45))
+        pygame.draw.ellipse(s, (60, 8, 20), mouth)
+        pygame.draw.ellipse(s, dark, mouth, 3)
 
 
 class Train(Hazard):
@@ -1601,7 +1560,7 @@ class Paper(Hazard):
 
 
 class Chair(Hazard):
-    """의자자님: 바퀴 달린 의자가 런닝머신 타고 데굴데굴 (점프로 넘기)"""
+    """의자자님: 바퀴 달린 의자. speed 0이면 그 자리에 앉아서 대리방송 중 (닿으면 아픔, 점프로 넘기)"""
 
     def __init__(self, side, speed):
         self.d = -1 if side > 0 else 1
@@ -1616,6 +1575,9 @@ class Chair(Hazard):
     @property
     def rect(self):
         return pygame.Rect(int(self.x - self.w / 2), int(self.y - self.h), self.w, self.h)
+
+    def leave(self):
+        self.speed = max(self.speed, 500.0)
 
     def update(self, g, dt):
         self.age += dt
@@ -1650,10 +1612,10 @@ class Chair(Hazard):
 
 
 class Armrest(Box):
-    """느타리리님 (의자 팔걸이): 위에서 떨어짐"""
+    """느타리리님 (의자 팔걸이): 위에서 떨어짐. size로 크게 (느타리리님이 더 자라났다)"""
 
-    def __init__(self, x, vy=900):
-        super().__init__(x, -40, 56, 50, vy=vy, img="armrest")
+    def __init__(self, x, vy=900, size=1.0):
+        super().__init__(x, -40 * size, 56 * size, 50 * size, vy=vy, img="armrest")
 
     def draw(self, g, s):
         r = self.rect
@@ -1801,13 +1763,13 @@ class Gun(Hazard):
 
 
 class Bullet(Hazard):
-    """총알/치킨: 위에서 아래로 쭉. target 발판이 있으면 거기 박혀서 발판이 무너짐
-    총알은 빠르고 작음, 치킨은 느리고 큼"""
+    """총알/망치/치킨: 위에서 아래로 쭉. target 발판이 있으면 거기 박혀서 발판이 무너짐
+    상황극 총알은 빠르고 작음, 상황극 망치는 중간, 배급 치킨은 느리고 큼"""
 
     def __init__(self, x, y, target=None, kind="bullet"):
         self.x, self.y, self.target, self.kind = x, y, target, kind
-        self.speed = BULLET_SPEED if kind == "bullet" else CHICKEN_SPEED
-        self.w, self.h = (8, 22) if kind == "bullet" else (34, 50)
+        self.speed = {"bullet": BULLET_SPEED, "hammer": HAMMER_SPEED}.get(kind, CHICKEN_SPEED)
+        self.w, self.h = {"bullet": (8, 22), "hammer": (30, 46)}.get(kind, (34, 50))
         self.age = 0.0
 
     @property
@@ -1831,7 +1793,21 @@ class Bullet(Hazard):
 
     def draw(self, g, s):
         r = self.rect
-        if self.kind == "chicken":                      # 치킨 다리 (빙글빙글)
+        if self.kind == "hammer":                       # 상황극 망치 (빙글빙글)
+            ang = self.age * 10
+            pic = meme_image("hammer", 50, 50)
+            if pic is not None:
+                p2 = pygame.transform.rotate(pic, -math.degrees(ang))
+                s.blit(p2, p2.get_rect(center=r.center))
+                return
+            c, sn = math.cos(ang), math.sin(ang)
+            rot = lambda px, py: (r.centerx + px * c - py * sn, r.centery + px * sn + py * c)
+            thick_line(s, (180, 130, 80), rot(0, 22), rot(0, -10), 7)            # 자루
+            head = [rot(-16, -10), rot(16, -10), rot(16, -24), rot(-16, -24)]     # 머리
+            pygame.draw.polygon(s, (150, 150, 165), head)
+            pygame.draw.polygon(s, (220, 220, 230), head, 2)
+            return
+        if self.kind == "chicken":                      # 배급 치킨 다리 (빙글빙글)
             ang = self.age * 8
             pic = meme_image("chicken", 52, 52)
             if pic is not None:
@@ -1969,7 +1945,7 @@ class Game:
         return self.add(Warn(rect, t, circle))
 
     def say(self, i, dur=2.2):
-        lines = PATTERN_TEXT[self.pattern_key]["lines"]
+        lines = self.pattern_lines
         if lines:
             self.subtitle = [lines[min(i, len(lines) - 1)], dur]
 
@@ -2053,65 +2029,84 @@ class Game:
         self.add(Later(lead, lambda: Box(x, -50, 80, 80, vy=1000, label=self.word(), img="rain"), "ye"))
 
     def p_charge(self):
-        """밈 2: 춘잣! 옆에서 돌진한 사람이 안 사라지고 계속 따라옴 (5명 되면 끝)"""
+        """밈 2: 춘잣! 버스 정류장에 사람들이 뭉탱이로 서 있는데, 춘잣맨이 "지 혼자!" 퀵무브로 사이를 휙 새치기
+        마지막은 3연속 춘잣"""
         self.say(0)
-        runners = []
-        for i in range(5):
-            side = random.choice((-1, 1))
-            self.warn((0, FLOOR_Y - 62, W, 62), 0.7)
-            yield 0.7
-            stop = random.uniform(W * 0.25, W * 0.75)
-            runners.append(self.add(Chaser(side, stop, random.uniform(120, 175))))
+        crowd = self.add(Crowd())
+        yield 0.6
+        side = random.choice((-1, 1))
+        for i in range(6):
+            if i == 3:
+                self.say(1)                        # 빠르게 춘잣!
+            tell = 0.7 if i < 3 else 0.45
+            self.warn((0, FLOOR_Y - 62, W, 62), tell)
+            self.add(Chaser(side, tell))
             self.popup("춘잣!", 70 if side < 0 else W - 70, FLOOR_Y - 100, (255, 230, 90), 30, 0.8)
             self.sfx("chunjat")
-            yield 2.4
-            if i == 1:
-                self.say(1)
-            if i == 3:
-                self.say(2)
+            yield tell + 1.2
+            side = random.choice((-1, 1))
+        self.say(2)                                # 퀵무브로 춘잣! (3연속)
+        self.warn((0, FLOOR_Y - 62, W, 62), 0.6)
+        for k in range(3):
+            self.add(Chaser(side, 0.6 + k * 0.62))
+        self.popup("3연속 춘잣!", W / 2, FLOOR_Y - 130, (255, 230, 90), 34, 1.2)
+        self.sfx("chunjat")
         yield 3.0
-        for r in runners:
-            r.leave()
-        self.sfx("dash")
-        yield 1.2
-
-    def p_laser(self):
-        """밈 3: 너 내가 이런 거 하지 말라고 했지?! 화난 얼굴이 나를 노려보다가 눈에서 레이저"""
-        self.say(0)
-        face = self.add(Glare(W / 2, 178))
-        yield 0.8
-        for rnd in range(3):                       # 나를 조준해서 발사
-            self.eye_laser(face, 0.85 - rnd * 0.1)
-            yield 1.35 - rnd * 0.1
-            face.move_to(random.uniform(150, W - 150))
-            yield 0.35
-        self.say(1)
-        for i in range(3):                         # 빠르게 연속
-            self.eye_laser(face, 0.55)
-            yield 0.8
-        yield 0.4
-        self.say(2)
-        face.move_to(170)                          # 둘이서 같이
-        face2 = self.add(Glare(W - 170, 178))
-        yield 0.8
-        for i in range(2):
-            self.eye_laser(face, 0.8)
-            self.eye_laser(face2, 0.8)
-            yield 1.4
-        face.leave()
-        face2.leave()
+        crowd.leave()
         yield 0.6
 
-    def eye_laser(self, face, warn):
-        """얼굴의 두 눈에서 지금 내 위치로 조준"""
-        tx, ty = self.px, self.py - PLAYER_SIZE / 2
-        face.charge = warn
-        for i in range(2):
-            self.add(EyeBeam(face, i, tx, ty, warn))
-        self.sfx("glare")
+    def p_laser(self):
+        """밈 3: 너 내가 이런 거 하지 말라고 했지?! 카페 댓글에 혀 짤이 도배돼서 스크롤처럼 내려옴 → 화난 얼굴이 버럭!
+        (버럭하면 바닥으로 충격파가 퍼지고 화면의 혀 짤은 싹 사라짐)"""
+        self.say(0)
+        for i in range(6):                         # ① 혀 짤 도배 (한 줄씩)
+            x = clamp(self.px + random.uniform(-90, 90), 50, W - 50) if i % 2 == 0 else random.uniform(50, W - 50)
+            self.tongue(x, 0.7, 520)
+            yield 0.55
+        yield 0.6
+        self.say(1)                                # ② 버럭!
+        face = self.add(Glare(W / 2, 170))
+        yield 0.5
+        yield from self.shout(face, 0.8, 1)
+        yield 0.8
+        for i in range(4):                         # ③ 더 빠르게, 두 줄씩
+            for x in (random.uniform(50, W / 2 - 40), random.uniform(W / 2 + 40, W - 50)):
+                self.tongue(x, 0.6, 640)
+            yield 0.75
+        self.say(2)
+        face.move_to(clamp(self.px, 150, W - 150))
+        yield 0.3
+        yield from self.shout(face, 0.7, 2)        # 마지막은 두 번 연속 버럭
+        face.leave()
+        yield 1.0
+
+    def tongue(self, x, warn, vy):
+        """x 줄에 혀 짤 하나 (세로 빨간 경고 → 위에서 스크롤돼서 내려옴)"""
+        self.warn((x - 34, 0, 68, FLOOR_Y), warn + 0.35)
+        self.add(Later(warn, lambda: Tongue(x, vy), "tongue"))
+
+    def shout(self, face, warn, times):
+        """화난 얼굴 부들부들 → 버럭! 혀 짤 싹 지우고 바닥 양쪽으로 충격파 (점프)"""
+        for k in range(times):
+            face.charge = warn
+            fx = face.tx
+            self.warn((0, FLOOR_Y - 50, W, 50), warn)
+            self.sfx("glare")
+            yield warn
+            for h in self.hazards:
+                if isinstance(h, Tongue):
+                    h.dead = True
+                    self.burst(h.x, clamp(h.y, 40, FLOOR_Y - 20), PINK, 6)
+            self.popup("하지 말라고 했지?!", fx, face.y + face.r + 30, (255, 90, 120), 30, 0.9)
+            self.shake = max(self.shake, 0.5)
+            self.sfx("thud")
+            self.add(Wave(fx - 20, -1, 560))
+            self.add(Wave(fx + 20, 1, 560))
+            yield 0.9
 
     def p_collapse(self):
-        """밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 상황극 총이랑 치킨이 위에서: 내 쪽으로, 또는 발판에 맞아서 무너뜨림"""
+        """밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 위에서 상황극 총·망치(원본: 망치와 총으로 처리), 배급 치킨이
+        내 쪽으로, 또는 발판에 맞아서 무너뜨림"""
         self.say(0)
         plats = [self.add_solid((90 + i * 230, 380 - (i % 2) * 55, 150, 16)) for i in range(4)]
         yield 0.4
@@ -2135,10 +2130,10 @@ class Game:
                 target = standing if standing and random.random() < 0.7 else random.choice(ok)
             if target:                            # 발판 쏘기 → 무너짐
                 x = target.rect.centerx + random.uniform(-40, 40)
-                self.shoot(x, 0.7, target, random.choice(("bullet", "chicken")))
+                self.shoot(x, 0.7, target, random.choice(("bullet", "hammer", "chicken")))
             if rnd >= 2:                          # 아무 데나 한 발 더
                 x = random.randrange(60, W - 60)
-                self.shoot(x, 0.75, None, "chicken" if rnd % 2 else "bullet")
+                self.shoot(x, 0.75, None, ("bullet", "hammer", "chicken")[rnd % 3])
             yield 1.45
             if rnd == 3:
                 self.say(2)
@@ -2156,11 +2151,11 @@ class Game:
         self.solids = [s for s in self.solids if s.is_floor]
 
     def shoot(self, x, warn, target=None, kind="bullet"):
-        """x 위치에 위에서 아래로 총알 or 치킨 한 개 (세로 빨간 경고 → 탕! / 휙!)"""
-        hw = 22 if kind == "bullet" else 32                # 치킨은 커서 경고도 두껍게
+        """x 위치에 위에서 아래로 총알 / 망치 / 배급 치킨 한 개 (세로 빨간 경고 → 탕! / 휙!)"""
+        hw = {"bullet": 22, "hammer": 28}.get(kind, 32)    # 큰 건 경고도 두껍게
         bottom = target.rect.top if target else FLOOR_Y
         start = 92.0 + 40 if kind == "bullet" else -40.0
-        speed = BULLET_SPEED if kind == "bullet" else CHICKEN_SPEED
+        speed = {"bullet": BULLET_SPEED, "hammer": HAMMER_SPEED}.get(kind, CHICKEN_SPEED)
         self.warn((x - hw, 0, hw * 2, bottom), warn + (bottom - start) / speed)   # 떨어지는 동안도 표시
         if kind == "bullet":
             gun = self.add(Gun(x, warn))
@@ -2170,7 +2165,9 @@ class Game:
                 return Bullet(x, start, target)
             self.add(Later(warn, fire, "gun"))
         else:
-            self.add(Later(warn, lambda: Bullet(x, start, target, "chicken"), "chicken"))
+            if kind == "chicken":
+                self.popup("배급!", x, 60, (255, 220, 140), 24, 0.9)
+            self.add(Later(warn, lambda: Bullet(x, start, target, kind), kind))
 
     def p_stomp(self):
         """밈 5: 큰 얼굴이 내 위로 쿵! 충격파는 점프"""
@@ -2209,36 +2206,42 @@ class Game:
         yield 3.5
 
     def p_conveyor(self):
-        """밈 7: 의자자님. 런닝머신 마하 9 + 양쪽 끝은 바닥 없음. 의자자님 점프로 넘고 느타리리님 피하기"""
-        self.say(0)
-        floor = self.solids[0]
-        self.warn((0, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0)
-        self.warn((W - CONVEYOR_HOLE, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0)
-        self.popup("양쪽 끝 조심!", W / 2, FLOOR_Y - 60, (255, 200, 120), 30, 1.2)
-        self.basement_text = False                 # 여기는 지하실 아님
+        """밈 7: 의자자님. 케인이 자리 비우면 의자자님이 대리방송 → 도네가 쉼 없이 들어옴(위에서 떨어짐)
+        → 집 다녀오기: 마하 9 (케인이 엄청 빠르게 돌아옴) → 느타리리님(팔걸이)이 점점 더 자라나서 떨어짐"""
+        self.say(0)                                # 의자자님 한판 해요
+        cx = W * 0.25 if self.px > W / 2 else W * 0.75   # 내가 없는 쪽에 의자자님이 앉아 있음
+        self.warn((cx - 34, FLOOR_Y - 66, 68, 66), 0.8)
+        yield 0.8
+        chair = self.add(Chair(1, 0.0))
+        chair.x, chair.seen_floor = cx, True
+        self.popup("대리방송 중", cx, FLOOR_Y - 90, (255, 220, 120), 26, 1.4)
         yield 1.0
-        floor.rect = pygame.Rect(CONVEYOR_HOLE, FLOOR_Y, W - CONVEYOR_HOLE * 2, H - FLOOR_Y)
-        self.burst(CONVEYOR_HOLE, FLOOR_Y, PLATFORM_COLOR, 10)
-        self.burst(W - CONVEYOR_HOLE, FLOOR_Y, PLATFORM_COLOR, 10)
-        for rnd in range(2):
-            d = random.choice((-1, 1))
-            self.conveyor = 0.0
-            self.popup("<<<<<" if d < 0 else ">>>>>", W / 2, FLOOR_Y + 40, (255, 220, 120), 40, 1.0)
+        for i in range(7):                         # 도네가 쉼 없이 들어옴
+            x = clamp(self.px + random.uniform(-60, 60), 60, W - 60) if i % 2 == 0 else random.uniform(60, W - 60)
+            self.warn((x - 30, 0, 60, FLOOR_Y), 0.7)
+            self.add(Later(0.6, lambda x=x: Box(x, -30, 64, 34, vy=820, label=self.word()), "coin"))
+            yield 0.5
+        yield 0.6
+        self.say(1)                                # 집 다녀오기: 마하 9
+        for k in range(3):
+            side = random.choice((-1, 1))
+            self.warn((0, FLOOR_Y - 52, W, 52), 0.7)
+            self.popup("마하 9", 90 if side < 0 else W - 90, FLOOR_Y - 90, (150, 210, 255), 28, 0.8)
+            yield 0.7
+            self.add(Runner(side, 1500))
+            self.sfx("dash")
+            yield 0.9
+        self.say(2)                                # 느타리리님이 더 자라났다
+        for k, size in enumerate((1.0, 1.6, 2.3)):
+            fx = clamp(self.px, 70 * size, W - 70 * size)
+            self.warn((fx - 30 * size, 0, 60 * size, FLOOR_Y), 0.95)
+            yield 0.55
+            self.add(Armrest(fx, vy=1100, size=size))
+            self.sfx("chair")
             yield 1.0
-            self.conveyor = d * CONVEYOR_SPEED
-            for i in range(5):
-                self.add(Chair(1 if d < 0 else -1, CONVEYOR_SPEED + 240))
-                self.sfx("chair")
-                fx = random.randrange(CONVEYOR_HOLE + 40, W - CONVEYOR_HOLE - 40)
-                self.warn((fx - 30, 0, 60, FLOOR_Y), 0.95)   # 떨어지는 동안에도 표시 남아있게
-                yield 0.55
-                self.add(Armrest(fx, vy=1300))
-                yield 0.6
-            self.say(1 + rnd)
-        self.conveyor = 0.0
-        yield 1.0
-        floor.rect = pygame.Rect(0, FLOOR_Y, W, H - FLOOR_Y)
-        yield 0.3
+        chair.speed = 500.0                        # 의자자님 퇴근
+        self.sfx("chair")
+        yield 1.2
 
     def p_bomb(self):
         """밈 8: 폭탄이 터지면서 사방으로"""
@@ -2487,7 +2490,8 @@ class Game:
             yield 0.4
             side = -side
         yield 0.2
-        d = random.choice((-1, 1))                       # ④ 마지막 큰 파도 (점프!)
+        self.say(3)                                     # ④ 마지막 큰 파도 (점프!)
+        d = random.choice((-1, 1))
         self.warn((0, 260, 90, 172) if d > 0 else (W - 90, 260, 90, 172), 1.0)
         self.popup(">>>" if d > 0 else "<<<", 70 if d > 0 else W - 70, 230, (150, 210, 255), 34, 1.0)
         yield 1.0
@@ -2531,6 +2535,8 @@ class Game:
         self.last_keys.append(key)
         self.pattern_key = key
         self.pattern_name = PATTERN_TEXT[key]["name"]
+        ls = PATTERN_TEXT[key]["lines"]           # 대사 세트가 여러 개면 이번 판에 쓸 세트 하나 고르기
+        self.pattern_lines = random.choice(ls) if ls and isinstance(ls[0], list) else ls
         self.pattern_name_t = 2.2
         self.pattern_hit = False
         self.pattern = getattr(self, "p_" + key)()
@@ -2545,7 +2551,7 @@ class Game:
             s.gone, s.blink = False, 0.0
             s.rect = pygame.Rect(0, FLOOR_Y, W, H - FLOOR_Y)
         for h in self.hazards:
-            if isinstance(h, (Chaser, Roach, Glare, Hopper, Aircon)) and not h.dead:
+            if isinstance(h, (Chaser, Crowd, Chair, Roach, Glare, Hopper, Aircon)) and not h.dead:
                 h.leave()
         if not self.pattern_hit:
             bonus = WOW_BASE * (1 + int(self.score // 1250))

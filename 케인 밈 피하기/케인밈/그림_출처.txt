@@ -11,11 +11,10 @@
   bounce.png   = Tennis (공만 잘라냄)
   bomb.png     = Bomb
   roach.png    = Cockroach
-  kane.png     = Moai (쿵쿵 밈 정해지기 전 임시 얼굴)
   chair.png    = Chair
   gun.png      = Water pistol (총구가 아래로 가게 돌림)
   chicken.png  = Poultry leg
-  hantang.png  = Money-mouth face
+  hammer.png   = Hammer
   contract.png = Page facing up
 
   aircon.png   = Tabler Icons "air-conditioning" (MIT License)  https://github.com/tabler/tabler-icons
@@ -28,3 +27,6 @@
 안 넣은 것: rain.png, mung.png, roach_text.png
   이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
+
+뺀 것: kane.png(모아이), hantang.png(돈 입 얼굴)
+  케인 밈 원본이랑 상관없는 그림이라 뺌. 지금은 코드로 그린 기본 모양이 나와.

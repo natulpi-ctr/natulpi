@@ -43,17 +43,18 @@ const PATTERN_TEXT = {
   // 밈 1: 처음엔 보글보글(비눗방울)인 척하다가 → "변화구!" → 김성근 응원가 예예예 글자 비
   rain:     {name:"보글보글 한 판만~", name2:"변화구! 한화의 김성근 감독님 사랑해",
              lines:["한판마안~","보글보글~","한화의 김성근 감독님 사랑해","예 예 예 예예예","ㅖㅖㅖㅖㅖㅖ"], words:["예"]},
-  // 밈 2: 춘잣! 돌진한 사람이 안 사라지고 계속 따라옴 (5명까지)
+  // 밈 2: 춘잣! 버스 정류장에 뭉탱이로 서 있는 사람들 사이로 "지 혼자!" 퀵무브 새치기
   charge:   {name:"춘잣!",            lines:["춘잣!","빠르게 춘잣!","퀵무브로 춘잣!"], words:["춘잣"]},
-  // 밈 3: 화난 얼굴이 눈에서 레이저 (조준 → 발사)
+  // 밈 3: 카페 댓글에 혀 짤 도배(스크롤 방해) → 화난 얼굴이 버럭!
   laser:    {name:"너 내가 이런 거 하지 말라고 했지?!", lines:["너 내가...","이런 거 하지 말라고 했지?!","하지 말라고 했지?!!"], words:[]},
-  // 밈 4: 바닥이 꺼지면 아래는 지하실, 상황극 총이랑 치킨이 위에서 떨어짐 (발판 무너뜨림)
-  collapse: {name:"방음부스 지하실",  lines:["방음부스 지하실","대사 4-2","살려주세요"], words:["뚝"]},
-  stomp:    {name:"밈 5 (쿵쿵)",      lines:["대사 5-1","대사 5-2","대사 5-3"], words:["케인"]},
+  // 밈 4: 바닥이 꺼지면 아래는 지하실. 위에서 상황극 총·망치, 배급 치킨이 떨어짐 (발판 무너뜨림)
+  collapse: {name:"방음부스 지하실",  lines:["방음부스 지하실","꺼내주세요","살려주세요"], words:["뚝"]},
+  // 밈 5: 아직 밈 안 정함. 대사는 스틱 팔치녀(은평구 대지진)로 정할 때 쓰는 원본 대사
+  stomp:    {name:"밈 5 (쿵쿵)",      lines:["뭐 이런 게 다 있어?!","혼자 뭐하냐고 지금!","은평구 대지진!"], words:["케인"]},
   // 밈 6: 노란 테니스공
   bounce:   {name:"테니스공",         lines:["테니스공 무슨 색?","노란색!","연두색이라고!!"], words:[]},
-  // 밈 7: 의자자님 (런닝머신 속도 마하 9, 양쪽 끝은 바닥 없음)
-  conveyor: {name:"의자자님",         lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
+  // 밈 7: 의자자님 (케인 자리 비우면 의자자님이 대리방송 → 집 다녀오기: 마하 9 → 느타리리님이 더 자라났다)
+  conveyor: {name:"의자자님",         lines:["의자자님 한판 해요","집 다녀오기: 마하 9","느타리리님이 더 자라났다"], words:["도네"]},
   bomb:     {name:"코발진",           lines:["코발진!","뭐가 헉이야!","내가 알아서 한다구우우우웃!"], words:["헉"]},
   // 새 패턴: 뭉탱이 (무빙맨)
   mung:     {name:"뭉탱이",           lines:["뭉탱이로 있다가~","유링게숭","아이그냥"], words:["뭉","탱","이"]},
@@ -66,17 +67,17 @@ const PATTERN_TEXT = {
   hack:     {name:"클로버핏 비트코인 해킹", lines:["클로버핏 치트 다운로드 중...","해킹!!","코인이 날아간다~"], words:[]},
   // 새 패턴: 한탕이가 통통 → 채팅 헉 도배 → 계약서 팔랑팔랑
   contract: {name:"한탕이 / 계약서 깠다구", lines:["한탕이 등장!","헉 헉 헉 헉","계약서 깠다구!"], words:["헉"]},
-  // 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도)  ※ 대사는 아직 임시
-  leak:     {name:"누수",             lines:["대사 누수-1","대사 누수-2","대사 누수-3"], words:[]},
+  // 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도). 대사 = 누수 사건 직후 쏟아진 영도 키워드
+  leak:     {name:"누수",             lines:["누수","홍수","파도","워터파크"], words:[]},
 };
 const GAME_TITLE = "케인 밈 피하기";
 // 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
-const SPEED_STEPS = [
-  [2000, 1.2, "한국인이 좋아하는 속도!!"],
-  [3500, 1.4, "이건 못 참지!!"],
-  [5500, 1.6, "오우 제대로 놀아보자!!"],
-  [8000, 1.8, "굉장해 엄청나!!"],
-  [11000, 2.0, "이걸 깨는 사람이 있을까?!"],
+const SPEED_STEPS = [   // 자막은 전부 케인이 실제로 하는 말
+  [2000, 1.2, "이렇게 되면 무슨 현상 발생?"],
+  [3500, 1.4, "이런 현상 발생~"],
+  [5500, 1.6, "안 되겠네. 주캐 갑니다"],
+  [8000, 1.8, "초특급 역전 갑니다"],
+  [11000, 2.0, "마하 9"],
 ];
 const DANGER_TEXT = "체력 한 칸...";
 const HEAL_TEXT = "영양제 +1";                     // 회복 아이템(영양제) 먹었을 때
@@ -87,8 +88,8 @@ const PAUSE_TEXT = "왕잠시";                       // 일시정지
 
 // ───────── 게임 설정 ─────────
 const W = 1024, H = 576, FLOOR_Y = 496;   // 놀이터 크기 (좁게)
-const BULLET_SPEED = 1450, CHICKEN_SPEED = 560;   // 지하실 총알 (빠르고 작음) / 치킨 (느리고 큼)
-const CONVEYOR_SPEED = 400, CONVEYOR_HOLE = 110;   // 런닝머신 속도 (마하 9! 내 이동 380보다 빠름 → 점프로 버티기) / 양쪽 끝 바닥 없는 폭
+const BULLET_SPEED = 1450, HAMMER_SPEED = 820, CHICKEN_SPEED = 560;   // 지하실 상황극 총알 (빠르고 작음) / 상황극 망치 (중간) / 배급 치킨 (느리고 큼)
+const FALL_SPEED = {bullet: BULLET_SPEED, hammer: HAMMER_SPEED, chicken: CHICKEN_SPEED};
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
 const SCORE_PER_SEC = 25, WOW_BASE = 100;
 const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
@@ -268,6 +269,8 @@ function makeSounds() {
     coin: mix([0, sy(.07, 988, 988, "square", .13, {decay: .5})], [.07, sy(.22, 1319, 1319, "square", .13, {decay: 2})]),
     paper: sy(.18, 1, 1, "sine", .18, {attack: .03, decay: 1.5, noise: 1}),
     gun: mix([0, sy(.12, 1, 1, "sine", .45, {decay: 3, noise: 1})], [0, sy(.15, 160, 50, "sine", .5, {decay: 2})], [.02, sy(.05, 1800, 700, "square", .08, {decay: 1.5})]),
+    hammer: mix([0, sy(.18, 1, 1, "sine", .2, {attack: .04, decay: 1.2, noise: 1})], [.02, sy(.25, 120, 60, "sine", .3, {decay: 1.5})]),
+    tongue: sy(.22, 1, 1, "sine", .16, {attack: .02, decay: 1.4, noise: 1}),
     chicken: mix(...[0, 1, 2, 3, 4].map(i => [i * .03, sy(.025, 1, 1, "sine", .25, {noise: 1, decay: .4})]), [0, sy(.35, 1, 1, "sine", .18, {attack: .05, decay: 1.5, noise: 1})]),
     chair: mix(...[0, 1, 2, 3, 4, 5].map(i => [i * .05, sy(.03, 1, 1, "sine", .22, {noise: 1, decay: .6})]), [0, sy(.3, 180, 120, "square", .08, {decay: 1})]),
     flood: mix([0, sy(1.2, 1, 1, "sine", .22, {attack: .2, decay: 1.2, noise: 1})], [0, sy(1.2, 70, 50, "sine", .4, {attack: .2, decay: 1.2})]),
@@ -504,53 +507,41 @@ function drawPerson(x, fy, h, color, age = 0, moving = false, face = 1, flash = 
   const ex = x + face * hr * .35, er = Math.max(1, hr / 5);
   ctx.fillStyle = "#14141e"; circle(ex, hy - 1, er); circle(ex - face * hr * .55, hy - 1, er);
 }
-class Chaser {   // 춘잣맨: 옆에서 돌진 → 멈춰서 따라옴 → 가끔 '춘잣!' 하고 퀵무브
-  constructor(side, stopX, speed) {
-    Object.assign(this, {w: 40, h: 62, x: side < 0 ? -40 : W + 40, y: FLOOR_Y, dir: -side, stopX, speed, state: "enter", t: 0, cool: rnd(1.2, 2), age: 0, harmful: true});
-    this.vx = this.dir * 950;
-  }
+class Chaser {   // 춘잣맨: 화면 끝에서 "춘잣!" (반짝) → 퀵무브로 정류장 사람들 사이를 휙 새치기하며 지나감 (점프로 넘기)
+  constructor(side, tell = .45, speed = 950) { Object.assign(this, {w: 40, h: 62, dir: -side, x: side < 0 ? 26 : W - 26, y: FLOOR_Y, vx: 0, speed, state: "tell", t: tell, age: 0}); }
   get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
-  leave() { this.state = "leave"; this.dir = this.x < W / 2 ? -1 : 1; this.vx = this.dir * 950; }
+  get harmful() { return this.state === "dash"; }
+  leave() { if (this.state === "tell") this.dead = true; }
   update(g, dt) {
     this.age += dt;
-    if (this.state === "enter") {
-      this.x += this.vx * dt;
-      if ((this.dir > 0 && this.x >= this.stopX) || (this.dir < 0 && this.x <= this.stopX)) { this.state = "chase"; this.vx = 0; }
-    } else if (this.state === "chase") {
-      const d = g.px - this.x, want = Math.abs(d) > 8 ? (d > 0 ? 1 : -1) * this.speed : 0;
-      this.vx += (want - this.vx) * Math.min(1, dt * 5);
-      for (const o of g.hazards) if (o !== this && o instanceof Chaser && o.state !== "leave" && Math.abs(o.x - this.x) < 34) this.vx += (this.x >= o.x ? 1 : -1) * 120;   // 서로 너무 겹치지 않게
-      if (Math.abs(this.vx) > 5) this.dir = this.vx > 0 ? 1 : -1;
-      this.x += this.vx * dt;
-      this.cool -= dt;
-      if (this.cool <= 0 && Math.abs(d) < 620) {
-        this.state = "tell"; this.t = .45; this.dir = d > 0 ? 1 : -1;
-        g.popup("춘잣!", clamp(this.x, 60, W - 60), this.y - this.h - 26, "#ffe65a", 26, .6);
-        g.sfx("chunjat");
-      }
-    } else if (this.state === "tell") {
-      this.t -= dt;
-      if (this.t <= 0) { this.state = "dash"; this.t = .3; this.vx = this.dir * 920; }
-    } else if (this.state === "dash") {
-      this.x += this.vx * dt; this.t -= dt;
-      if (this.t <= 0) { this.state = "chase"; this.vx = 0; this.cool = rnd(2.2, 3.4); }
-    } else {
-      this.x += this.vx * dt;
-      if (this.x < -80 || this.x > W + 80) this.dead = true;
-    }
-    if (this.state === "chase" || this.state === "tell" || this.state === "dash") this.x = clamp(this.x, this.w / 2, W - this.w / 2);
+    if (this.state === "tell") { this.t -= dt; if (this.t <= 0) { this.state = "dash"; this.vx = this.dir * this.speed; g.sfx("dash"); } }
+    else { this.x += this.vx * dt; if (this.x < -80 || this.x > W + 80) this.dead = true; }
   }
   draw() {
     const r = this.rect;
     if (this.state === "tell") { ctx.fillStyle = "rgba(255,230,90,.35)"; ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 + 15, r.h / 2 + 15, 0, 0, 7); ctx.fill(); }
-    drawPerson(this.x, this.y, this.h, PINK, this.age, this.state !== "tell" && Math.abs(this.vx) > 20, this.dir, this.state === "tell" && Math.floor(this.age * 16) % 2 === 0);
-    if (this.state === "enter" || this.state === "dash") {
+    drawPerson(this.x, this.y, this.h, PINK, this.age, this.state === "dash", this.dir, this.state === "tell" && Math.floor(this.age * 16) % 2 === 0);
+    if (this.state === "dash") {
       ctx.strokeStyle = "#ffc8e1"; ctx.lineWidth = 2;
       const cx = r.x + r.w / 2;
       for (let i = 0; i < 3; i++) { const yy = r.y + 14 + i * 16; line(cx - this.dir * (30 + i * 8), yy, cx - this.dir * (60 + i * 14), yy); }
     }
   }
-  hit(b) { return overlap(inflate(this.rect, -10, -6), b); }
+  hit(b) { return this.state === "dash" && overlap(inflate(this.rect, -10, -6), b); }
+}
+class Crowd {   // 동인천역 앞 버스 정류장: 줄 안 서고 뭉탱이로 서 있는 사람들 (안 아픔, 배경)
+  constructor() { Object.assign(this, {people: [0, 1, 2, 3, 4, 5, 6].map(i => [W * .3 + i * 62 + rnd(-12, 12), rnd(44, 56)]), age: 0, k: 0, leaving: false, harmful: false}); }
+  leave() { this.leaving = true; }
+  update(g, dt) { this.age += dt; this.k = clamp(this.k + (this.leaving ? -dt : dt) * 3, 0, 1); if (this.leaving && this.k <= 0) this.dead = true; }
+  draw() {
+    if (this.k <= 0) return;
+    const sx = Math.floor(W * .3 - 70);   // 정류장 표지판
+    ctx.strokeStyle = PLAT; ctx.lineWidth = 3; line(sx, FLOOR_Y, sx, FLOOR_Y - 110);
+    ctx.lineWidth = 2; rrect(sx - 22, FLOOR_Y - 140, 44, 30, 6); ctx.stroke();
+    label("버스", R(sx - 22, FLOOR_Y - 140, 44, 30));
+    for (const [x, h] of this.people) drawPerson(x, FLOOR_Y, h * this.k, PLAT, this.age, false, 1);
+  }
+  hit() { return false; }
 }
 class Drop {   // 누수 물방울: 발판에 떨어지면 그 발판이 무너짐
   constructor(x, target = null, vy = 760) { Object.assign(this, {x, y: -24, vy, target, age: 0, harmful: true}); }
@@ -639,10 +630,23 @@ class Roach {   // 바퀴벌레: 바닥을 막 기어다니다가 갑자기 방�
 function thickLine(color, x0, y0, x1, y1, w) {   // 두꺼운 선 (기울어진 레이저용)
   ctx.strokeStyle = color; ctx.lineWidth = Math.max(.5, w); ctx.lineCap = "butt"; line(x0, y0, x1, y1);
 }
-class Glare {   // 밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 했지?!' → 눈에서 레이저 (얼굴은 안 아픔)
+class Tongue extends Box {   // 밈 3: 혀 짤 (케인 혀를 길~게 늘인 짤). 카페 댓글 도배처럼 위에서 아래로 스크롤돼서 내려옴
+  constructor(x, vy, h = 300) { super(x, -h / 2, 64, h, {vy, shatter: false}); }
+  update(g, dt) { super.update(g, dt); if (this.y - this.h / 2 > FLOOR_Y) this.dead = true; }
+  draw() {
+    const r = this.rect, fw = r.w - 16, fx = r.x + 8 + fw / 2, fy = r.y + 8 + fw / 2;
+    ctx.strokeStyle = PINK; ctx.lineWidth = 3; rrect(r.x, r.y, r.w, r.h, 6); ctx.stroke();   // 짤 테두리
+    ctx.strokeStyle = PINK_LIGHT; ctx.beginPath(); ctx.ellipse(fx, fy, fw / 2, fw / 2, 0, 0, 7); ctx.stroke();   // 위쪽 얼굴
+    ctx.fillStyle = PINK_LIGHT; circle(fx - 10, fy - 4, 3); circle(fx + 10, fy - 4, 3);
+    const tw = 22, top = fy + 8, bot = r.y + r.h - 10;   // 아래로 쭉 늘어난 혀
+    ctx.fillStyle = "#ff6e8c"; rrect(fx - tw / 2, top, tw, bot - top, tw / 2); ctx.fill();
+    ctx.strokeStyle = "#c83c64"; ctx.lineWidth = 2; line(fx, top + 8, fx, bot - 12);
+  }
+  hit(b) { return overlap(inflate(this.rect, -14, -10), b); }
+}
+class Glare {   // 밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 했지?!' (얼굴은 안 아픔). charge 동안 부들부들 → 버럭
   constructor(x, y, r = 56) { Object.assign(this, {x, y: -r - 20, r, tx: x, ty: y, charge: 0, leaving: false, age: 0, harmful: false}); }
   moveTo(x) { this.tx = x; }
-  eyes() { const e = this.r * .38; return [[this.x - e, this.y - this.r * .1], [this.x + e, this.y - this.r * .1]]; }
   leave() { this.leaving = true; this.ty = -this.r * 3; }
   update(g, dt) {
     this.age += dt; this.charge = Math.max(0, this.charge - dt);
@@ -651,7 +655,7 @@ class Glare {   // 밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 
     if (this.leaving && this.y < -this.r * 2) this.dead = true;
   }
   draw() {
-    const r = this.r, jit = this.charge > 0 ? Math.sin(this.age * 50) * 2 : 0, x = this.x + jit, y = this.y;
+    const r = this.r, jit = this.charge > 0 ? Math.sin(this.age * 50) * 3 : 0, x = this.x + jit, y = this.y;
     const hot = this.charge > 0 && Math.floor(this.age * 14) % 2 === 0, dark = "#19050c", e = r * .38;
     ctx.fillStyle = dark; circle(x, y, r + 4);
     ctx.fillStyle = hot ? "#ff4646" : PINK_LIGHT; circle(x, y, r);
@@ -660,57 +664,11 @@ class Glare {   // 밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 
       ctx.fillStyle = "#fff"; circle(x + sx * e, y - r * .1, r * .17);
       ctx.fillStyle = dark; circle(x + sx * e, y - r * .08, r * .08);
     }
-    const mw = r * .8, mh = r * .48, my = y + r * .45;   // 소리 지르는 입 + 혀
+    const mw = r * .8, mh = r * .48, my = y + r * .45;   // 소리 지르는 입
     ctx.fillStyle = "#3c0814"; ctx.beginPath(); ctx.ellipse(x, my, mw / 2, mh / 2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ff6e8c"; ctx.beginPath(); ctx.ellipse(x, my + mh / 2 - 2 - r * .13, r * .23, r * .13, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, my, mw / 2, mh / 2, 0, 0, 7); ctx.stroke();
-    if (this.charge > 0) for (const [ex, ey] of this.eyes()) {   // 눈에 레이저 모이는 중
-      const rr = r * .16 + (hot ? r * .12 : r * .06);
-      ctx.fillStyle = "#ff283c"; circle(ex + jit, ey, rr);
-      ctx.fillStyle = "#ffe6e6"; circle(ex + jit, ey, Math.max(2, rr / 2));
-    }
   }
   hit() { return false; }
-}
-class EyeBeam {   // 눈에서 나가는 레이저: 얇은 빨간 선으로 조준 → 0.35초 발사
-  constructor(src, eye, tx, ty, warn, active = .35, width = 24) {
-    const [x0, y0] = src.eyes()[eye], dx = tx - x0, dy = ty - y0, ln = Math.hypot(dx, dy) || 1;
-    Object.assign(this, {src, eye, ux: dx / ln, uy: dy / ln, warn, active, width, t: 0});   // 조준한 방향은 고정
-  }
-  ends() {
-    const [x0, y0] = this.src.eyes()[this.eye];
-    const ln = Math.min(this.uy > .05 ? (FLOOR_Y - y0) / this.uy : 2000, 2000);
-    return [x0, y0, x0 + this.ux * ln, y0 + this.uy * ln];
-  }
-  get firing() { return this.t >= this.warn && this.t < this.warn + this.active; }
-  get harmful() { return this.firing; }
-  update(g, dt) {
-    const was = this.firing; this.t += dt;
-    if (!was && this.firing) { g.shake = Math.max(g.shake, .3); g.sfx("zap"); const e = this.ends(); g.burst(e[2], e[3] - 4, PINK, 10); }
-    if (this.t > this.warn + this.active + .2) this.dead = true;
-  }
-  draw() {
-    const [x0, y0, x1, y1] = this.ends();
-    if (this.t < this.warn) keepColors(() => {   // 조준선 = 빨간 경고
-      thickLine(Math.floor(this.t * 16) % 2 ? "#ff285a" : "#ff96b9", x0, y0, x1, y1, 2 + 4 * this.t / this.warn);
-      ctx.strokeStyle = "#ff285a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x1, y1, 10, 0, 7); ctx.stroke();
-    }); else if (this.firing) {
-      const w = this.width * (1 - (this.t - this.warn) / this.active * .3);
-      thickLine("#961446", x0, y0, x1, y1, w * 1.7);
-      thickLine(PINK, x0, y0, x1, y1, w);
-      thickLine("#fff", x0, y0, x1, y1, w * .35);
-      ctx.fillStyle = "#fff"; circle(x0, y0, w * .55);
-    } else {
-      const k = Math.max(0, 1 - (this.t - this.warn - this.active) / .2);
-      if (k > 0) thickLine("#ff8cb4", x0, y0, x1, y1, this.width * .4 * k);
-    }
-  }
-  hit(b) {
-    if (!this.firing) return false;
-    const [x0, y0, x1, y1] = this.ends(), dx = x1 - x0, dy = y1 - y0;
-    const k = clamp(((b.x + b.w / 2 - x0) * dx + (b.y + b.h / 2 - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-    return circleRect(x0 + dx * k, y0 + dy * k, this.width * .42, b);
-  }
 }
 class Train {   // 열차: 바닥을 길게 지나감 (발판 위로 피하기)
   constructor(side, length, speed, h = 72) { Object.assign(this, {dir: -side, w: length, h, speed, x: side < 0 ? -length / 2 - 20 : W + length / 2 + 20, age: 0, harmful: true}); }
@@ -840,9 +798,9 @@ class Gun {   // 상황극 총 (안 아픔): 위에서 내려와서 아래로 �
   }
   hit() { return false; }
 }
-class Bullet {   // 총알/치킨: 위에서 아래로 쭉. target 발판이 있으면 거기 박혀서 발판이 무너짐 (총알은 빠르고 작음, 치킨은 느리고 큼)
+class Bullet {   // 총알/망치/치킨: 위에서 아래로 쭉. target 발판이 있으면 거기 박혀서 발판이 무너짐 (상황극 총알은 빠르고 작음, 상황극 망치는 중간, 배급 치킨은 느리고 큼)
   constructor(x, y, target = null, kind = "bullet") {
-    Object.assign(this, {x, y, target, kind, speed: kind === "bullet" ? BULLET_SPEED : CHICKEN_SPEED, w: kind === "bullet" ? 8 : 34, h: kind === "bullet" ? 22 : 50, age: 0, harmful: true});
+    Object.assign(this, {x, y, target, kind, speed: FALL_SPEED[kind], w: {bullet: 8, hammer: 30}[kind] || 34, h: {bullet: 22, hammer: 46}[kind] || 50, age: 0, harmful: true});
   }
   get rect() { return R(this.x - this.w / 2, this.y - this.h / 2, this.w, this.h); }
   update(g, dt) {
@@ -857,7 +815,15 @@ class Bullet {   // 총알/치킨: 위에서 아래로 쭉. target 발판이 있
   }
   draw() {
     const r = this.rect;
-    if (this.kind === "chicken") {   // 치킨 다리 (빙글빙글)
+    if (this.kind === "hammer") {   // 상황극 망치 (빙글빙글)
+      ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.age * 10);
+      ctx.strokeStyle = "#b48250"; ctx.lineWidth = 7; line(0, 22, 0, -10);              // 자루
+      ctx.fillStyle = "#9696a5"; ctx.fillRect(-16, -24, 32, 14);                        // 머리
+      ctx.strokeStyle = "#dcdce6"; ctx.lineWidth = 2; ctx.strokeRect(-16, -24, 32, 14);
+      ctx.restore();
+      return;
+    }
+    if (this.kind === "chicken") {   // 배급 치킨 다리 (빙글빙글)
       ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.age * 8);
       ctx.fillStyle = "#cd7828"; ctx.beginPath(); ctx.ellipse(-8, 0, 17, 14, 0, 0, 7); ctx.fill();   // 튀김옷 덩어리
       ctx.strokeStyle = "#f0e6d2"; ctx.lineWidth = 6; line(6, 0, 22, 0);                          // 뼈
@@ -872,8 +838,9 @@ class Bullet {   // 총알/치킨: 위에서 아래로 쭉. target 발판이 있
   }
   hit(rr) { return overlap(this.rect, rr); }
 }
-class Chair {   // 의자자님: 바퀴 달린 의자가 런닝머신 타고 데굴데굴 (점프로 넘기)
+class Chair {   // 의자자님: 바퀴 달린 의자. speed 0이면 그 자리에 앉아서 대리방송 중 (닿으면 아픔, 점프로 넘기)
   constructor(side, speed) { Object.assign(this, {d: side > 0 ? -1 : 1, x: side > 0 ? W + 50 : -50, y: FLOOR_Y, vy: 0, speed, w: 52, h: 58, seen: false, harmful: true}); }
+  leave() { this.speed = Math.max(this.speed, 500); }
   get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
   update(g, dt) {
     this.x += this.d * this.speed * dt;
@@ -895,13 +862,13 @@ class Chair {   // 의자자님: 바퀴 달린 의자가 런닝머신 타고 데
   }
   hit(rr) { return overlap(inflate(this.rect, -10, -8), rr); }
 }
-class Armrest extends Box {   // 느타리리님 (의자 팔걸이): 위에서 떨어짐
-  constructor(x, vy = 900) { super(x, -40, 56, 50, {vy}); }
+class Armrest extends Box {   // 느타리리님 (의자 팔걸이): 위에서 떨어짐. size로 크게 (느타리리님이 더 자라났다)
+  constructor(x, vy = 900, size = 1) { super(x, -40 * size, 56 * size, 50 * size, {vy}); this.k = size; }
   draw() {
-    const r = this.rect;
-    ctx.fillStyle = "#786e82"; ctx.beginPath(); ctx.ellipse(this.x, r.y + 10, r.w / 2, 10, 0, 0, 7); ctx.fill();   // 느타리 갓 = 팔걸이 패드
-    ctx.fillStyle = "#a096aa"; ctx.beginPath(); ctx.ellipse(this.x, r.y + 7, r.w / 2 - 6, 4, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#50505f"; rrect(this.x - 7, r.y + 14, 14, r.h - 14, 4); ctx.fill(); rrect(this.x - 7, r.y + r.h - 8, 22, 8, 3); ctx.fill();
+    const r = this.rect, k = this.k;
+    ctx.fillStyle = "#786e82"; ctx.beginPath(); ctx.ellipse(this.x, r.y + 10 * k, r.w / 2, 10 * k, 0, 0, 7); ctx.fill();   // 느타리 갓 = 팔걸이 패드
+    ctx.fillStyle = "#a096aa"; ctx.beginPath(); ctx.ellipse(this.x, r.y + 7 * k, r.w / 2 - 6 * k, 4 * k, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#50505f"; rrect(this.x - 7 * k, r.y + 14 * k, 14 * k, r.h - 14 * k, 4 * k); ctx.fill(); rrect(this.x - 7 * k, r.y + r.h - 8 * k, 22 * k, 8 * k, 3 * k); ctx.fill();
   }
   hit(rr) { return overlap(inflate(this.rect, -10, -6), rr); }
 }
@@ -980,7 +947,7 @@ const g = {
   get prect() { return R(this.px - PS / 2, this.py - PS, PS, PS); },
   add(h) { this.hazards.push(h); return h; },
   warn(r, t, circle) { return this.add(new Warn(r, t, circle)); },
-  say(i, dur = 2.2) { const l = PATTERN_TEXT[this.patternKey].lines; if (l.length) this.subtitle = [l[Math.min(i, l.length - 1)], dur]; },
+  say(i, dur = 2.2) { const l = this.patternLines; if (l.length) this.subtitle = [l[Math.min(i, l.length - 1)], dur]; },
   word() { const w = PATTERN_TEXT[this.patternKey].words; return w.length ? pick(w) : ""; },
   firstWord(k) { const w = PATTERN_TEXT[k].words; return w.length ? w[0] : ""; },
   floorAt(x) { return this.solids.some(s => s.isFloor && !s.gone && s.rect.x <= x && x <= s.rect.x + s.rect.w); },
@@ -1035,53 +1002,74 @@ const g = {
     this.warn(R(x - 40, 0, 80, FLOOR_Y), lead);
     this.add(new Later(lead, () => new Box(x, -50, 80, 80, {vy: 1000, label: this.word()}), "ye"));
   },
-  *p_charge() {   // 밈 2: 춘잣! 옆에서 돌진한 사람이 안 사라지고 계속 따라옴 (5명 되면 끝)
+  *p_charge() {   // 밈 2: 춘잣! 버스 정류장에 사람들이 뭉탱이로 서 있는데, 춘잣맨이 "지 혼자!" 퀵무브로 사이를 휙 새치기. 마지막은 3연속 춘잣
     this.say(0);
-    const runners = [];
-    for (let i = 0; i < 5; i++) {
-      const side = pick([-1, 1]);
-      this.warn(R(0, FLOOR_Y - 62, W, 62), .7);
-      yield .7;
-      runners.push(this.add(new Chaser(side, rnd(W * .25, W * .75), rnd(120, 175))));
+    const crowd = this.add(new Crowd());
+    yield .6;
+    let side = pick([-1, 1]);
+    for (let i = 0; i < 6; i++) {
+      if (i === 3) this.say(1);   // 빠르게 춘잣!
+      const tell = i < 3 ? .7 : .45;
+      this.warn(R(0, FLOOR_Y - 62, W, 62), tell);
+      this.add(new Chaser(side, tell));
       this.popup("춘잣!", side < 0 ? 70 : W - 70, FLOOR_Y - 100, "#ffe65a", 30, .8);
       this.sfx("chunjat");
-      yield 2.4;
-      if (i === 1) this.say(1);
-      if (i === 3) this.say(2);
+      yield tell + 1.2;
+      side = pick([-1, 1]);
     }
+    this.say(2);   // 퀵무브로 춘잣! (3연속)
+    this.warn(R(0, FLOOR_Y - 62, W, 62), .6);
+    for (let k = 0; k < 3; k++) this.add(new Chaser(side, .6 + k * .62));
+    this.popup("3연속 춘잣!", W / 2, FLOOR_Y - 130, "#ffe65a", 34, 1.2);
+    this.sfx("chunjat");
     yield 3.0;
-    for (const r of runners) r.leave();
-    this.sfx("dash");
-    yield 1.2;
-  },
-  *p_laser() {   // 밈 3: 너 내가 이런 거 하지 말라고 했지?! 화난 얼굴이 나를 노려보다가 눈에서 레이저
-    this.say(0);
-    const face = this.add(new Glare(W / 2, 178));
-    yield .8;
-    for (let rd = 0; rd < 3; rd++) {   // 나를 조준해서 발사
-      this.eyeLaser(face, .85 - rd * .1);
-      yield 1.35 - rd * .1;
-      face.moveTo(rnd(150, W - 150));
-      yield .35;
-    }
-    this.say(1);
-    for (let i = 0; i < 3; i++) { this.eyeLaser(face, .55); yield .8; }   // 빠르게 연속
-    yield .4;
-    this.say(2);
-    face.moveTo(170);   // 둘이서 같이
-    const face2 = this.add(new Glare(W - 170, 178));
-    yield .8;
-    for (let i = 0; i < 2; i++) { this.eyeLaser(face, .8); this.eyeLaser(face2, .8); yield 1.4; }
-    face.leave(); face2.leave();
+    crowd.leave();
     yield .6;
   },
-  eyeLaser(face, warn) {   // 얼굴의 두 눈에서 지금 내 위치로 조준
-    const tx = this.px, ty = this.py - PS / 2;
-    face.charge = warn;
-    for (let i = 0; i < 2; i++) this.add(new EyeBeam(face, i, tx, ty, warn));
-    this.sfx("glare");
+  *p_laser() {   // 밈 3: 너 내가 이런 거 하지 말라고 했지?! 카페 댓글에 혀 짤이 도배돼서 스크롤처럼 내려옴 → 화난 얼굴이 버럭! (충격파 + 혀 짤 싹 사라짐)
+    this.say(0);
+    for (let i = 0; i < 6; i++) {   // ① 혀 짤 도배 (한 줄씩)
+      const x = i % 2 === 0 ? clamp(this.px + rnd(-90, 90), 50, W - 50) : rnd(50, W - 50);
+      this.tongue(x, .7, 520);
+      yield .55;
+    }
+    yield .6;
+    this.say(1);   // ② 버럭!
+    const face = this.add(new Glare(W / 2, 170));
+    yield .5;
+    yield* this.shout(face, .8, 1);
+    yield .8;
+    for (let i = 0; i < 4; i++) {   // ③ 더 빠르게, 두 줄씩
+      this.tongue(rnd(50, W / 2 - 40), .6, 640); this.tongue(rnd(W / 2 + 40, W - 50), .6, 640);
+      yield .75;
+    }
+    this.say(2);
+    face.moveTo(clamp(this.px, 150, W - 150));
+    yield .3;
+    yield* this.shout(face, .7, 2);   // 마지막은 두 번 연속 버럭
+    face.leave();
+    yield 1.0;
   },
-  *p_collapse() {   // 밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 상황극 총이랑 치킨이 위에서: 발판에 맞으면 무너짐
+  tongue(x, warn, vy) {   // x 줄에 혀 짤 하나 (세로 빨간 경고 → 위에서 스크롤돼서 내려옴)
+    this.warn(R(x - 34, 0, 68, FLOOR_Y), warn + .35);
+    this.add(new Later(warn, () => new Tongue(x, vy), "tongue"));
+  },
+  *shout(face, warn, times) {   // 화난 얼굴 부들부들 → 버럭! 혀 짤 싹 지우고 바닥 양쪽으로 충격파 (점프)
+    for (let k = 0; k < times; k++) {
+      face.charge = warn;
+      const fx = face.tx;
+      this.warn(R(0, FLOOR_Y - 50, W, 50), warn);
+      this.sfx("glare");
+      yield warn;
+      for (const h of this.hazards) if (h instanceof Tongue) { h.dead = true; this.burst(h.x, clamp(h.y, 40, FLOOR_Y - 20), PINK, 6); }
+      this.popup("하지 말라고 했지?!", fx, face.y + face.r + 30, "#ff5a78", 30, .9);
+      this.shake = Math.max(this.shake, .5);
+      this.sfx("thud");
+      this.add(new Wave(fx - 20, -1, 560)); this.add(new Wave(fx + 20, 1, 560));
+      yield .9;
+    }
+  },
+  *p_collapse() {   // 밈 4: 바닥이 꺼지면 아래는 방음부스 지하실. 위에서 상황극 총·망치(원본: 망치와 총으로 처리), 배급 치킨: 발판에 맞으면 무너짐
     this.say(0);
     const plats = [0, 1, 2, 3].map(i => this.addSolid(R(90 + i * 230, 380 - (i % 2) * 55, 150, 16)));
     yield .4;
@@ -1097,8 +1085,8 @@ const g = {
       for (const p of ok) { const r = p.rect; if (r.x - 10 <= this.px && this.px <= r.x + r.w + 10 && Math.abs(this.py - r.y) < 4) standing = p; }
       let target = null;
       if (ok.length >= 2) target = standing && Math.random() < .7 ? standing : pick(ok);
-      if (target) this.shoot(target.rect.x + target.rect.w / 2 + rnd(-40, 40), .7, target, pick(["bullet", "chicken"]));   // 발판 쏘기 → 무너짐
-      if (rd >= 2) this.shoot(Math.floor(rnd(60, W - 60)), .75, null, rd % 2 ? "chicken" : "bullet");                      // 아무 데나 한 발 더
+      if (target) this.shoot(target.rect.x + target.rect.w / 2 + rnd(-40, 40), .7, target, pick(["bullet", "hammer", "chicken"]));   // 발판 쏘기 → 무너짐
+      if (rd >= 2) this.shoot(Math.floor(rnd(60, W - 60)), .75, null, ["bullet", "hammer", "chicken"][rd % 3]);                      // 아무 데나 한 발 더
       yield 1.45;
       if (rd === 3) this.say(2);
     }
@@ -1112,14 +1100,17 @@ const g = {
     yield .8;
     this.solids = this.solids.filter(s => s.isFloor);
   },
-  shoot(x, warn, target = null, kind = "bullet") {   // x 위치에 위에서 아래로 총알 or 치킨 (세로 빨간 경고 → 탕! / 휙!)
-    const hw = kind === "bullet" ? 22 : 32, bottom = target ? target.rect.y : FLOOR_Y;
-    const start = kind === "bullet" ? 132 : -40, speed = kind === "bullet" ? BULLET_SPEED : CHICKEN_SPEED;
+  shoot(x, warn, target = null, kind = "bullet") {   // x 위치에 위에서 아래로 총알 / 망치 / 배급 치킨 (세로 빨간 경고 → 탕! / 휙!)
+    const hw = {bullet: 22, hammer: 28}[kind] || 32, bottom = target ? target.rect.y : FLOOR_Y;
+    const start = kind === "bullet" ? 132 : -40, speed = FALL_SPEED[kind];
     this.warn(R(x - hw, 0, hw * 2, bottom), warn + (bottom - start) / speed);   // 떨어지는 동안도 표시
     if (kind === "bullet") {
       const gun = this.add(new Gun(x, warn));
       this.add(new Later(warn, () => { gun.fired = .25; return new Bullet(x, start, target); }, "gun"));
-    } else this.add(new Later(warn, () => new Bullet(x, start, target, "chicken"), "chicken"));
+    } else {
+      if (kind === "chicken") this.popup("배급!", x, 60, "#ffdc8c", 24, .9);
+      this.add(new Later(warn, () => new Bullet(x, start, target, kind), kind));
+    }
   },
   *p_stomp() {
     this.say(0);
@@ -1150,36 +1141,41 @@ const g = {
     this.say(2);
     yield 3.5;
   },
-  *p_conveyor() {   // 밈 7: 의자자님. 런닝머신 마하 9 + 양쪽 끝은 바닥 없음. 의자자님 점프로 넘고 느타리리님 피하기
-    this.say(0);
-    const floor = this.solids[0];
-    this.warn(R(0, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0);
-    this.warn(R(W - CONVEYOR_HOLE, FLOOR_Y - 40, CONVEYOR_HOLE, H - FLOOR_Y + 40), 1.0);
-    this.popup("양쪽 끝 조심!", W / 2, FLOOR_Y - 60, "#ffc878", 30, 1.2);
-    this.basementText = false;   // 여기는 지하실 아님
+  *p_conveyor() {   // 밈 7: 의자자님. 케인이 자리 비우면 의자자님이 대리방송 → 도네가 쉼 없이 들어옴 → 집 다녀오기: 마하 9 → 느타리리님(팔걸이)이 점점 더 자라나서 떨어짐
+    this.say(0);   // 의자자님 한판 해요
+    const cx = this.px > W / 2 ? W * .25 : W * .75;   // 내가 없는 쪽에 의자자님이 앉아 있음
+    this.warn(R(cx - 34, FLOOR_Y - 66, 68, 66), .8);
+    yield .8;
+    const chair = this.add(new Chair(1, 0));
+    chair.x = cx; chair.seen = true;
+    this.popup("대리방송 중", cx, FLOOR_Y - 90, "#ffdc78", 26, 1.4);
     yield 1.0;
-    floor.rect = R(CONVEYOR_HOLE, FLOOR_Y, W - CONVEYOR_HOLE * 2, H - FLOOR_Y);
-    this.burst(CONVEYOR_HOLE, FLOOR_Y, PLAT, 10); this.burst(W - CONVEYOR_HOLE, FLOOR_Y, PLAT, 10);
-    for (let rd = 0; rd < 2; rd++) {
-      const d = pick([-1, 1]);
-      this.conveyor = 0;
-      this.popup(d < 0 ? "<<<<<" : ">>>>>", W / 2, FLOOR_Y + 40, "#ffdc78", 40, 1.0);
-      yield 1.0;
-      this.conveyor = d * CONVEYOR_SPEED;
-      for (let i = 0; i < 5; i++) {
-        this.add(new Chair(d < 0 ? 1 : -1, CONVEYOR_SPEED + 240)); this.sfx("chair");
-        const fx = Math.floor(rnd(CONVEYOR_HOLE + 40, W - CONVEYOR_HOLE - 40));
-        this.warn(R(fx - 30, 0, 60, FLOOR_Y), .95);   // 떨어지는 동안에도 표시 남아있게
-        yield .55;
-        this.add(new Armrest(fx, 1300));
-        yield .6;
-      }
-      this.say(1 + rd);
+    for (let i = 0; i < 7; i++) {   // 도네가 쉼 없이 들어옴
+      const x = i % 2 === 0 ? clamp(this.px + rnd(-60, 60), 60, W - 60) : rnd(60, W - 60);
+      this.warn(R(x - 30, 0, 60, FLOOR_Y), .7);
+      this.add(new Later(.6, () => new Box(x, -30, 64, 34, {vy: 820, label: this.word()}), "coin"));
+      yield .5;
     }
-    this.conveyor = 0;
-    yield 1.0;
-    floor.rect = R(0, FLOOR_Y, W, H - FLOOR_Y);
-    yield .3;
+    yield .6;
+    this.say(1);   // 집 다녀오기: 마하 9
+    for (let k = 0; k < 3; k++) {
+      const side = pick([-1, 1]);
+      this.warn(R(0, FLOOR_Y - 52, W, 52), .7);
+      this.popup("마하 9", side < 0 ? 90 : W - 90, FLOOR_Y - 90, "#96d2ff", 28, .8);
+      yield .7;
+      this.add(new Runner(side, 1500)); this.sfx("dash");
+      yield .9;
+    }
+    this.say(2);   // 느타리리님이 더 자라났다
+    for (const size of [1, 1.6, 2.3]) {
+      const fx = clamp(this.px, 70 * size, W - 70 * size);
+      this.warn(R(fx - 30 * size, 0, 60 * size, FLOOR_Y), .95);
+      yield .55;
+      this.add(new Armrest(fx, 1100, size)); this.sfx("chair");
+      yield 1.0;
+    }
+    chair.speed = 500; this.sfx("chair");   // 의자자님 퇴근
+    yield 1.2;
   },
   *p_leak() {   // 누수 물맵: 에어컨 물방울 → 물 차오름(발판으로 피난) → 출렁출렁 → 큰 파도 점프
     this.say(0);
@@ -1214,7 +1210,8 @@ const g = {
       side = -side;
     }
     yield .2;
-    const d = pick([-1, 1]);                                         // ④ 마지막 큰 파도 (점프!)
+    this.say(3);                                                     // ④ 마지막 큰 파도 (점프!)
+    const d = pick([-1, 1]);
     this.warn(d > 0 ? R(0, 260, 90, 172) : R(W - 90, 260, 90, 172), 1.0);
     this.popup(d > 0 ? ">>>" : "<<<", d > 0 ? 70 : W - 70, 230, "#96d2ff", 34, 1.0);
     yield 1.0;
@@ -1436,6 +1433,8 @@ const g = {
     this.lastKeys.push(key);
     this.patternKey = key;
     this.patternName = PATTERN_TEXT[key].name;
+    const ls = PATTERN_TEXT[key].lines;     // 대사 세트가 여러 개면 이번 판에 쓸 세트 하나 고르기
+    this.patternLines = ls.length && Array.isArray(ls[0]) ? pick(ls) : ls;
     this.patternNameT = 2.2;
     this.patternHit = false;
     this.pattern = this["p_" + key]();
@@ -1445,7 +1444,7 @@ const g = {
     this.pattern = null; this.conveyor = 0; this.basementText = true;
     this.solids = this.solids.filter(s => s.isFloor);
     for (const s of this.solids) { s.gone = false; s.blink = 0; s.rect = R(0, FLOOR_Y, W, H - FLOOR_Y); }
-    for (const h of this.hazards) if ((h instanceof Chaser || h instanceof Roach || h instanceof Glare || h instanceof Hopper || h instanceof Aircon) && !h.dead) h.leave();
+    for (const h of this.hazards) if ((h instanceof Chaser || h instanceof Crowd || h instanceof Chair || h instanceof Roach || h instanceof Glare || h instanceof Hopper || h instanceof Aircon) && !h.dead) h.leave();
     if (!this.patternHit) {
       const bonus = WOW_BASE * (1 + Math.floor(this.score / 1250));
       this.score += bonus;
