@@ -1009,9 +1009,13 @@ def draw_person(s, x, foot_y, h, color, age=0.0, moving=False, face=1, flash=Fal
 
 
 class Chaser(Hazard):
-    """춘잣맨: 화면 끝에서 "춘잣!" (반짝) → 퀵무브로 정류장 사람들 사이를 휙 새치기하며 지나감 (점프로 넘기)"""
+    """춘잣맨: 화면 끝에서 "춘잣!" (반짝) → 퀵무브로 정류장 사람들 사이를 휙 새치기하며 지나감 (점프로 넘기)
+    stay=True 면 지나가다 멈춰서 남은 뒤, 대쉬 없이 뛰어서 플레이어를 계속 따라옴"""
+    FOLLOW_SPEED = 300.0             # 따라오는 속도 (플레이어는 380)
+    FOLLOW_ACCEL = 1100.0            # 방향 바꿀 때 살짝 미끄러짐 → 뛰어넘을 틈
 
-    def __init__(self, side, tell=0.45, speed=950):
+    def __init__(self, side, tell=0.45, speed=950, stay=False):
+        self.stay = stay
         self.w, self.h = 40, 62
         self.dir = -side
         self.x = 26 if side < 0 else W - 26
@@ -1027,7 +1031,7 @@ class Chaser(Hazard):
 
     @property
     def harmful(self):
-        return self.state == "dash"
+        return self.state in ("dash", "follow")
 
     def update(self, g, dt):
         self.age += dt
@@ -1036,14 +1040,29 @@ class Chaser(Hazard):
             if self.t <= 0:
                 self.state, self.vx = "dash", self.dir * self.speed
                 g.sfx("dash")
-        else:
+        elif self.state == "stop":                   # 멈춰서 반짝 (안 아픔) → 따라오기 시작
+            self.dir = 1 if g.px >= self.x else -1
+            self.t -= dt
+            if self.t <= 0:
+                self.state = "follow"
+        elif self.state == "follow":
+            gap = g.px - self.x
+            if abs(gap) > 6:
+                self.dir = 1 if gap > 0 else -1
+            self.vx = clamp(self.vx + self.dir * self.FOLLOW_ACCEL * dt, -self.FOLLOW_SPEED, self.FOLLOW_SPEED)
+            self.x = clamp(self.x + self.vx * dt, 26, W - 26)
+        else:                                        # dash / leave
             self.x += self.vx * dt
+            if self.stay and self.state == "dash":
+                edge = W - self.x if self.dir > 0 else self.x
+                if (self.x - g.px) * self.dir > 170 or edge < 60:      # 플레이어를 지나친 다음에 멈춤
+                    self.state, self.t, self.vx = "stop", 0.6, 0.0
             if self.x < -80 or self.x > W + 80:
                 self.dead = True
 
     def draw(self, g, s):
         r = self.rect
-        if self.state == "tell":
+        if self.state in ("tell", "stop"):
             surf = pygame.Surface((r.w + 30, r.h + 30), pygame.SRCALPHA)
             pygame.draw.ellipse(surf, (255, 230, 90, 90), surf.get_rect())
             s.blit(surf, (r.x - 15, r.y - 15))
@@ -1051,19 +1070,22 @@ class Chaser(Hazard):
         if pic is not None:
             s.blit(pygame.transform.flip(pic, self.dir < 0, False), r.topleft)
         else:
-            draw_person(s, self.x, self.y, self.h, PINK, self.age, self.state == "dash", self.dir,
-                        flash=self.state == "tell" and int(self.age * 16) % 2 == 0)
+            draw_person(s, self.x, self.y, self.h, PINK, self.age, self.state in ("dash", "follow", "leave"), self.dir,
+                        flash=self.state in ("tell", "stop") and int(self.age * 16) % 2 == 0)
         if self.state == "dash":
             for i in range(3):
                 yy = r.y + 14 + i * 16
                 pygame.draw.line(s, (255, 200, 225), (r.centerx - self.dir * (30 + i * 8), yy), (r.centerx - self.dir * (60 + i * 14), yy), 2)
 
     def hit(self, rect):
-        return self.state == "dash" and self.rect.inflate(-10, -6).colliderect(rect)
+        return self.harmful and self.rect.inflate(-10, -6).colliderect(rect)
 
-    def leave(self):
+    def leave(self, g=None):
         if self.state == "tell":
             self.dead = True
+        elif self.state in ("stop", "follow"):       # 플레이어 반대쪽으로 뛰어서 나감 (안 아픔)
+            self.dir = -1 if g is not None and g.px > self.x else 1
+            self.state, self.vx = "leave", self.dir * 420.0
 
 
 class Crowd(Hazard):
@@ -2126,7 +2148,7 @@ class Game:
 
     def p_charge(self):
         """밈 2: 춘잣! 버스 정류장에 사람들이 뭉탱이로 서 있는데, 춘잣맨이 "지 혼자!" 퀵무브로 사이를 휙 새치기
-        마지막은 3연속 춘잣"""
+        중간에 딱 1명은 안 나가고 남아서 플레이어를 따라옴 (대쉬 없음). 마지막은 3연속 춘잣"""
         self.say(0)
         crowd = self.add(Crowd())
         yield 0.6
@@ -2136,7 +2158,9 @@ class Game:
                 self.say(1)                        # 빠르게 춘잣!
             tell = 0.7 if i < 3 else 0.45
             self.warn((0, FLOOR_Y - 62, W, 62), tell)
-            self.add(Chaser(side, tell))
+            c = self.add(Chaser(side, tell, stay=i == 2))
+            if i == 2:
+                follower = c                       # 이 1명만 남아서 끝까지 따라옴
             self.popup("춘잣!", 70 if side < 0 else W - 70, FLOOR_Y - 100, (255, 230, 90), 30, 0.8)
             self.sfx("chunjat")
             yield tell + 1.2
@@ -2149,6 +2173,7 @@ class Game:
         self.sfx("chunjat")
         yield 3.0
         crowd.leave()
+        follower.leave(self)
         yield 0.6
 
     def p_laser(self):
