@@ -1,0 +1,30 @@
+케인밈 폴더 그림 출처
+=====================
+
+대부분 Microsoft Fluent UI Emoji (Flat) 를 PNG로 바꾼 거야. MIT 라이선스라 자유롭게 써도 돼.
+  https://github.com/microsoft/fluentui-emoji  (Copyright (c) Microsoft Corporation, MIT License)
+
+  bubble.png   = Bubbles (제일 큰 방울만 잘라냄)
+  charge.png   = Person running
+  laser.png    = Pouting face (화난 빨간 얼굴)
+  drop.png     = Droplet
+  bounce.png   = Tennis (공만 잘라냄)
+  bomb.png     = Bomb
+  roach.png    = Cockroach
+  kane.png     = Moai (쿵쿵 밈 정해지기 전 임시 얼굴)
+  chair.png    = Chair
+  gun.png      = Water pistol (총구가 아래로 가게 돌림)
+  chicken.png  = Poultry leg
+  hantang.png  = Money-mouth face
+  contract.png = Page facing up
+
+  aircon.png   = Tabler Icons "air-conditioning" (MIT License)  https://github.com/tabler/tabler-icons
+  armrest.png  = 직접 그린 의자 팔걸이
+
+윤곽선/ 폴더 = 위 그림들을 미리 주황 선으로 딴 버전.
+  게임은 케인밈 폴더 그림을 알아서 주황 선으로 따니까 평소엔 안 써도 돼.
+  (코드에서 LINE_TRACE = False 로 하면 원래 그림 그대로 나오는데, 그때 이 선 버전을 케인밈 폴더에 덮어 넣으면 선 그림으로 나와.)
+
+안 넣은 것: rain.png, mung.png, roach_text.png
+  이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
+  그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
