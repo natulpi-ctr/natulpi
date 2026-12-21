@@ -14,6 +14,7 @@
   스페이스 / W / ↑        점프 (공중에서 한 번 더 = 더블 점프, 짧게 누르면 낮게 점프)
   P                      일시정지 (왕잠시)
   M                      소리 켜기/끄기
+  C                      맵 고르기 (처음 화면·일시정지·게임 오버에서, 마우스로 눌러도 됨)
   R                      다시 시작 (주꾸다시)
   ESC                    종료
 
@@ -129,7 +130,23 @@ GRADES = [
     (30000, "MASTER"), (50000, "LEGEND"),
 ]
 
-TITLE, PLAYING, PAUSED, GAME_OVER = range(4)
+TITLE, PLAYING, PAUSED, GAME_OVER, SELECT = range(5)
+
+# 맵 고르기 화면 (고른 맵만 나옴, 최고 기록엔 안 들어감)
+PICK_COLS = 5                                  # 한 줄에 맵 몇 개
+PICK_ICONS = {                                 # 맵 칸에 보여 줄 케인밈 그림 (없으면 글자만)
+    "rain": "bubble", "charge": "charge", "laser": "laser", "collapse": "chicken", "stomp": "kane",
+    "bounce": "bounce", "conveyor": "chair", "bomb": "bomb", "mung": "mung_hand", "roach": "roach",
+    "contract": "contract", "leak": "aircon",
+}
+PICK_BTN = pygame.Rect(W - 224, 512, 204, 48)      # 처음 화면·일시정지·게임 오버의 "맵 고르기"
+BACK_BTN = pygame.Rect(28, 436, 210, 56)
+CLEAR_BTN = pygame.Rect(258, 436, 210, 56)
+GO_BTN = pygame.Rect(488, 436, 508, 56)
+
+
+def pick_cell(i):                              # 맵 고르기 화면에서 i번째 칸 자리
+    return pygame.Rect(28 + (i % PICK_COLS) * 196, 100 + (i // PICK_COLS) * 108, 184, 98)
 
 # ───────────────────────── 한 색깔 선 스타일 ─────────────────────────
 # 원작처럼 그림·UI를 전부 한 색깔 선으로 그림 (칠한 도형 → 빈 테두리).
@@ -1972,6 +1989,9 @@ class Game:
         self.best = self.load_best()
         self.state = TITLE
         self.clock_t = 0.0
+        self.picked = set()          # 맵 고르기 화면에서 체크한 맵
+        self.pick_cur = 0            # 키보드로 가리키는 칸
+        self.pool = None             # 이번 판에 나올 맵 (None = 전부 랜덤)
         self.reset()
 
     # ---------- 기록 ----------
@@ -2655,11 +2675,15 @@ class Game:
         self.solids.append(so)
         return so
 
-    PATTERNS = ["rain", "charge", "laser", "collapse", "stomp", "bounce", "conveyor", "bomb", "mung", "roach",
+    # 쿵쿵(stomp)은 일단 뺌. 다시 넣으려면 아래 목록에 "stomp" 만 적으면 돼
+    PATTERNS = ["rain", "charge", "laser", "collapse", "bounce", "conveyor", "bomb", "mung", "roach",
                 "train", "hack", "contract", "leak"]
 
     def next_pattern(self):
-        choices = [k for k in self.PATTERNS if k not in self.last_keys[-2:]]
+        pool = self.pool or self.PATTERNS
+        n = min(2, len(pool) - 1)                 # 최근 맵은 빼기 (고른 맵이 적으면 덜 뺌)
+        recent = self.last_keys[-n:] if n else []
+        choices = [k for k in pool if k not in recent]
         key = random.choice(choices)
         self.last_keys.append(key)
         self.pattern_key = key
@@ -2898,7 +2922,7 @@ class Game:
             self.state = GAME_OVER
             self.dead_t = 0.0
             self.burst(self.px, self.py - PLAYER_SIZE / 2, (255, 255, 255), 50)
-            if self.score > self.best:
+            if self.pool is None and self.score > self.best:   # 맵 골라서 한 판은 최고 기록에 안 넣음
                 self.best = int(self.score)
                 self.new_best = True
                 self.save_best()
@@ -2916,6 +2940,61 @@ class Game:
             pp[2] -= 20 * dt
         self.popups = [pp for pp in self.popups if pp[3] > 0]
 
+    # ---------- 맵 고르기 ----------
+    def open_select(self):
+        self.state = SELECT
+
+    def toggle_pick(self, i):
+        self.pick_cur = i
+        self.picked ^= {self.PATTERNS[i]}
+
+    def start_all(self):                       # 원래대로 전부 랜덤
+        self.pool = None
+        self.reset()
+        self.state = PLAYING
+
+    def start_picked(self):                    # 고른 맵만 (전부 골랐으면 원래 게임이랑 똑같음)
+        if not self.picked:
+            return
+        pool = [k for k in self.PATTERNS if k in self.picked]
+        self.pool = pool if len(pool) < len(self.PATTERNS) else None
+        self.reset()
+        self.state = PLAYING
+
+    def click(self, x, y):
+        if self.state == SELECT:
+            for i in range(len(self.PATTERNS)):
+                if pick_cell(i).collidepoint(x, y):
+                    self.toggle_pick(i)
+                    return
+            if GO_BTN.collidepoint(x, y):
+                self.start_picked()
+            elif CLEAR_BTN.collidepoint(x, y):
+                self.picked.clear()
+            elif BACK_BTN.collidepoint(x, y):
+                self.state = TITLE
+        elif PICK_BTN.collidepoint(x, y):
+            if self.state in (TITLE, PAUSED) or (self.state == GAME_OVER and self.dead_t > 0.8):
+                self.open_select()
+
+    def select_key(self, k):
+        n = len(self.PATTERNS)
+        move = {pygame.K_LEFT: -1, pygame.K_a: -1, pygame.K_RIGHT: 1, pygame.K_d: 1,
+                pygame.K_UP: -PICK_COLS, pygame.K_w: -PICK_COLS, pygame.K_DOWN: PICK_COLS, pygame.K_s: PICK_COLS}
+        if k in move:
+            if 0 <= self.pick_cur + move[k] < n:
+                self.pick_cur += move[k]
+        elif k == pygame.K_SPACE:
+            self.toggle_pick(self.pick_cur)
+        elif k == pygame.K_RETURN:
+            if not self.picked:                # 아무것도 안 골랐으면 가리키는 맵으로 바로 시작
+                self.toggle_pick(self.pick_cur)
+            self.start_picked()
+        elif k == pygame.K_x:
+            self.picked.clear()
+        elif k in (pygame.K_t, pygame.K_c, pygame.K_BACKSPACE):
+            self.state = TITLE
+
     # ---------- 키 ----------
     def key_down(self, k):
         global sound_on
@@ -2927,10 +3006,13 @@ class Game:
             except Exception:
                 pass
             return
-        if self.state == TITLE:
+        if self.state == SELECT:
+            self.select_key(k)
+        elif self.state == TITLE:
             if k in (pygame.K_SPACE, pygame.K_RETURN):
-                self.reset()
-                self.state = PLAYING
+                self.start_all()
+            elif k == pygame.K_c:
+                self.open_select()
         elif self.state == PLAYING:
             if k in (pygame.K_SPACE, pygame.K_w, pygame.K_UP):
                 self.jump_pressed()
@@ -2944,12 +3026,16 @@ class Game:
             elif k == pygame.K_r:
                 self.reset()
                 self.state = PLAYING
+            elif k == pygame.K_c:
+                self.open_select()
         elif self.state == GAME_OVER:
             if self.dead_t > 0.8 and k in (pygame.K_r, pygame.K_SPACE, pygame.K_RETURN):
                 self.reset()
                 self.state = PLAYING
             elif k == pygame.K_t:
                 self.state = TITLE
+            elif self.dead_t > 0.8 and k == pygame.K_c:
+                self.open_select()
 
     def key_up(self, k):
         if self.state == PLAYING and k in (pygame.K_SPACE, pygame.K_w, pygame.K_UP):
@@ -3069,7 +3155,7 @@ class Game:
         s.blit(sc, (W / 2 - sc.get_width() / 2, 10))
         gd = text_outline(grade_of(self.score), 20, (255, 220, 120))
         s.blit(gd, (W / 2 - gd.get_width() / 2, 58))
-        bt = text_outline(f"최고 {self.best:,}", 20, (180, 230, 255))
+        bt = text_outline(f"고른 맵 {len(self.pool)}개" if self.pool else f"최고 {self.best:,}", 20, (180, 230, 255))
         s.blit(bt, (W - bt.get_width() - 18, 16))
         if self.speed > 1:
             sp = text_outline(f"x{self.speed:.1f}", 20, (255, 140, 180))
@@ -3089,6 +3175,9 @@ class Game:
         self.draw_bg(s)
         if self.state == TITLE:
             self.draw_title(s)
+            return
+        if self.state == SELECT:
+            self.draw_select(s)
             return
         ox = oy = 0
         if self.shake > 0:
@@ -3155,6 +3244,7 @@ class Game:
             s.blit(dim, (0, 0))
             self.center(s, PAUSE_TEXT, 64, H / 2 - 80)
             self.center(s, f"P: 계속    R: {RETRY_TEXT}    ESC: 종료", 24, H / 2 + 10, (220, 220, 240))
+            self.button(s, PICK_BTN, "맵 고르기 (C)")
 
         if self.state == GAME_OVER:
             dim = pygame.Surface((W, H), pygame.SRCALPHA)
@@ -3167,9 +3257,12 @@ class Game:
                 if self.new_best:
                     if int(self.dead_t * 4) % 2 == 0:
                         self.center(s, "★ 최고 기록! ★", 34, H / 2 + 45, (255, 230, 90))
+                elif self.pool:
+                    self.center(s, f"고른 맵 {len(self.pool)}개  (최고 기록엔 안 들어가)", 28, H / 2 + 50, (180, 230, 255))
                 else:
                     self.center(s, f"최고 기록  {self.best:,}", 28, H / 2 + 50, (180, 230, 255))
                 self.center(s, f"R / 스페이스: {RETRY_TEXT}     T: 처음 화면", 22, H / 2 + 130, (220, 220, 240))
+                self.button(s, PICK_BTN, "맵 고르기 (C)")
 
     def draw_title(self, s):
         t = self.clock_t
@@ -3197,6 +3290,57 @@ class Game:
         self.center(s, "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 왕잠시     M 소리", 16, 385, (220, 210, 240))
         self.center(s, f"최고 기록  {self.best:,}   ({grade_of(self.best)})", 22, 420, (180, 230, 255))
         self.center(s, "※ 비공식 팬게임", 16, H - 34, (170, 160, 190))
+        self.button(s, PICK_BTN, "맵 고르기 (C)")
+
+    # ---------- 맵 고르기 화면 ----------
+    def button(self, s, r, txt, on=False, dim=False):
+        """주황 테두리 버튼. on = 속까지 꽉 찬 주황, dim = 지금은 못 누름"""
+        with raw_colors():
+            col = (110, 70, 35) if dim else LINE_COLOR
+            pygame.draw.rect(s, LINE_COLOR if on else BG, r, border_radius=10)
+            pygame.draw.rect(s, col, r, 3, border_radius=10)
+            t = font(22).render(txt, True, BG if on else col)
+            s.blit(t, t.get_rect(center=r.center))
+
+    def wrap_name(self, txt, size, max_w):     # 긴 밈 이름을 띄어쓰기에서 줄 나누기
+        rows = [""]
+        for w in txt.split(" "):
+            new = (rows[-1] + " " + w).strip()
+            if rows[-1] and font(size).size(new)[0] > max_w:
+                rows.append(w)
+            else:
+                rows[-1] = new
+        return rows
+
+    def draw_select(self, s):
+        self.center(s, "맵 고르기", 44, 14)
+        self.center(s, "하고 싶은 맵을 눌러서 골라! 여러 개 골라도 돼", 18, 70, (255, 200, 225))
+        for i, key in enumerate(self.PATTERNS):
+            r, on = pick_cell(i), key in self.picked
+            with raw_colors():
+                pygame.draw.rect(s, LINE_COLOR if on else BG, r, border_radius=10)
+                pygame.draw.rect(s, LINE_COLOR, r, 2, border_radius=10)
+                if i == self.pick_cur:
+                    pygame.draw.rect(s, (255, 255, 255), r.inflate(8, 8), 2, border_radius=13)
+                rows = self.wrap_name(PATTERN_TEXT[key]["name"], 15, r.w - 12)
+                icon, name = None, PICK_ICONS.get(key)
+                if name:
+                    meme_image(name, 3, 3)                 # 원래 그림 불러오기 (비율 알아내려고)
+                    raw = _images.get(name)
+                    if raw is not None:
+                        k = min(90 / raw.get_width(), 46 / raw.get_height())
+                        icon = meme_image(name, raw.get_width() * k, raw.get_height() * k)
+                if icon:
+                    s.blit(icon, icon.get_rect(center=(r.centerx, r.y + 30)))
+                mid = r.y + 75 if icon else r.centery
+                for j, row in enumerate(rows):
+                    t = font(15).render(row, True, BG if on else LINE_COLOR)
+                    s.blit(t, t.get_rect(center=(r.centerx, mid + (j - (len(rows) - 1) / 2) * 18)))
+        n = len(self.picked)
+        self.button(s, BACK_BTN, "처음 화면 (T)")
+        self.button(s, CLEAR_BTN, "전부 지우기 (X)", dim=n == 0)
+        self.button(s, GO_BTN, f"고른 맵 {n}개로 시작! (엔터)" if n else "맵을 하나 이상 골라줘", on=n > 0, dim=n == 0)
+        self.center(s, "←→↑↓ 움직이기     스페이스 고르기/빼기     엔터 시작     ※ 골라서 하면 최고 기록엔 안 들어가", 15, 516, (220, 210, 240))
 
 
 # ───────────────────────── 실행 ─────────────────────────
@@ -3240,6 +3384,10 @@ def main():
                 game.key_down(e.key)
             elif e.type == pygame.KEYUP:
                 game.key_up(e.key)
+            elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:   # 창 크기가 달라도 게임 좌표로 바꿔서 전달
+                ww, wh = window.get_size()
+                k = min(ww / W, wh / H)
+                game.click((e.pos[0] - (ww - W * k) / 2) / k, (e.pos[1] - (wh - H * k) / 2) / k)
             elif e.type == pygame.WINDOWFOCUSLOST and game.state == PLAYING:
                 game.state = PAUSED
         game.step(dt, pygame.key.get_pressed())
