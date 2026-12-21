@@ -74,11 +74,11 @@ const PATTERN_TEXT = {
 const GAME_TITLE = "케인 밈 피하기";
 // 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
 const SPEED_STEPS = [   // 자막은 전부 케인이 실제로 하는 말
-  [2000, 1.2, "이렇게 되면 무슨 현상 발생?"],
-  [3500, 1.4, "이런 현상 발생~"],
-  [5500, 1.6, "안 되겠네. 주캐 갑니다"],
-  [8000, 1.8, "초특급 역전 갑니다"],
-  [11000, 2.0, "마하 9"],
+  [5000, 1.2, "이렇게 되면 무슨 현상 발생?"],
+  [10000, 1.4, "이런 현상 발생~"],
+  [17000, 1.6, "안 되겠네. 주캐 갑니다"],
+  [26000, 1.8, "초특급 역전 갑니다"],
+  [37000, 2.0, "마하 9"],
 ];
 const DANGER_TEXT = "체력 한 칸...";
 const HEAL_TEXT = "영양제 +1";                     // 회복 아이템(영양제) 먹었을 때
@@ -96,7 +96,7 @@ const SCORE_PER_SEC = 25, WOW_BASE = 100;
 const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
 const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
-const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
+const GRADES = [[0,"D"],[400,"D+"],[900,"C"],[1600,"C+"],[3000,"B"],[5000,"B+"],[9000,"A"],[15000,"A+"],[22000,"S"],[32000,"S+"],[48000,"SS"],[90000,"MASTER"],[150000,"LEGEND"]];
 const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];
 const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3;
 const FONT = "'Do Hyeon', system-ui, sans-serif";
