@@ -55,8 +55,8 @@ PATTERN_TEXT = {
     # 밈 7: 의자자님 (런닝머신 속도 마하 9, 양쪽 끝은 바닥 없음)
     "conveyor": {"name": "의자자님",           "lines": ["대사 7-1", "대사 7-2", "대사 7-3"], "words": ["데굴"]},
     "bomb":     {"name": "코발진",             "lines": ["코발진!", "뭐가 헉이야!", "내가 알아서 한다구우우우웃!"], "words": ["헉"]},
-    # 새 패턴: 뭉탱이 (원본) — 케인이 "뭉탱이" 할 때 손이 공격! 주먹 꽉 → 쿵 → 유링게숭 손 쫙 → 아이그냥 휘휘 → 버스 왔다!
-    "mung":     {"name": "뭉탱이",             "lines": ["뭉탱이로 있다가~", "유링게숭", "아이그냥", "버스 왔다!"], "words": ["뭉", "탱", "이"]},
+    # 새 패턴: 뭉탱이 (무빙맨 원본 손동작) — 손바닥 마주 보고 빙글빙글 → 유링게숭 양옆으로 쫙 → 아이그냥 다시 모임 (3번, 마지막은 "아이"에서 끊김)
+    "mung":     {"name": "뭉탱이",             "lines": ["뭉탱이로 있다가~", "유링게숭", "아이그냥", "아이"], "words": ["뭉", "탱", "이"]},
     # 새 패턴: 방송 도중 나타난 불청객 (바퀴벌레)
     "roach":    {"name": "방송 도중 나타난 불청객",
                  "lines": ["어 어? 어?...", "흐악! 흐억!", "신원파악킬러 렛츠고 반제곱 방어부스터"],
@@ -359,7 +359,7 @@ SOUND_FILES = {
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
     "glare": "하지말랬지", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
     "chair": "의자자님", "flood": "물차오름", "wave": "파도", "gun": "총", "chicken": "치킨",
-    "squish": "뭉탱이", "swat": "아이그냥", "horn": "버스",
+    "squish": "뭉탱이", "swat": "아이그냥",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -447,12 +447,10 @@ def _make_sounds():
         "chair": _mix(*[(i * 0.05, sy(0.03, 1, 1, "sine", 0.22, noise=1.0, decay=0.6)) for i in range(6)],
                       (0, sy(0.3, 180, 120, "square", 0.08, decay=1.0))),
         "glare": _mix((0, sy(0.45, 220, 900, "saw", 0.13, attack=0.05, decay=0.4, vib=12)), (0, sy(0.45, 110, 450, "square", 0.07, attack=0.05, decay=0.4))),
-        # 뭉탱이: 주먹 꽉 쥐는 소리 (뿌직뿌직) / 아이그냥 손 휘두르는 소리 (휙!) / 버스 빵빵
+        # 뭉탱이: 손 빙글빙글 굴리는 소리 (뭉탱뭉탱) / 아이그냥 손 다시 모으는 소리 (휙!)
         "squish": _mix(*[(i * 0.07, sy(0.09, 240 - i * 40, 90 - i * 10, "square", 0.2, decay=1.2, vib=20)) for i in range(3)],
                        (0, sy(0.25, 1, 1, "sine", 0.12, attack=0.02, decay=1.5, noise=1.0))),
         "swat": _mix((0, sy(0.22, 1, 1, "sine", 0.32, attack=0.06, decay=1.0, noise=1.0)), (0.02, sy(0.18, 900, 300, "sine", 0.18, decay=1.0))),
-        "horn": _mix((0, sy(0.16, 392, 392, "square", 0.14, attack=0.01, decay=0.3)), (0, sy(0.16, 494, 494, "square", 0.1, attack=0.01, decay=0.3)),
-                     (0.24, sy(0.32, 392, 392, "square", 0.14, attack=0.01, decay=0.5)), (0.24, sy(0.32, 494, 494, "square", 0.1, attack=0.01, decay=0.5))),
     }
 
 
@@ -1105,115 +1103,119 @@ class Drop(Hazard):
 
 
 def draw_hand(s, x, y, size, kind, flip=False):
-    """그림 없을 때 손 그리기 (fist 주먹 / hand 쫙 편 손 / wave 휘휘 손)"""
+    """그림 없을 때 손 그리기 (side = 손바닥이 옆을 보는 손 / open = 쫙 편 손). flip 이면 왼쪽을 가리킴"""
     d = -1 if flip else 1
-    skin, dark = (255, 205, 70), (15, 10, 25)
-    if kind == "fist":
-        body = pygame.Rect(0, 0, int(size * 0.72), int(size * 0.6))
-        body.midbottom = (int(x), int(y + size * 0.45))
-        pygame.draw.rect(s, skin, body, border_radius=int(size * 0.16))
-        kw = body.w / 4
-        for i in range(4):                       # 손가락 마디 4개
-            kr = pygame.Rect(int(body.x + i * kw), int(body.y - size * 0.2), int(kw), int(size * 0.34))
-            pygame.draw.rect(s, skin, kr, border_radius=int(kw / 2))
-        th = pygame.Rect(0, 0, int(size * 0.5), int(size * 0.2))   # 엄지
-        th.center = (int(x - d * size * 0.05), int(body.y + size * 0.2))
-        pygame.draw.rect(s, skin, th, border_radius=int(size * 0.1))
-        pygame.draw.line(s, dark, (body.x + 6, body.bottom - size * 0.12), (body.right - 6, body.bottom - size * 0.12), 2)
+    skin = (255, 205, 70)
+    if kind == "side":                           # 손가락이 d 쪽을 가리키는 옆 손
+        palm = pygame.Rect(0, 0, int(size * 0.5), int(size * 0.62))
+        palm.center = (int(x - d * size * 0.18), int(y))
+        pygame.draw.rect(s, skin, palm, border_radius=int(size * 0.2))
+        fw = max(4, int(size * 0.13))
+        for i in range(4):
+            fy = y - size * 0.2 + i * size * 0.135
+            ln = size * (0.42 if i in (1, 2) else 0.36)
+            x0 = x - d * size * 0.05
+            pygame.draw.line(s, skin, (x0, fy), (x0 + d * ln, fy), fw)
+            pygame.draw.circle(s, skin, (int(x0 + d * ln), int(fy)), fw // 2)
+        pygame.draw.line(s, skin, (x - d * size * 0.15, y - size * 0.25), (x + d * size * 0.12, y - size * 0.45), fw)   # 엄지
         return
-    tilt = 0.35 * d if kind == "wave" else 0.0
     palm = (x, y + size * 0.18)
     pygame.draw.circle(s, skin, (int(palm[0]), int(palm[1])), int(size * 0.3))
     for ang, ln in ((0.5, 0.42), (0.17, 0.5), (-0.12, 0.52), (-0.42, 0.46), (-1.2, 0.34)):   # 손가락 4개 + 엄지
-        a = -math.pi / 2 + ang * d + tilt
+        a = -math.pi / 2 + ang * d
         x0, y0 = palm[0] + math.cos(a) * size * 0.15, palm[1] + math.sin(a) * size * 0.15
         x1, y1 = palm[0] + math.cos(a) * size * (0.15 + ln), palm[1] + math.sin(a) * size * (0.15 + ln)
         pygame.draw.line(s, skin, (x0, y0), (x1, y1), max(4, int(size * 0.13)))
         pygame.draw.circle(s, skin, (int(x1), int(y1)), max(2, int(size * 0.065)))
-    if kind == "wave":                           # 휘휘 흔드는 선
-        for k in (1, 2):
-            r = pygame.Rect(0, 0, int(size * (0.55 + k * 0.22)), int(size * (0.55 + k * 0.22)))
-            r.center = (int(x), int(y))
-            pygame.draw.arc(s, (90, 160, 255), r, 0.2 if d > 0 else math.pi - 0.9, 0.9 if d > 0 else math.pi - 0.2, 3)
 
 
 class MungHand(Hazard):
-    """뭉탱이 손 (케인이 '뭉탱이' 할 때 그 손!)
-    kind: fist = 꽉 쥔 주먹(뭉탱이), hand = 쫙 편 손(유링게숭), wave = 휘휘 젓는 손(아이그냥)
-    그림: 케인밈/mung_fist.png, mung_hand.png, mung_wave.png (없으면 직접 그림)"""
+    """뭉탱이 손 (무빙맨에서 케인이 '뭉탱이' 할 때 그 손!)
+    side = 손바닥 마주 보고 빙글빙글 굴리는 손, open = 유링게숭 할 때 양옆에서 쫙 편 손
+    left = 왼쪽 손(오른쪽을 가리킴) / 오른쪽 손(왼쪽을 가리킴)
+    그림: 케인밈/mung_side_l.png, mung_side_r.png, mung_hand.png (없으면 직접 그림)"""
 
-    def __init__(self, x, y, kind, flip=False, size=120):
-        self.x, self.y, self.kind, self.flip, self.size = x, y, kind, flip, size
-        self.tx, self.ty, self.ease = x, y, 0.4
-        self.vx = self.vy = 0.0
-        self.mode = "ease"               # ease 목표로 스르륵 / move 쭉 날아감 / fall 쿵 내려찍기 / rest 가만히
-        self.wiggle = False              # 꼬물꼬물 (유링게숭, 아이그냥)
-        self.squish = 0.0                # 뭉탱뭉탱 쥐어짜기
-        self.on_land = None
+    def __init__(self, x, y, left, size=100):
+        self.x, self.y, self.left, self.size = x, y, left, size
+        self.kind = "side"
+        self.mode = "rest"               # rest 가만히 / line 목표까지 일정한 속도로 / roll 빙글빙글
+        self.sx = self.sy = self.ex = self.ey = 0.0
+        self.t = self.dur = 0.0
+        self.cx, self.cy, self.tcx, self.tcy = x, y, x, y      # 빙글빙글 가운데 (스르륵 따라감)
+        self.spin = 0.0
+        self.wiggle = False
+        self.fade = -1.0                 # 0 이상이면 사라지는 중 ("아이"에서 뚝 끊김)
         self.age = 0.0
 
     @property
     def rect(self):
-        w, h = self.size * 0.9, self.size
+        w, h = self.size, self.size * 0.82
         return pygame.Rect(int(self.x - w / 2), int(self.y - h / 2), int(w), int(h))
 
-    def go(self, x, y, t):
-        self.tx, self.ty, self.ease, self.mode = x, y, max(0.05, t), "ease"
+    @property
+    def harmful(self):
+        return self.fade < 0
 
-    def slide(self, vx, vy=0.0):
-        self.vx, self.vy, self.mode = vx, vy, "move"
+    def move_to(self, x, y, dur):
+        self.mode, self.sx, self.sy, self.ex, self.ey = "line", self.x, self.y, x, y
+        self.t, self.dur = 0.0, max(0.01, dur)
 
-    def slam(self, on_land=None):
-        self.vy, self.mode, self.on_land = 500.0, "fall", on_land
+    def roll(self, cx, cy, snap=False):
+        if self.mode != "roll" or snap:
+            self.cx, self.cy = (cx, cy) if snap else (self.x, self.y)
+        self.mode, self.tcx, self.tcy = "roll", cx, cy
+
+    def vanish(self):
+        self.fade = 0.0
 
     def update(self, g, dt):
         self.age += dt
-        self.squish = max(0.0, self.squish - dt * 0.8)
-        if self.mode == "ease":
-            k = min(1.0, dt * 5 / self.ease)
-            self.x += (self.tx - self.x) * k
-            self.y += (self.ty - self.y) * k
-        elif self.mode == "move":
-            self.x += self.vx * dt
-            self.y += self.vy * dt
-            m = self.size + 120
-            if self.x < -m or self.x > W + m or self.y > H + m or self.y < -m:
+        if self.fade >= 0:
+            self.fade += dt
+            if self.fade > 0.25:
                 self.dead = True
-        elif self.mode == "fall":
-            self.vy += 5200 * dt
-            self.y += self.vy * dt
-            if self.y + self.size / 2 >= FLOOR_Y:
-                self.y = FLOOR_Y - self.size / 2
+            return
+        if self.mode == "line":
+            self.t += dt
+            k = min(1.0, self.t / self.dur)
+            self.x = self.sx + (self.ex - self.sx) * k
+            self.y = self.sy + (self.ey - self.sy) * k
+            if k >= 1:
                 self.mode = "rest"
-                g.shake = max(g.shake, 0.55)
-                g.burst(self.x, FLOOR_Y - 4, PINK, 16)
-                g.sfx("thud")
-                if self.on_land:
-                    self.on_land(self)
+        elif self.mode == "roll":       # 손바닥 마주 보고 서로 빙글빙글 (두 손이 반대편에서 돔)
+            k = min(1.0, dt * 14)
+            self.cx += (self.tcx - self.cx) * k
+            self.cy += (self.tcy - self.cy) * k
+            self.spin += dt * 11
+            a = self.spin + (0 if self.left else math.pi)
+            side = -1 if self.left else 1
+            self.x = self.cx + side * self.size * 0.3 + math.cos(a) * self.size * 0.22
+            self.y = self.cy + math.sin(a) * self.size * 0.35
 
     def draw(self, g, s):
         r = self.rect
-        ang = 0.0
-        if self.wiggle:
-            ang = math.sin(self.age * 26) * 14
-        sq = math.sin(self.age * 30) * 0.12 * min(1.0, self.squish)
-        w, h = int(r.w * (1 + sq)), int(r.h * (1 - sq))
-        pic = meme_image("mung_" + self.kind, w, h)
+        name = "mung_hand" if self.kind == "open" else ("mung_side_l" if self.left else "mung_side_r")
+        flip = self.kind == "open" and self.left
+        ang = math.sin(self.age * 26) * 14 if self.wiggle else 0.0
+        pic = meme_image(name, r.w, r.h if self.kind == "side" else r.w)
         if pic is not None:
-            if self.flip:
-                key = ("__flip__", self.kind, w, h)
+            if flip:
+                key = ("__flip__", name, pic.get_width(), pic.get_height())
                 if key not in _images:
                     _images[key] = pygame.transform.flip(pic, True, False)
                 pic = _images[key]
             if ang:
-                pic = pygame.transform.rotate(pic, ang * (-1 if self.flip else 1))
+                pic = pygame.transform.rotate(pic, ang * (-1 if self.left else 1))
+            if self.fade >= 0:
+                pic = pic.copy()
+                pic.set_alpha(int(255 * max(0.0, 1 - self.fade / 0.25)))
             s.blit(pic, (int(self.x - pic.get_width() / 2), int(self.y - pic.get_height() / 2)))
-        else:
+        elif self.fade < 0 or int(self.fade * 30) % 2:
             ox = math.sin(self.age * 26) * 5 if self.wiggle else 0
-            draw_hand(s, self.x + ox, self.y, self.size * (1 + sq), self.kind, self.flip)
+            draw_hand(s, self.x + ox, self.y, self.size, self.kind, flip=not self.left if self.kind == "side" else self.left)
 
     def hit(self, rect):
-        return self.rect.inflate(-self.size * 0.25, -self.size * 0.22).colliderect(rect)
+        return self.harmful and self.rect.inflate(-self.size * 0.22, -self.size * 0.2).colliderect(rect)
 
 
 class Roach(Hazard):
@@ -1466,26 +1468,6 @@ class Train(Hazard):
 
     def hit(self, rect):
         return self.rect.inflate(-10, -8).colliderect(rect)
-
-
-class MungBus(Train):
-    """뭉탱이 마지막: 버스 왔다! (사람들이 뭉탱이로 있다가 버스 오면 흩어지는 원본 썰)
-    그림: 케인밈/mung_bus.png (없으면 열차 칸 하나로 그림)"""
-
-    def __init__(self, side, speed):
-        super().__init__(side, 200, speed, h=158)
-
-    def draw(self, g, s):
-        r = self.rect
-        pic = meme_image("mung_bus", r.w, r.h)
-        if pic is None:
-            return Train.draw(self, g, s)
-        if self.dir < 0:                      # 버스 앞이 가는 쪽을 보게
-            key = ("__flip__", "mung_bus", r.w, r.h)
-            if key not in _images:
-                _images[key] = pygame.transform.flip(pic, True, False)
-            pic = _images[key]
-        s.blit(pic, r.topleft)
 
 
 class Runner(Hazard):
@@ -2346,69 +2328,64 @@ class Game:
         yield 3.0
 
     def p_mung(self):
-        """뭉탱이 (원본): 케인 손이 공격! 3번 반복, 갈수록 빨라짐
-        뭉탱이로 있다가~ (양옆 주먹이 내 머리 위에서 꽉 뭉쳤다가 쿵 → 충격파)
-        → 유링게숭 (주먹이 쫙 펴지면서 꼬물꼬물 양옆으로 쓸고 감, 손가락에서 사람들 튀어나옴)
-        → 아이그냥 (휘휘 젓는 손: 낮게 = 점프, 높게 = 가만히)
-        → 마지막에 버스 왔다! (2단 점프로 넘기)"""
+        """뭉탱이 (무빙맨 원본 손동작 그대로, 3번 반복 + 갈수록 빨라짐)
+        뭉탱이로 있다가~ : 두 손이 내 자리로 와서 손바닥 마주 보고 빙글빙글 (빨간 표시 보고 비키기)
+        유링게숭        : 양옆으로 확 펼쳐짐 (바닥 쪽이라 점프로 넘기) → 끝에서 어깨 높이로 올라가 손바닥 쫙
+        아이그냥        : 높은 데서 다시 가운데로 모임 (가만히 있으면 안 맞음) → 다시 빙글빙글
+        3번째는 원본처럼 "유링게숭 아이"에서 뚝 끊기고 손이 사라짐"""
+        low, high = FLOOR_Y - 48, FLOOR_Y - 205
+        cx = clamp(self.px, 150, W - 150)
+        hands = [self.add(MungHand(cx - 30, -80, True)), self.add(MungHand(cx + 30, -80, False))]
+        for h in hands:
+            h.roll(cx, high)
         for rnd in range(3):
-            fast = 1 + rnd * 0.2
+            fast = 1 + rnd * 0.15
             # 1) 뭉탱이로 있다가~
             self.say(0)
-            cx = clamp(self.px, 170, W - 170)
-            hands = [self.add(MungHand(-110, 140, "fist", flip=True)), self.add(MungHand(W + 110, 140, "fist"))]
-            hands[0].go(cx - 50, 140, 0.45 / fast)
-            hands[1].go(cx + 50, 140, 0.45 / fast)
-            self.sfx("dash")
-            yield 0.5 / fast
-            for h in hands:
-                h.squish = 1.0
             self.sfx("squish")
-            self.burst(cx, 140, PINK_LIGHT, 10)
-            self.warn((cx - 130, 0, 260, FLOOR_Y), 0.75 / fast)
+            self.warn((cx - 120, FLOOR_Y - 150, 240, 150), 0.75 / fast)
             yield 0.75 / fast
-
-            def land(h, d):
-                self.add(Wave(h.x + d * h.size * 0.45, d, 600 * fast))
-            hands[0].slam(lambda h: land(h, -1))
-            hands[1].slam(lambda h: land(h, 1))
-            yield 0.65
+            for h in hands:
+                h.roll(cx, low)
+            self.sfx("squish")
+            self.warn((0, FLOOR_Y - 105, W, 105), 0.9 / fast)
+            yield 0.9 / fast
             # 2) 유링게숭
             self.say(1)
-            for h in hands:
-                h.kind, h.wiggle = "hand", True
             self.sfx("scatter")
-            for i in range(3 + rnd * 2):         # 손가락 끝에서 뭉탱이 사람들이 사방으로
-                vx = (i - (2 + rnd * 2) / 2) * 90 + random.uniform(-40, 40)
-                self.add(Ball(cx + random.uniform(-30, 30), FLOOR_Y - 130, vx, random.uniform(-760, -520), 13,
-                              gravity=1500, bounce=True, life=1.4, person=True))
-            self.warn((0, FLOOR_Y - 115, W, 115), 0.6 / fast)
-            yield 0.6 / fast
-            hands[0].slide(-560 * fast)
-            hands[1].slide(560 * fast)
-            self.sfx("swat")
-            yield 1.0
-            # 3) 아이그냥 (낮게 → 높게 휘휘)
+            for h in hands:
+                h.kind, h.wiggle = "open", True
+                ex = 70 if h.left else W - 70
+                h.move_to(ex, low, abs(ex - h.x) / (950 * fast))
+            yield max(h.dur for h in hands)
+            for h in hands:
+                h.move_to(h.x, high, 0.22)
+            yield 0.35
+            if rnd == 2:                 # 원본도 3번째는 "유링게숭 아이" 하다가 뚝!
+                self.say(3, 1.0)
+                for h in hands:
+                    h.kind, h.wiggle = "side", False
+                    h.move_to(W / 2 + (-60 if h.left else 60), high, 0.9)
+                yield 0.22
+                for h in hands:
+                    h.vanish()
+                self.burst(hands[0].x, high, PINK_LIGHT, 10)
+                self.burst(hands[1].x, high, PINK_LIGHT, 10)
+                yield 0.8
+                break
+            # 3) 아이그냥
             self.say(2)
-            for low in (True, False):
-                side = random.choice((-1, 1))
-                y = FLOOR_Y - 50 if low else FLOOR_Y - 155
-                self.warn((0, y - 50, W, 100), 0.55 / fast)
-                yield 0.55 / fast
-                h = self.add(MungHand(-90 if side < 0 else W + 90, y, "wave", flip=side > 0, size=100))
-                h.wiggle = True
-                h.slide(-side * 950 * fast)
-                self.sfx("swat")
-                yield 0.7 / fast
-        # 4) 버스 왔다!
-        self.say(3)
-        side = random.choice((-1, 1))
-        self.warn((0, FLOOR_Y - 175, W, 175), 1.0)
-        self.sfx("horn")
-        yield 1.0
-        self.add(MungBus(side, 680))
-        self.sfx("horn")
-        yield 1.6
+            self.warn((0, high - 55, W, 110), 0.45 / fast)
+            yield 0.45 / fast
+            cx = clamp(self.px, 150, W - 150)
+            self.sfx("swat")
+            for h in hands:
+                h.kind, h.wiggle = "side", False
+                tx = cx + (-30 if h.left else 30)
+                h.move_to(tx, high, abs(tx - h.x) / (950 * fast))
+            yield max(h.dur for h in hands)
+            for h in hands:
+                h.roll(cx, high)
 
     def p_roach(self):
         """새 패턴: 방송 도중 나타난 불청객 (바퀴벌레가 바닥을 막 기어다님)"""

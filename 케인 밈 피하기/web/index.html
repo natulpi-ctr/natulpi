@@ -56,8 +56,8 @@ const PATTERN_TEXT = {
   conveyor: {name:"의자자님",         lines:["대사 7-1","대사 7-2","대사 7-3"], words:["데굴"]},
   bomb:     {name:"코발진",           lines:["코발진!","뭐가 헉이야!","내가 알아서 한다구우우우웃!"], words:["헉"]},
   // 새 패턴: 뭉탱이 (무빙맨)
-  // 뭉탱이 (원본): 케인이 "뭉탱이" 할 때 손이 공격! 주먹 꽉 → 쿵 → 유링게숭 손 쫙 → 아이그냥 휘휘 → 버스 왔다!
-  mung:     {name:"뭉탱이",           lines:["뭉탱이로 있다가~","유링게숭","아이그냥","버스 왔다!"], words:["뭉","탱","이"]},
+  // 뭉탱이 (무빙맨 원본 손동작): 손바닥 마주 보고 빙글빙글 → 유링게숭 양옆으로 쫙 → 아이그냥 다시 모임 (3번, 마지막은 "아이"에서 끊김)
+  mung:     {name:"뭉탱이",           lines:["뭉탱이로 있다가~","유링게숭","아이그냥","아이"], words:["뭉","탱","이"]},
   // 새 패턴: 방송 도중 나타난 불청객 (바퀴벌레)
   roach:    {name:"방송 도중 나타난 불청객", lines:["어 어? 어?...","흐악! 흐억!","신원파악킬러 렛츠고 반제곱 방어부스터"],
              words:["신원파악킬러","렛츠고","반제곱","방어부스터"]},
@@ -274,11 +274,9 @@ function makeSounds() {
     flood: mix([0, sy(1.2, 1, 1, "sine", .22, {attack: .2, decay: 1.2, noise: 1})], [0, sy(1.2, 70, 50, "sine", .4, {attack: .2, decay: 1.2})]),
     wave: mix([0, sy(.6, 1, 1, "sine", .3, {attack: .15, decay: 1.6, noise: 1})], [.05, sy(.4, 200, 90, "sine", .25, {decay: 1.5})]),
     glare: mix([0, sy(.45, 220, 900, "saw", .13, {attack: .05, decay: .4, vib: 12})], [0, sy(.45, 110, 450, "square", .07, {attack: .05, decay: .4})]),
-    // 뭉탱이: 주먹 꽉 쥐는 소리 (뿌직뿌직) / 아이그냥 손 휘두르는 소리 (휙!) / 버스 빵빵
+    // 뭉탱이: 손 빙글빙글 굴리는 소리 (뭉탱뭉탱) / 아이그냥 손 다시 모으는 소리 (휙!)
     squish: mix(...[0, 1, 2].map(i => [i * .07, sy(.09, 240 - i * 40, 90 - i * 10, "square", .2, {decay: 1.2, vib: 20})]), [0, sy(.25, 1, 1, "sine", .12, {attack: .02, decay: 1.5, noise: 1})]),
     swat: mix([0, sy(.22, 1, 1, "sine", .32, {attack: .06, decay: 1, noise: 1})], [.02, sy(.18, 900, 300, "sine", .18, {decay: 1})]),
-    horn: mix([0, sy(.16, 392, 392, "square", .14, {attack: .01, decay: .3})], [0, sy(.16, 494, 494, "square", .1, {attack: .01, decay: .3})],
-              [.24, sy(.32, 392, 392, "square", .14, {attack: .01, decay: .5})], [.24, sy(.32, 494, 494, "square", .1, {attack: .01, decay: .5})]),
   };
 }
 function initAudio() {   // 브라우저는 처음 누르거나 클릭할 때만 소리를 켤 수 있음
@@ -578,64 +576,59 @@ class Drop {   // 누수 물방울: 발판에 떨어지면 그 발판이 무너�
   }
   hit(b) { return circleRect(this.x, this.y - 6, 12, b); }
 }
-function drawHand(x, y, size, kind, flip = false) {   // 뭉탱이 손 (fist 주먹 / hand 쫙 편 손 / wave 휘휘 손)
-  const d = flip ? -1 : 1, skin = "#ffcd46";
-  ctx.fillStyle = skin;
-  if (kind === "fist") {
-    const bw = size * .72, bh = size * .6, bx = x - bw / 2, by = y + size * .45 - bh, kw = bw / 4;
-    rrect(bx, by, bw, bh, size * .16); ctx.fill();
-    for (let i = 0; i < 4; i++) { rrect(bx + i * kw, by - size * .2, kw, size * .34, kw / 2); ctx.fill(); }   // 손가락 마디 4개
-    rrect(x - d * size * .05 - size * .25, by + size * .1, size * .5, size * .2, size * .1); ctx.fill();    // 엄지
-    ctx.strokeStyle = "#0f0a19"; ctx.lineWidth = 2; line(bx + 6, by + bh - size * .12, bx + bw - 6, by + bh - size * .12);
-    return;
-  }
-  const tilt = kind === "wave" ? .35 * d : 0, px = x, py = y + size * .18;
-  circle(px, py, size * .3);
-  ctx.strokeStyle = skin; ctx.lineCap = "round"; ctx.lineWidth = Math.max(4, size * .13);
-  for (const [ang, ln] of [[.5, .42], [.17, .5], [-.12, .52], [-.42, .46], [-1.2, .34]]) {   // 손가락 4개 + 엄지
-    const a = -Math.PI / 2 + ang * d + tilt;
-    line(px + Math.cos(a) * size * .15, py + Math.sin(a) * size * .15, px + Math.cos(a) * size * (.15 + ln), py + Math.sin(a) * size * (.15 + ln));
-  }
-  ctx.lineCap = "butt";
-  if (kind === "wave") {   // 휘휘 흔드는 선
-    ctx.strokeStyle = "#5aa0ff"; ctx.lineWidth = 3;
-    for (const k of [1, 2]) {
-      const r = size * (.55 + k * .22) / 2;
-      ctx.beginPath(); d > 0 ? ctx.arc(x, y, r, -.9, -.2) : ctx.arc(x, y, r, Math.PI + .2, Math.PI + .9); ctx.stroke();
+function drawHand(x, y, size, kind, flip = false) {   // 뭉탱이 손 (side = 손바닥이 옆을 보는 손 / open = 쫙 편 손). flip 이면 왼쪽을 가리킴
+  const d = flip ? -1 : 1, skin = "#ffcd46", fw = Math.max(4, size * .13);
+  ctx.fillStyle = skin; ctx.strokeStyle = skin; ctx.lineCap = "round"; ctx.lineWidth = fw;
+  if (kind === "side") {   // 손가락이 d 쪽을 가리키는 옆 손
+    rrect(x - d * size * .18 - size * .25, y - size * .31, size * .5, size * .62, size * .2); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const fy = y - size * .2 + i * size * .135, ln = size * (i === 1 || i === 2 ? .42 : .36), x0 = x - d * size * .05;
+      line(x0, fy, x0 + d * ln, fy);
+    }
+    line(x - d * size * .15, y - size * .25, x + d * size * .12, y - size * .45);   // 엄지
+  } else {
+    const px = x, py = y + size * .18;
+    circle(px, py, size * .3);
+    for (const [ang, ln] of [[.5, .42], [.17, .5], [-.12, .52], [-.42, .46], [-1.2, .34]]) {   // 손가락 4개 + 엄지
+      const a = -Math.PI / 2 + ang * d;
+      line(px + Math.cos(a) * size * .15, py + Math.sin(a) * size * .15, px + Math.cos(a) * size * (.15 + ln), py + Math.sin(a) * size * (.15 + ln));
     }
   }
+  ctx.lineCap = "butt";
 }
-class MungHand {   // 뭉탱이 손 (케인이 '뭉탱이' 할 때 그 손!) fist = 꽉 쥔 주먹, hand = 쫙 편 손(유링게숭), wave = 휘휘 젓는 손(아이그냥)
-  constructor(x, y, kind, flip = false, size = 120) {
-    Object.assign(this, {x, y, kind, flip, size, tx: x, ty: y, ease: .4, vx: 0, vy: 0, mode: "ease", wiggle: false, squish: 0, onLand: null, age: 0, harmful: true});
+class MungHand {   // 뭉탱이 손 (무빙맨에서 케인이 '뭉탱이' 할 때 그 손!) side = 손바닥 마주 보고 빙글빙글, open = 유링게숭 양옆에서 쫙 편 손
+  constructor(x, y, left, size = 100) {
+    Object.assign(this, {x, y, left, size, kind: "side", mode: "rest", sx: 0, sy: 0, ex: 0, ey: 0, t: 0, dur: 0,
+      cx: x, cy: y, tcx: x, tcy: y, spin: 0, wiggle: false, fade: -1, age: 0});
   }
-  get rect() { const w = this.size * .9, h = this.size; return R(this.x - w / 2, this.y - h / 2, w, h); }
-  go(x, y, t) { Object.assign(this, {tx: x, ty: y, ease: Math.max(.05, t), mode: "ease"}); }   // 목표로 스르륵
-  slide(vx, vy = 0) { Object.assign(this, {vx, vy, mode: "move"}); }                          // 쭉 날아감
-  slam(onLand = null) { Object.assign(this, {vy: 500, mode: "fall", onLand}); }                // 쿵 내려찍기
+  get harmful() { return this.fade < 0; }
+  get rect() { const w = this.size, h = this.size * .82; return R(this.x - w / 2, this.y - h / 2, w, h); }
+  moveTo(x, y, dur) { Object.assign(this, {mode: "line", sx: this.x, sy: this.y, ex: x, ey: y, t: 0, dur: Math.max(.01, dur)}); }   // 일정한 속도로 쭉
+  roll(cx, cy) { if (this.mode !== "roll") { this.cx = this.x; this.cy = this.y; } Object.assign(this, {mode: "roll", tcx: cx, tcy: cy}); }   // 빙글빙글
+  vanish() { this.fade = 0; }   // "아이"에서 뚝 끊김
   update(g, dt) {
-    this.age += dt; this.squish = Math.max(0, this.squish - dt * .8);
-    if (this.mode === "ease") { const k = Math.min(1, dt * 5 / this.ease); this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k; }
-    else if (this.mode === "move") {
-      this.x += this.vx * dt; this.y += this.vy * dt;
-      const m = this.size + 120;
-      if (this.x < -m || this.x > W + m || this.y > H + m || this.y < -m) this.dead = true;
-    } else if (this.mode === "fall") {
-      this.vy += 5200 * dt; this.y += this.vy * dt;
-      if (this.y + this.size / 2 >= FLOOR_Y) {
-        this.y = FLOOR_Y - this.size / 2; this.mode = "rest";
-        g.shake = Math.max(g.shake, .55); g.burst(this.x, FLOOR_Y - 4, PINK, 16); g.sfx("thud");
-        if (this.onLand) this.onLand(this);
-      }
+    this.age += dt;
+    if (this.fade >= 0) { this.fade += dt; if (this.fade > .25) this.dead = true; return; }
+    if (this.mode === "line") {
+      this.t += dt; const k = Math.min(1, this.t / this.dur);
+      this.x = this.sx + (this.ex - this.sx) * k; this.y = this.sy + (this.ey - this.sy) * k;
+      if (k >= 1) this.mode = "rest";
+    } else if (this.mode === "roll") {   // 손바닥 마주 보고 서로 빙글빙글 (두 손이 반대편에서 돔)
+      const k = Math.min(1, dt * 14); this.cx += (this.tcx - this.cx) * k; this.cy += (this.tcy - this.cy) * k;
+      this.spin += dt * 11;
+      const a = this.spin + (this.left ? 0 : Math.PI), side = this.left ? -1 : 1;
+      this.x = this.cx + side * this.size * .3 + Math.cos(a) * this.size * .22;
+      this.y = this.cy + Math.sin(a) * this.size * .35;
     }
   }
   draw() {
-    const sq = Math.sin(this.age * 30) * .12 * Math.min(1, this.squish), ang = this.wiggle ? Math.sin(this.age * 26) * 14 * Math.PI / 180 : 0;
-    ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.flip ? ang : -ang); ctx.scale(1 + sq, 1 - sq);
-    drawHand(0, 0, this.size, this.kind, this.flip);
+    if (this.fade >= 0 && Math.floor(this.fade * 30) % 2 === 0) return;
+    const ang = this.wiggle ? Math.sin(this.age * 26) * 14 * Math.PI / 180 : 0;
+    ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.left ? -ang : ang);
+    drawHand(0, 0, this.size, this.kind, this.kind === "side" ? !this.left : this.left);
     ctx.restore();
   }
-  hit(b) { return overlap(inflate(this.rect, -this.size * .25, -this.size * .22), b); }
+  hit(b) { return this.harmful && overlap(inflate(this.rect, -this.size * .22, -this.size * .2), b); }
 }
 class Roach {   // 바퀴벌레: 바닥을 막 기어다니다가 갑자기 방향을 홱 바꿈
   constructor(x, y, d, fall = false) { Object.assign(this, {x, y, dir: d, fall, vy: 0, speed: rnd(270, 330), turn: rnd(.6, 1.3), pause: 0, leaving: false, age: 0, harmful: true}); }
@@ -764,18 +757,6 @@ class Train {   // 열차: 바닥을 길게 지나감 (발판 위로 피하기)
     ctx.fillStyle = "#ffeb78"; circle(this.dir > 0 ? r.x + r.w - 10 : r.x + 10, r.y + r.h * .42, 7);   // 앞쪽 불빛
   }
   hit(b) { return overlap(inflate(this.rect, -10, -8), b); }
-}
-class MungBus extends Train {   // 뭉탱이 마지막: 버스 왔다! (사람들이 뭉탱이로 있다가 버스 오면 흩어지는 원본 썰)
-  constructor(side, speed) { super(side, 200, speed, 158); }
-  draw() {
-    const r = this.rect, d = this.dir, front = d > 0 ? r.x + r.w : r.x, wh = 22;
-    ctx.fillStyle = "#ebebf5"; rrect(r.x, r.y, r.w, r.h * .45, 16); ctx.fill();                  // 윗부분 (흰색)
-    ctx.fillStyle = "#ffaa28"; rrect(r.x, r.y + r.h * .45, r.w, r.h * .55 - wh, 12); ctx.fill();   // 아랫부분 (주황)
-    ctx.fillStyle = "#28c8ff";
-    for (let i = 0; i < 3; i++) { rrect(r.x + 20 + i * (r.w - 40) / 3 + 4, r.y + 14, (r.w - 40) / 3 - 8, r.h * .3, 6); ctx.fill(); }   // 창문
-    ctx.fillStyle = "#ffeb78"; circle(front - d * 12, r.y + r.h * .62, 8);                       // 앞쪽 불빛
-    for (const wx of [r.x + 44, r.x + r.w - 44]) { ctx.fillStyle = "#140c1e"; circle(wx, FLOOR_Y - wh, wh); ctx.fillStyle = "#9696a5"; circle(wx, FLOOR_Y - wh, 9); }
-  }
 }
 class Runner {   // 열차 놓친 승객: 열차 쫓아서 막 뜀 (점프로 넘기)
   constructor(side, speed, h = 50) { Object.assign(this, {dir: -side, speed, h, w: 30, x: side < 0 ? -30 : W + 30, y: FLOOR_Y, age: 0, harmful: true}); }
@@ -1298,53 +1279,48 @@ const g = {
     yield 3.0;
   },
 
-  *p_mung() {   // 뭉탱이 (원본): 케인 손이 공격! 3번 반복, 갈수록 빨라짐
-    // 뭉탱이로 있다가~ (주먹 꽉 → 쿵) → 유링게숭 (손 쫙 펴고 양옆으로 쓸기) → 아이그냥 (낮게 = 점프, 높게 = 가만히) → 마지막에 버스 왔다!
+  *p_mung() {   // 뭉탱이 (무빙맨 원본 손동작 그대로, 3번 반복 + 갈수록 빨라짐)
+    // 뭉탱이로 있다가~ : 두 손이 내 자리로 와서 손바닥 마주 보고 빙글빙글 (빨간 표시 보고 비키기)
+    // 유링게숭 : 양옆으로 확 펼쳐짐 (바닥 쪽이라 점프로 넘기) → 끝에서 어깨 높이로 올라가 손바닥 쫙
+    // 아이그냥 : 높은 데서 다시 가운데로 모임 (가만히 있으면 안 맞음) → 다시 빙글빙글
+    // 3번째는 원본처럼 "유링게숭 아이"에서 뚝 끊기고 손이 사라짐
+    const low = FLOOR_Y - 48, high = FLOOR_Y - 205;
+    let cx = clamp(this.px, 150, W - 150);
+    const hands = [this.add(new MungHand(cx - 30, -80, true)), this.add(new MungHand(cx + 30, -80, false))];
+    for (const h of hands) h.roll(cx, high);
     for (let rd = 0; rd < 3; rd++) {
-      const fast = 1 + rd * .2;
-      this.say(0);
-      const cx = clamp(this.px, 170, W - 170);
-      const hands = [this.add(new MungHand(-110, 140, "fist", true)), this.add(new MungHand(W + 110, 140, "fist"))];
-      hands[0].go(cx - 50, 140, .45 / fast); hands[1].go(cx + 50, 140, .45 / fast);
-      this.sfx("dash");
-      yield .5 / fast;
-      for (const h of hands) h.squish = 1;
-      this.sfx("squish"); this.burst(cx, 140, PINK_LIGHT, 10);
-      this.warn(R(cx - 130, 0, 260, FLOOR_Y), .75 / fast);
+      const fast = 1 + rd * .15;
+      this.say(0);   // 뭉탱이로 있다가~
+      this.sfx("squish");
+      this.warn(R(cx - 120, FLOOR_Y - 150, 240, 150), .75 / fast);
       yield .75 / fast;
-      hands[0].slam(h => this.add(new Wave(h.x - h.size * .45, -1, 600 * fast)));
-      hands[1].slam(h => this.add(new Wave(h.x + h.size * .45, 1, 600 * fast)));
-      yield .65;
+      for (const h of hands) h.roll(cx, low);
+      this.sfx("squish");
+      this.warn(R(0, FLOOR_Y - 105, W, 105), .9 / fast);
+      yield .9 / fast;
       this.say(1);   // 유링게숭
-      for (const h of hands) { h.kind = "hand"; h.wiggle = true; }
       this.sfx("scatter");
-      for (let i = 0; i < 3 + rd * 2; i++) {   // 손가락 끝에서 뭉탱이 사람들이 사방으로
-        const vx = (i - (2 + rd * 2) / 2) * 90 + rnd(-40, 40);
-        this.add(new Ball(cx + rnd(-30, 30), FLOOR_Y - 130, vx, rnd(-760, -520), 13, {gravity: 1500, bounce: true, life: 1.4, person: true}));
+      for (const h of hands) { h.kind = "open"; h.wiggle = true; const ex = h.left ? 70 : W - 70; h.moveTo(ex, low, Math.abs(ex - h.x) / (950 * fast)); }
+      yield Math.max(...hands.map(h => h.dur));
+      for (const h of hands) h.moveTo(h.x, high, .22);
+      yield .35;
+      if (rd === 2) {   // 원본도 3번째는 "유링게숭 아이" 하다가 뚝!
+        this.say(3, 1.0);
+        for (const h of hands) { h.kind = "side"; h.wiggle = false; h.moveTo(W / 2 + (h.left ? -60 : 60), high, .9); }
+        yield .22;
+        for (const h of hands) { h.vanish(); this.burst(h.x, high, PINK_LIGHT, 10); }
+        yield .8;
+        break;
       }
-      this.warn(R(0, FLOOR_Y - 115, W, 115), .6 / fast);
-      yield .6 / fast;
-      hands[0].slide(-560 * fast); hands[1].slide(560 * fast);
+      this.say(2);   // 아이그냥
+      this.warn(R(0, high - 55, W, 110), .45 / fast);
+      yield .45 / fast;
+      cx = clamp(this.px, 150, W - 150);
       this.sfx("swat");
-      yield 1.0;
-      this.say(2);   // 아이그냥 (낮게 → 높게 휘휘)
-      for (const low of [true, false]) {
-        const side = pick([-1, 1]), y = low ? FLOOR_Y - 50 : FLOOR_Y - 155;
-        this.warn(R(0, y - 50, W, 100), .55 / fast);
-        yield .55 / fast;
-        const h = this.add(new MungHand(side < 0 ? -90 : W + 90, y, "wave", side > 0, 100));
-        h.wiggle = true; h.slide(-side * 950 * fast);
-        this.sfx("swat");
-        yield .7 / fast;
-      }
+      for (const h of hands) { h.kind = "side"; h.wiggle = false; const tx = cx + (h.left ? -30 : 30); h.moveTo(tx, high, Math.abs(tx - h.x) / (950 * fast)); }
+      yield Math.max(...hands.map(h => h.dur));
+      for (const h of hands) h.roll(cx, high);
     }
-    this.say(3);   // 버스 왔다!
-    const side = pick([-1, 1]);
-    this.warn(R(0, FLOOR_Y - 175, W, 175), 1.0);
-    this.sfx("horn");
-    yield 1.0;
-    this.add(new MungBus(side, 680)); this.sfx("horn");
-    yield 1.6;
   },
   *p_roach() {   // 새 패턴: 방송 도중 나타난 불청객 (바퀴벌레가 바닥을 막 기어다님)
     this.say(0);
