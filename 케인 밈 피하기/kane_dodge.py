@@ -64,7 +64,7 @@ PATTERN_TEXT = {
     "roach":    {"name": "방송 도중 나타난 불청객",
                  "lines": ["어 어? 어?...", "흐악! 흐억!", "신원파악킬러 렛츠고 반제곱 방어부스터"],
                  "words": ["신원파악킬러", "렛츠고", "반제곱", "방어부스터"]},
-    # 새 패턴: 열차가 바닥을 지나감 → 발판 위로 피하기, 열차 놓친 승객이 뒤따라 뜀
+    # 새 패턴: 달리는 열차 지붕에 올라타서 칸 사이를 뛰어넘기, 열차 놓친 승객이 맨 뒤에서 끝까지 쫓아 뜀
     "train":    {"name": "열차를 놓친 승객을 보고 활짝 웃는 나",
                  "lines": ["열차가 출발할..", "어머! 못탔어ㅋㅋ 어뜩해ㅋㅋ", "뛴다 어떡해ㅋㅋㅋㅋ"], "words": []},
     # 새 패턴: 치트 다운로드 → 해킹!! 화면 지지직 → 코인이 날아감
@@ -609,10 +609,11 @@ class Warn(Hazard):
 class Box(Hazard):
     """네모난 물건 (글자/사진). 바닥에 닿으면 깨질 수 있음"""
 
-    def __init__(self, x, y, w, h, vx=0.0, vy=0.0, label="", img=None, ay=0.0, shatter=True):
+    def __init__(self, x, y, w, h, vx=0.0, vy=0.0, label="", img=None, ay=0.0, shatter=True, fill=None):
         self.x, self.y, self.w, self.h = x, y, w, h       # x, y = 가운데
         self.vx, self.vy, self.ay = vx, vy, ay
         self.label, self.img = label, img
+        self.fill = fill                                  # 글자 상자 바탕에 깔 사진 (예: 바퀴벌레 모자이크)
         self.shatter = shatter
         self.age = 0.0
 
@@ -637,8 +638,10 @@ class Box(Hazard):
         r = self.rect
         pic = meme_image(self.img, r.w, r.h) if self.img else None
         if pic is not None:
-            s.blit(pic, r.topleft)
-            pygame.draw.rect(s, PINK, r, 3)
+            s.blit(pic, r.topleft)             # 사진 색 그대로 (테두리 없음)
+        elif self.fill and meme_image(self.fill, r.w, r.h) is not None:
+            s.blit(meme_image(self.fill, r.w, r.h), r.topleft)   # 바탕 = 모자이크 사진 색 그대로
+            draw_label(s, self.label, r)
         else:
             pygame.draw.rect(s, PINK, r)
             pygame.draw.rect(s, PINK_LIGHT, r.inflate(-8, -8), 2)
@@ -688,8 +691,10 @@ class Ball(Hazard):
         pic = meme_image(self.img, r * 2, r * 2) if self.img and r > 14 else None
         if pic is not None:
             s.blit(pic, (x - r, y - r))
-            if not self.color:
-                pygame.draw.circle(s, PINK, (x, y), r, 3)
+        elif self.kind in ("coin", "clover") and meme_image(self.kind, r * 2, r * 2) is not None:   # 비트코인·네잎클로버 실제 사진
+            s.blit(meme_image(self.kind, r * 2, r * 2), (x - r, y - r))
+        elif self.kind == "paper" and meme_image("contract", r * 2, int(r * 2.4)) is not None:      # 계약서 조각 = 계약서 사진
+            s.blit(meme_image("contract", r * 2, int(r * 2.4)), (x - r, y - int(r * 1.2)))
         elif self.kind == "coin":           # 비트코인
             pygame.draw.circle(s, (120, 80, 0), (x, y), r + 3)
             pygame.draw.circle(s, (255, 200, 40), (x, y), r)
@@ -878,7 +883,6 @@ class Stomper(Hazard):
         pic = meme_image(self.img, r.w, r.h) if self.img else None
         if pic is not None:
             s.blit(pic, r.topleft)
-            pygame.draw.rect(s, PINK, r, 4)
         else:
             pygame.draw.rect(s, PINK, r, border_radius=18)
             pygame.draw.rect(s, (255, 255, 255), r.inflate(-10, -10), 3, border_radius=14)
@@ -1047,7 +1051,8 @@ class Chaser(Hazard):
             surf = pygame.Surface((r.w + 30, r.h + 30), pygame.SRCALPHA)
             pygame.draw.ellipse(surf, (255, 230, 90, 90), surf.get_rect())
             s.blit(surf, (r.x - 15, r.y - 15))
-        pic = meme_image("charge", r.w, r.h)
+        step = self.state != "tell" and int(self.age * 8) % 2 == 1      # 달릴 땐 발 다른 사진 2장 번갈아
+        pic = meme_image("charge2" if step else "charge", r.w, r.h) or meme_image("charge", r.w, r.h)
         if pic is not None:
             s.blit(pygame.transform.flip(pic, self.dir < 0, False), r.topleft)
         else:
@@ -1092,8 +1097,13 @@ class Crowd(Hazard):
         pygame.draw.line(s, PLATFORM_COLOR, (sx, FLOOR_Y), (sx, FLOOR_Y - 110), 3)
         pygame.draw.rect(s, PLATFORM_COLOR, (sx - 22, FLOOR_Y - 140, 44, 30), 2, border_radius=6)
         draw_label(s, "버스", pygame.Rect(sx - 22, FLOOR_Y - 140, 44, 30))
-        for x, h in self.people:
-            draw_person(s, x, FLOOR_Y, h * self.k, PLATFORM_COLOR, self.age, False, 1)
+        for i, (x, h) in enumerate(self.people):
+            hh = int(h * self.k)
+            pic = meme_image("crowd%d" % (i % 4), max(1, int(hh * 0.42)), max(1, hh)) if hh > 2 else None
+            if pic is not None:                                  # 실제 사진 (뒷모습, 얼굴 안 보임)
+                s.blit(pic, (int(x - pic.get_width() / 2), FLOOR_Y - hh))
+            else:
+                draw_person(s, x, FLOOR_Y, h * self.k, PLATFORM_COLOR, self.age, False, 1)
 
 
 class Drop(Hazard):
@@ -1417,52 +1427,79 @@ class Glare(Hazard):
 
 
 class Train(Hazard):
-    """열차: 바닥을 길게 지나감 (발판 위로 피하기)"""
+    """열차: 앞·옆에 부딪히면 아프고 지붕에는 올라탈 수 있음 (칸 사이는 뚫려 있어서 뛰어넘기)"""
+    CAR = 300                                   # 한 칸 길이
 
-    def __init__(self, side, length, speed, h=72):
+    def __init__(self, side, gaps, speed, h=72):
         self.dir = -side
-        self.w, self.h, self.speed = length, h, speed
-        self.x = -length / 2 - 20 if side < 0 else W + length / 2 + 20     # 가운데
+        self.h, self.speed = h, speed
+        self.offs = [0]                         # 맨 앞에서 각 칸까지 거리
+        for gap in gaps:
+            self.offs.append(self.offs[-1] + self.CAR + gap)
+        self.length = self.offs[-1] + self.CAR
+        self.x = -20 if side < 0 else W + 20    # 열차 맨 앞
         self.age = 0.0
+        self.roofs = []
 
-    @property
-    def rect(self):
-        return pygame.Rect(int(self.x - self.w / 2), FLOOR_Y - self.h, int(self.w), self.h)
+    def cars(self):
+        for off in self.offs:
+            x = self.x - off - self.CAR if self.dir > 0 else self.x + off
+            yield pygame.Rect(int(x), FLOOR_Y - self.h, self.CAR, self.h)
 
     def update(self, g, dt):
         self.age += dt
+        if not self.roofs:
+            for r in self.cars():
+                so = g.add_solid((r.x, r.y, r.w, 16))
+                so.hidden = True                # 그림은 열차가 그림
+                self.roofs.append(so)
         self.x += self.dir * self.speed * dt
-        if (self.dir > 0 and self.x - self.w / 2 > W + 40) or (self.dir < 0 and self.x + self.w / 2 < -40):
+        for so, r in zip(self.roofs, self.cars()):
+            so.rect.x = r.x
+        if (self.dir > 0 and self.x - self.length > W + 40) or (self.dir < 0 and self.x + self.length < -40):
             self.dead = True
+            g.solids = [so for so in g.solids if so not in self.roofs]
 
     def draw(self, g, s):
-        r = self.rect
-        n = max(1, round(self.w / 180))
-        cw = self.w / n
-        for i in range(n):
-            cr = pygame.Rect(int(r.x + i * cw + 3), r.y, int(cw - 6), r.h - 10)
-            pygame.draw.rect(s, (20, 12, 30), cr.inflate(4, 4), border_radius=10)
-            pygame.draw.rect(s, (235, 235, 245), cr, border_radius=8)
-            pygame.draw.rect(s, PINK, (cr.x, int(cr.y + cr.h * 0.62), cr.w, 8))
-            for wx in range(cr.x + 14, cr.right - 30, 34):
-                pygame.draw.rect(s, (90, 150, 220), (wx, cr.y + 10, 24, 20), border_radius=3)
-            for wx in (cr.x + 24, cr.right - 24):
+        for i, r in enumerate(self.cars()):
+            if r.right < -10 or r.left > W + 10:
+                continue
+            cr = pygame.Rect(r.x + 3, r.y, r.w - 6, r.h - 10)
+            face = pygame.Rect(cr.centerx - 21, cr.y + 4, 42, 42)       # 창가에서 활짝 웃는 나
+            car = meme_image("train_car", r.w, r.h)                     # 열차 한 칸 = 1호선 열차 사진
+            if car is not None:
+                s.blit(car, r.topleft)
+            else:
+                pygame.draw.rect(s, (20, 12, 30), cr.inflate(4, 4), border_radius=10)
+                pygame.draw.rect(s, (235, 235, 245), cr, border_radius=8)
+                pygame.draw.rect(s, PINK, (cr.x, int(cr.y + cr.h * 0.78), cr.w, 6))
+                for wx in range(cr.x + 14, cr.right - 30, 34):
+                    if not face.inflate(6, 0).colliderect((wx, cr.y + 10, 24, 20)):
+                        pygame.draw.rect(s, (90, 150, 220), (wx, cr.y + 10, 24, 20), border_radius=3)
+            pic = meme_image("train", face.w, face.h)
+            if pic is not None:
+                s.blit(pic, face.topleft)
+            if car is not None:
+                continue                                         # 사진 위에 덧칠 없음
+            pygame.draw.rect(s, (90, 150, 220), face, 2, border_radius=3)
+            for wx in (cr.x + 34, cr.right - 34):
                 pygame.draw.circle(s, (20, 12, 30), (wx, FLOOR_Y - 9), 9)
                 pygame.draw.circle(s, (150, 150, 165), (wx, FLOOR_Y - 9), 4)
-        hx = r.right - 10 if self.dir > 0 else r.x + 10          # 앞쪽 불빛
-        pygame.draw.circle(s, (255, 235, 120), (hx, int(r.y + r.h * 0.42)), 7)
+            if i == 0:                                           # 맨 앞칸 불빛
+                hx = r.right - 10 if self.dir > 0 else r.x + 10
+                pygame.draw.circle(s, (255, 235, 120), (hx, int(r.y + r.h * 0.42)), 7)
 
     def hit(self, rect):
-        return self.rect.inflate(-10, -8).colliderect(rect)
+        return any(r.inflate(-10, -8).colliderect(rect) for r in self.cars())
 
 
 class Runner(Hazard):
-    """열차 놓친 승객: 열차 쫓아서 막 뜀 (점프로 넘기)"""
+    """열차 놓친 승객: 열차 맨 뒤에 딱 붙어서 같은 속도로 쫓아 뜀 (지붕에서 내려오자마자 점프로 넘기)"""
 
-    def __init__(self, side, speed, h=50):
+    def __init__(self, side, speed, behind=0, h=50):
         self.dir = -side
         self.speed, self.h, self.w = speed, h, 30
-        self.x = -30 if side < 0 else W + 30
+        self.x = -20 - behind if side < 0 else W + 20 + behind     # behind = 열차 맨 앞에서 떨어진 거리
         self.y = FLOOR_Y
         self.age = 0.0
 
@@ -1477,12 +1514,59 @@ class Runner(Hazard):
             self.dead = True
 
     def draw(self, g, s):
+        pic = meme_image("runner", self.w, self.h)            # 원본 영상 속 열차 쫓아 뛰는 승객 (뒷모습)
+        if pic is not None:
+            bob = int(abs(math.sin(self.age * 14)) * 3)
+            s.blit(pic if self.dir > 0 else pygame.transform.flip(pic, True, False), (self.rect.x, self.rect.y - bob))
+            return
         draw_person(s, self.x, self.y, self.h, (120, 200, 255), self.age, True, self.dir)
+        hx = self.x + self.dir * 18                          # 앞으로 뻗어 흔드는 손 + 뒤에 든 가방
+        pygame.draw.line(s, (255, 222, 200), (self.x + self.dir * 8, self.y - self.h * 0.6), (hx, self.y - self.h * 0.85 + math.sin(self.age * 18) * 5), 4)
+        pygame.draw.rect(s, (255, 235, 90), (int(self.x - self.dir * 17 - 6), int(self.y - self.h * 0.5), 12, 14), border_radius=3)
         for i in range(2):                                   # 땀
             pygame.draw.circle(s, (150, 210, 255), (int(self.x - self.dir * (14 + i * 7)), int(self.y - self.h + 4 + i * 6)), 3)
 
     def hit(self, rect):
         return self.rect.inflate(-8, -6).colliderect(rect)
+
+
+class PlatformSign(Hazard):
+    """승강장 천장에 매달린 안내판: 빨간 표시 → 내려옴 (지붕 위에서 높게 뛰면 머리 쿵, 짧게 뛰어야 함)"""
+    BOTTOM = 254
+
+    def __init__(self, x, warn, life, w=130, h=44):
+        self.x, self.w, self.h = x, w, h
+        self.t, self.warn, self.life = 0.0, warn, life
+
+    @property
+    def harmful(self):
+        return self.t >= self.warn
+
+    @property
+    def rect(self):
+        return pygame.Rect(int(self.x - self.w / 2), self.BOTTOM - self.h, self.w, self.h)
+
+    def update(self, g, dt):
+        self.t += dt
+        if self.t >= self.life:
+            self.dead = True
+
+    def draw(self, g, s):
+        r = self.rect
+        if self.t < self.warn:
+            _FakeWarn(r, self.warn - self.t, self.warn).draw(g, s)
+            return
+        for wx in (r.x + 18, r.right - 18):
+            pygame.draw.line(s, (150, 150, 165), (wx, 0), (wx, r.y), 3)
+        pic = meme_image("platform_sign", r.w, r.h)               # 실제 지하철 승강장 안내판 사진
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
+        pygame.draw.rect(s, (255, 210, 60), r, border_radius=4)
+        draw_label(s, "타는 곳", r)
+
+    def hit(self, rect):
+        return self.harmful and self.rect.inflate(-8, -6).colliderect(rect)
 
 
 class Progress(Hazard):
@@ -1815,6 +1899,15 @@ class Flood(Hazard):
             pts.append((x, self.surface(x) + math.sin(self.age * 4 + x * 0.04) * 3))
         surf = pygame.Surface((W, H), pygame.SRCALPHA)
         pygame.draw.polygon(surf, (60, 130, 230, 110), pts + [(W, H), (0, H)])
+        water = meme_image("water", W, H)                   # 물 = 실제 물결 사진
+        if water is not None:
+            mask = pygame.Surface((W, H), pygame.SRCALPHA)
+            with raw_colors():
+                pygame.draw.polygon(mask, (255, 255, 255, 255), pts + [(W, H), (0, H)])
+            tex = water.copy()
+            tex.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)   # 물 모양만 남기기 (사진 색 그대로, 덧칠·선 없음)
+            s.blit(tex, (0, 0))
+            return
         s.blit(surf, (0, 0))
         pygame.draw.lines(s, (150, 210, 255), False, pts, 3)
         for k in range(1, 4):                       # 물 속 물결 줄
@@ -1935,6 +2028,7 @@ class Solid:
     def __init__(self, rect, is_floor=False):
         self.rect = pygame.Rect(rect)
         self.is_floor = is_floor
+        self.hidden = False          # True = 밟히기만 하고 안 그림 (열차 지붕)
         self.gone = False
         self.blink = 0.0
         self.gone_t = 0.0
@@ -2226,10 +2320,10 @@ class Game:
                 target = standing if standing and random.random() < 0.7 else random.choice(ok)
             if target:                            # 발판 쏘기 → 무너짐
                 x = target.rect.centerx + random.uniform(-40, 40)
-                self.shoot(x, 0.7, target, random.choice(("bullet", "hammer", "chicken")))
+                self.shoot(x, 0.7, target, random.choice(("bullet", "chicken")))
             if rnd >= 2:                          # 아무 데나 한 발 더
                 x = random.randrange(60, W - 60)
-                self.shoot(x, 0.75, None, ("bullet", "hammer", "chicken")[rnd % 3])
+                self.shoot(x, 0.75, None, ("bullet", "chicken")[rnd % 2])
             yield 1.45
             if rnd == 3:
                 self.say(2)
@@ -2432,7 +2526,7 @@ class Game:
         self.say(1)
         self.popup("흐악!", W / 2, 200, (255, 120, 170), 64, 1.0)
         self.sfx("shriek")
-        for i in range(2):
+        for i in range(1):                      # 바퀴벌레는 모두 3마리 (기어 오는 2 + 떨어지는 1)
             fx = random.randrange(80, W - 80)
             if abs(fx - self.px) < 90:
                 fx = int(clamp(fx + 260, 80, W - 80))
@@ -2450,7 +2544,7 @@ class Game:
             self.warn((0, y0, W, h), 0.7)
             yield 0.7
             w = max(110, len(wd) * 30 + 30)
-            self.add(Box(-w if side < 0 else W + w, y0 + h / 2, w, h, vx=-side * 880, label=wd, img="roach_text", shatter=False))
+            self.add(Box(-w if side < 0 else W + w, y0 + h / 2, w, h, vx=-side * 880, label=wd, fill="roach", shatter=False))
             self.sfx("dash")
             yield 0.85
         for r in roaches:
@@ -2458,44 +2552,41 @@ class Game:
         yield 1.4
 
     def p_train(self):
-        """새 패턴: 열차를 놓친 승객을 보고 활짝 웃는 나 — 열차는 발판 위로, 뛰어오는 승객은 점프"""
+        """새 패턴: 열차를 놓친 승객을 보고 활짝 웃는 나 — 발판 없음! 달리는 열차 지붕에 올라타서 칸 사이를 뛰어넘고,
+        끝까지 쫓아오는 승객까지 점프로 넘기 (갈수록 길고 빨라지고, 안내판 때문에 높게도 못 뜀)"""
+        side = random.choice((-1, 1))
         self.say(0)
-        for i in range(3):
-            self.add_solid((92 + i * 330, 360, 180, 16))
-        yield 0.6
-        side = random.choice((-1, 1))
-        self.warn((0, FLOOR_Y - 80, W, 80), 1.3)
-        self.popup("발판 위로!", W / 2, 300, (255, 200, 120), 30, 1.2)
-        yield 1.3
-        self.add(Train(side, 620, 680))
-        self.sfx("train")
-        yield 2.6
+        yield from self.train_run(side, 3, 500, 1, 1.4)
         self.say(1)
-        side = -side
-        self.warn((0, FLOOR_Y - 80, W, 80), 1.1)
-        yield 1.1
-        self.add(Train(side, 520, 760))
-        self.sfx("train")
-        yield 0.5
-        self.runner(side, 430)
-        yield 2.3
+        yield from self.train_run(-side, 4, 570, 2, 1.1, signs=(W / 2,))
         self.say(2)
-        side = random.choice((-1, 1))
-        self.warn((0, FLOOR_Y - 80, W, 80), 1.0)
-        yield 1.0
-        self.add(Train(side, 700, 860))
-        self.sfx("train")
+        yield from self.train_run(random.choice((-1, 1)), 5, 640, 3, 1.0, signs=(W * 0.28, W * 0.72))
         yield 0.6
-        self.runner(side, 470)
-        yield 0.55
-        self.runner(side, 540)
-        yield 2.6
 
-    def runner(self, side, speed):
+    def train_run(self, side, cars, speed, riders, lead, signs=()):
+        """열차 한 대: cars 칸짜리가 지나가고 맨 뒤에 놓친 승객 riders 명이 쫓아감"""
         ex = 40 if side < 0 else W - 40
-        self.warn((ex - 40, FLOOR_Y - 60, 80, 60), 0.4)
-        self.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 110, (150, 210, 255), 26, 0.9)
-        self.add(Later(0.4, lambda: Runner(side, speed)))
+        self.warn((0, FLOOR_Y - 80, W, 80), lead)
+        self.warn((ex - 40, FLOOR_Y - 150, 80, 70), lead)              # 열차가 들어오는 쪽
+        self.popup("열차 위로!", clamp(ex, 100, W - 100), 300, (255, 200, 120), 30, lead)
+        yield lead
+        gaps = [random.randint(130, 200) for _ in range(cars - 1)]
+        train = self.add(Train(side, gaps, speed))
+        self.sfx("train")
+        behind = train.length
+        for _ in range(riders):
+            behind += random.randint(170, 230)
+            self.add(Runner(side, speed, behind))
+        total = (W + behind + 80) / speed                              # 마지막 승객이 나갈 때까지
+        if signs:
+            yield 0.9
+            total -= 0.9
+            for x in signs:
+                self.add(PlatformSign(x, 1.0, total - 0.4))
+        t = train.length / speed - (0.9 if signs else 0)               # 맨 뒤칸이 들어올 때
+        yield t
+        self.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 130, (150, 210, 255), 26, 0.9)
+        yield total - t
 
     def p_hack(self):
         """새 패턴: 클로버핏 비트코인 해킹 — 다운로드 막대 + 클로버 → 해킹!! 지지직 → 코인이 날아감"""
@@ -3002,7 +3093,7 @@ class Game:
     def draw_solids(self, s, ox, oy):
         self.draw_basement(s, ox, oy)
         for so in self.solids:
-            if so.gone:
+            if so.gone or so.hidden:
                 continue
             if so.blink > 0 and int(so.blink * 14) % 2 == 0:
                 continue
