@@ -1134,6 +1134,23 @@ class Drop(Hazard):
         return circle_rect_hit(self.x, self.y - 6, 12, rect)
 
 
+def red_zone(s, r, solid):
+    """공격 범위를 화면 위에 바로 빨갛게 (사용자: 바닥에 하면 어디가 뭔지 몰라, 화면에 빨간색으로).
+    solid = 지금 맞는 곳 (진한 빨강), 아니면 곧 올 곳 (깜빡이는 빨강). 그림 파일 색은 안 바꿈"""
+    r = pygame.Rect(r).clip(pygame.Rect(0, 0, W, FLOOR_Y))      # 바닥 위만
+    if r.w <= 0 or r.h <= 0:
+        return
+    surf = pygame.Surface(r.size, pygame.SRCALPHA)
+    if solid:
+        surf.fill((255, 30, 70, 110))
+        pygame.draw.rect(surf, (255, 80, 120, 255), surf.get_rect(), 3)
+    else:
+        on = int(pygame.time.get_ticks() / 90) % 2
+        surf.fill((255, 30, 70, 60 if on else 25))
+        pygame.draw.rect(surf, (255, 80, 120, 255 if on else 110), surf.get_rect(), 3)
+    s.blit(surf, r.topleft)
+
+
 # 무빙맨 뭉탱이 장면 (7.20~11.84초)을 0.08초마다 찍은 59장의 손 위치 (그림 한 칸 기준 x0, y0, x1, y1)
 MUNG_FPS_STEP = 0.08            # 원본 영상에서 0.08초 간격으로 뽑음 → 그대로 틀면 원본 박자
 MUNG_FRAME = (323, 181, 10)     # 한 칸 가로, 세로, 한 줄에 몇 칸 (케인밈/mung_kane.webp)
@@ -1222,24 +1239,20 @@ class MungKane(Hazard):
 
     @keep_colors
     def draw_marks(self, g, s):
-        """공격 범위 표시 (사진 위엔 색 안 칠하고 바닥에만): 바닥 띠에 지금 손 있는 곳 = 진한 빨강,
-        0.4초 안에 손 내려올 곳 = 깜빡이는 빨강 + 위로 솟은 삼각형"""
+        """공격 범위를 화면에 바로 빨갛게: 지금 손 = 진한 빨강, 0.16초·0.32초 뒤 손 = 깜빡이는 빨강 (내 키 근처만)"""
         if self.fade >= 0:
             return
-        y = FLOOR_Y + 2
-        blink = int(pygame.time.get_ticks() / 90) % 2
-        j0 = max(0, int(self.t / MUNG_FPS_STEP) + 1)
-        for j in range(j0, min(len(MUNG_BOXES), j0 + 5)):
-            for r in self.boxes(j):
-                if r.bottom > FLOOR_Y - 70 and r.top < FLOOR_Y:
-                    pygame.draw.rect(s, (255, 60, 100) if blink else (150, 20, 50), (r.x, y, r.w, 16), border_radius=4)
-                    for tx in range(r.x + 14, r.right - 6, 28):
-                        pygame.draw.polygon(s, (255, 60, 100), [(tx - 8, y + 16), (tx + 8, y + 16), (tx, y + 4)])
+        near = lambda r: r.bottom > FLOOR_Y - 200 and r.top < FLOOR_Y
+        j0 = max(0, int(self.t / MUNG_FPS_STEP))
+        for j in (j0 + 2, j0 + 4):
+            if j < len(MUNG_BOXES):
+                for r in self.boxes(j):
+                    if near(r):
+                        red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), False)
         if self.t >= 0:
             for r in self.boxes(self.frame):
-                if r.bottom > FLOOR_Y - 70 and r.top < FLOOR_Y:
-                    pygame.draw.rect(s, (255, 30, 70), (r.x, y, r.w, 16), border_radius=4)
-                    pygame.draw.rect(s, (255, 255, 255), (r.x, y, r.w, 16), 2, border_radius=4)
+                if near(r):
+                    red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), True)
 
     def hit(self, rect):
         if not self.harmful:
@@ -1355,25 +1368,83 @@ class MungPoke(Hazard):
 
     @keep_colors
     def draw_marks(self, g, s):
-        """바닥 띠: 나오는 중 = 깜빡이는 빨강, 손 내밀 때 = 진한 빨강 + 흰 테두리"""
+        """공격 범위를 화면에 바로 빨갛게: 나오는 중 = 깜빡이는 빨강, 손 내밀 때 = 진한 빨강"""
         if self.fade >= 0:
             return
         r = self.box()
-        y = FLOOR_Y + 2
-        if self.t < 0:
-            blink = int(pygame.time.get_ticks() / 90) % 2
-            pygame.draw.rect(s, (255, 60, 100) if blink else (150, 20, 50), (r.x, y, r.w, 16), border_radius=4)
-            for tx in range(r.x + 14, r.right - 6, 28):
-                pygame.draw.polygon(s, (255, 60, 100), [(tx - 8, y + 16), (tx + 8, y + 16), (tx, y + 4)])
-        else:
-            pygame.draw.rect(s, (255, 30, 70), (r.x, y, r.w, 16), border_radius=4)
-            pygame.draw.rect(s, (255, 255, 255), (r.x, y, r.w, 16), 2, border_radius=4)
+        red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), self.t >= 0)
 
     def hit(self, rect):
         if not self.harmful:
             return False
         r = self.box()
         return r.inflate(-r.w * 0.15, -r.h * 0.15).colliderect(rect)
+
+
+# 무빙맨 5.8~7.1초: 케인이 카메라 앞으로 다가와서 셔츠가 화면 왼쪽을 꽉 채움 (0.1초마다 14장, 배경만 지움)
+MUNG_WALL_FRAME = (462, 360, 7)      # 케인밈/mung_wall.webp
+MUNG_WALL_STEP = 0.1
+MUNG_WALL_EDGE = [189, 194, 188, 194, 188, 192, 188, 192, 187, 190, 179, 181, 185, 188]   # 내 키 높이에서 셔츠 오른쪽 끝 (한 칸 기준)
+
+
+class MungWall(Hazard):
+    """셔츠 벽: 처음 WARN 초는 화면에 빨간 표시만, 그다음 원본 셔츠가 화면 왼쪽을 가리고 그 자리는 아픔 (원본 14장 반복)"""
+    SCALE = 2.2
+    WARN = 1.0
+
+    def __init__(self, dur):
+        self.t = -self.WARN
+        self.dur = dur
+        self.fade = -1.0
+        self.y0 = H - MUNG_WALL_FRAME[1] * self.SCALE   # 아래쪽 맞춤
+
+    @property
+    def frame(self):
+        return int(max(0.0, self.t) / MUNG_WALL_STEP) % len(MUNG_WALL_EDGE)
+
+    @property
+    def harmful(self):
+        return self.t >= 0 and self.fade < 0
+
+    def zone(self):
+        return pygame.Rect(0, 0, int(MUNG_WALL_EDGE[self.frame] * self.SCALE) - 14, FLOOR_Y)
+
+    def update(self, g, dt):
+        if self.fade >= 0:
+            self.fade += dt
+            if self.fade > 0.2:
+                self.dead = True
+            return
+        self.t += dt
+        if self.t >= self.dur:
+            self.fade = 0.0
+
+    @keep_colors
+    def draw(self, g, s):
+        if self.t < 0:
+            red_zone(s, self.zone(), False)
+            return
+        fw, fh, cols = MUNG_WALL_FRAME
+        i = self.frame
+        sheet = meme_image("mung_wall", fw * cols, fh * 2)
+        if sheet is not None:
+            key = ("__mungwall__", i)
+            if key not in _images:
+                cell = sheet.subsurface(((i % cols) * fw, (i // cols) * fh, fw, fh))
+                _images[key] = pygame.transform.smoothscale(cell, (int(fw * self.SCALE), int(fh * self.SCALE)))
+            pic = _images[key]
+            if self.fade >= 0:
+                pic = pic.copy()
+                pic.set_alpha(int(255 * max(0.0, 1 - self.fade / 0.2)))
+            s.blit(pic, (0, int(self.y0)))
+        else:
+            pygame.draw.rect(s, (110, 160, 250), self.zone())
+        if self.fade < 0:                 # 지금 맞는 곳 테두리
+            r = self.zone()
+            pygame.draw.rect(s, (255, 60, 100), r, 4)
+
+    def hit(self, rect):
+        return self.harmful and self.zone().colliderect(rect)
 
 
 class Roach(Hazard):
@@ -2511,8 +2582,13 @@ class Game:
         self.sfx("glare")
         yield self.add(MungFace()).DUR
         # 화면 앞에서 손 반복재생 "어.어.어.어" (원본 28.0~28.8초, 0.21초마다 '어') × 3번, 내 자리로 손 내밂
-        for _ in range(3):
-            poke = self.add(MungPoke(clamp(self.px, 40, W - 40)))
+        # 2번째부터는 원본 5.8~7.1초처럼 케인 셔츠가 화면 왼쪽을 꽉 막음 → 오른쪽에서 손 피하기
+        for n in range(3):
+            if n == 1:
+                self.add(MungWall(2 * (MungPoke.WARN + 0.84 + 0.25)))
+                self.sfx("thud")
+                yield 0.5
+            poke = self.add(MungPoke(clamp(self.px, 460 if n else 40, W - 40)))
             yield poke.WARN
             for k in range(4):
                 self.subtitle = [".".join(["어"] * (k + 1)) + ".", 0.6]
