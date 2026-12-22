@@ -351,7 +351,7 @@ def meme_image(name, w, h):
     img = None
     if name not in _images:
         raw = None
-        for ext in (".png", ".jpg", ".jpeg", ".gif"):
+        for ext in (".png", ".jpg", ".jpeg", ".gif", ".webp"):
             path = os.path.join(IMG_DIR, name + ext)
             if os.path.exists(path):
                 try:
@@ -1134,120 +1134,320 @@ class Drop(Hazard):
         return circle_rect_hit(self.x, self.y - 6, 12, rect)
 
 
-def draw_hand(s, x, y, size, kind, flip=False):
-    """그림 없을 때 손 그리기 (side = 손바닥이 옆을 보는 손 / open = 쫙 편 손). flip 이면 왼쪽을 가리킴"""
-    d = -1 if flip else 1
-    skin = (255, 205, 70)
-    if kind == "side":                           # 손가락이 d 쪽을 가리키는 옆 손
-        palm = pygame.Rect(0, 0, int(size * 0.5), int(size * 0.62))
-        palm.center = (int(x - d * size * 0.18), int(y))
-        pygame.draw.rect(s, skin, palm, border_radius=int(size * 0.2))
-        fw = max(4, int(size * 0.13))
-        for i in range(4):
-            fy = y - size * 0.2 + i * size * 0.135
-            ln = size * (0.42 if i in (1, 2) else 0.36)
-            x0 = x - d * size * 0.05
-            pygame.draw.line(s, skin, (x0, fy), (x0 + d * ln, fy), fw)
-            pygame.draw.circle(s, skin, (int(x0 + d * ln), int(fy)), fw // 2)
-        pygame.draw.line(s, skin, (x - d * size * 0.15, y - size * 0.25), (x + d * size * 0.12, y - size * 0.45), fw)   # 엄지
+def red_zone(s, r, solid):
+    """공격 범위를 화면 위에 바로 빨갛게 (사용자: 바닥에 하면 어디가 뭔지 몰라, 화면에 빨간색으로).
+    solid = 지금 맞는 곳 (진한 빨강), 아니면 곧 올 곳 (깜빡이는 빨강). 그림 파일 색은 안 바꿈"""
+    r = pygame.Rect(r).clip(pygame.Rect(0, 0, W, FLOOR_Y))      # 바닥 위만
+    if r.w <= 0 or r.h <= 0:
         return
-    palm = (x, y + size * 0.18)
-    pygame.draw.circle(s, skin, (int(palm[0]), int(palm[1])), int(size * 0.3))
-    for ang, ln in ((0.5, 0.42), (0.17, 0.5), (-0.12, 0.52), (-0.42, 0.46), (-1.2, 0.34)):   # 손가락 4개 + 엄지
-        a = -math.pi / 2 + ang * d
-        x0, y0 = palm[0] + math.cos(a) * size * 0.15, palm[1] + math.sin(a) * size * 0.15
-        x1, y1 = palm[0] + math.cos(a) * size * (0.15 + ln), palm[1] + math.sin(a) * size * (0.15 + ln)
-        pygame.draw.line(s, skin, (x0, y0), (x1, y1), max(4, int(size * 0.13)))
-        pygame.draw.circle(s, skin, (int(x1), int(y1)), max(2, int(size * 0.065)))
+    surf = pygame.Surface(r.size, pygame.SRCALPHA)
+    if solid:
+        surf.fill((255, 30, 70, 110))
+        pygame.draw.rect(surf, (255, 80, 120, 255), surf.get_rect(), 3)
+    else:
+        on = int(pygame.time.get_ticks() / 90) % 2
+        surf.fill((255, 30, 70, 60 if on else 25))
+        pygame.draw.rect(surf, (255, 80, 120, 255 if on else 110), surf.get_rect(), 3)
+    s.blit(surf, r.topleft)
 
 
-class MungHand(Hazard):
-    """뭉탱이 손 (무빙맨에서 케인이 '뭉탱이' 할 때 그 손!)
-    side = 손바닥 마주 보고 빙글빙글 굴리는 손, open = 유링게숭 할 때 양옆에서 쫙 편 손
-    left = 왼쪽 손(오른쪽을 가리킴) / 오른쪽 손(왼쪽을 가리킴)
-    그림: 케인밈/mung_side_l.png, mung_side_r.png, mung_hand.png (없으면 직접 그림)"""
+# 무빙맨 뭉탱이 장면 (7.20~11.84초)을 0.08초마다 찍은 59장의 손 위치 (그림 한 칸 기준 x0, y0, x1, y1)
+MUNG_FPS_STEP = 0.08            # 원본 영상에서 0.08초 간격으로 뽑음 → 그대로 틀면 원본 박자
+MUNG_FRAME = (323, 181, 10)     # 한 칸 가로, 세로, 한 줄에 몇 칸 (케인밈/mung_kane.webp)
+# 사용자: 뭉탱이 너무 많아 → 원본 3번 중 가운데를 건너뜀. 1번째(0~14장) 다 하고 바로 3번째 유링게숭(44장~)부터 "아이"까지
+# (14장·44장 둘 다 손 위로 펼친 자세라 자연스럽게 이어짐)
+MUNG_SEQ = list(range(0, 15)) + list(range(44, 59))
+MUNG_BOXES = [
+    [[70,82,105,160],[263,86,318,147],[84,106,261,148]], [[64,82,105,160],[243,100,279,168],[83,106,261,148]], [[68,83,105,160],[83,96,217,145]], [[68,83,105,156],[83,96,217,138]],
+    [[68,83,105,159],[83,96,217,136]], [[39,62,94,158],[243,68,286,135]], [[4,72,59,148],[263,68,318,121]], [[1,96,56,160],[257,91,312,156]],
+    [[34,110,89,191],[243,116,298,180],[235,126,265,177]], [[53,88,105,213],[92,171,217,205]], [[71,89,105,219],[92,171,217,205]], [[33,114,88,196],[243,121,285,191],[235,133,265,185],[92,171,217,205]],
+    [[1,96,56,157],[257,91,312,157],[240,116,270,142]], [[1,79,56,139],[259,69,314,130]], [[37,62,92,159],[243,66,288,135],[240,75,270,102]], [[66,80,105,158],[91,71,121,97]],
+    [[69,83,105,159],[121,98,151,124],[83,106,150,145]], [[68,82,105,160],[83,106,150,145]], [[64,82,105,165],[243,118,274,167],[83,106,150,145]], [[65,82,105,158],[263,91,318,153],[83,104,121,136],[83,115,146,143]],
+    [[64,82,105,159],[257,103,312,154],[93,110,126,136],[83,112,144,143]], [[65,82,105,161],[83,107,230,143]], [[68,83,105,158],[83,92,230,143]], [[68,83,105,161],[83,92,230,139]],
+    [[60,67,105,158],[108,92,220,126]], [[32,78,87,154],[247,67,302,133]], [[-4,83,51,142],[267,74,322,131]], [[1,104,56,162],[256,101,311,162],[235,122,265,155]],
+    [[32,132,87,198],[243,128,283,193],[235,139,265,190]], [[78,89,108,182],[184,174,214,200]], [[48,90,103,211],[239,166,269,198],[233,165,263,193]], [[2,108,57,168],[256,103,311,172],[235,122,265,163]],
+    [[2,86,57,158],[259,76,314,141]], [[8,80,63,150],[257,67,312,132]], [[49,62,104,159],[241,68,271,136]], [[68,82,105,159],[110,83,141,109],[92,105,156,138]],
+    [[68,83,105,153],[83,105,156,143]], [[68,83,105,160],[83,105,257,151]], [[64,82,105,165],[249,111,304,165],[83,102,259,151]], [[72,82,105,167],[271,84,326,142],[85,102,259,151]],
+    [[64,82,105,165],[243,114,281,167],[83,102,259,149]], [[68,83,105,161],[83,104,157,140]], [[68,83,105,152],[83,104,157,140]], [[72,83,105,134],[110,86,140,114],[83,104,157,136]],
+    [[49,62,104,158],[241,68,271,135]], [[7,79,62,150],[260,68,315,122]], [[-4,91,51,154],[264,88,319,144],[239,114,269,140]], [[4,121,59,176],[245,111,300,179],[235,132,265,168]],
+    [[47,91,102,211],[239,166,269,199],[235,165,265,192]], [[78,89,108,183],[186,158,222,198]], [[33,126,88,199],[243,128,282,193],[235,147,265,190]], [[1,105,56,163],[256,101,311,162],[235,122,265,152]],
+    [[-3,84,52,143],[267,74,322,131]], [[36,69,91,153],[243,67,293,136]], [[62,70,105,158],[112,95,221,128]], [[68,82,105,159],[83,95,227,143]],
+    [[68,83,105,158],[83,95,227,143]], [[65,82,105,165],[236,114,266,150],[83,107,227,143]], [[65,82,105,159],[259,93,314,153],[84,110,124,136],[83,113,149,142]],
+]
 
-    def __init__(self, x, y, left, size=100):
-        self.x, self.y, self.left, self.size = x, y, left, size
-        self.kind = "side"
-        self.mode = "rest"               # rest 가만히 / line 목표까지 일정한 속도로 / roll 빙글빙글
-        self.sx = self.sy = self.ex = self.ey = 0.0
-        self.t = self.dur = 0.0
-        self.cx, self.cy, self.tcx, self.tcy = x, y, x, y      # 빙글빙글 가운데 (스르륵 따라감)
-        self.spin = 0.0
-        self.wiggle = False
-        self.fade = -1.0                 # 0 이상이면 사라지는 중 ("아이"에서 뚝 끊김)
-        self.age = 0.0
+
+class MungKane(Hazard):
+    """뭉탱이: 무빙맨 원본 화면 속 케인이 통째로 나와서 원본 박자 그대로 '뭉탱이로 있다가~ 유링게숭' 함
+    그림 = 원본 영상 프레임 59장에서 배경만 지운 것 (색 안 바꿈). 맞는 곳 = 그 프레임의 케인 손·팔 위치
+    케인은 무대 뒤에 서 있어서 배·다리는 바닥에 가려지고, 손이 바닥 높이로 내려올 때만 아픔"""
+    behind = True
+    SCALE = 3.1
+    INTRO = 0.9                      # 처음에 스르륵 나타나는 시간 (안 아픔)
+
+    def __init__(self, cx):
+        fw, fh, _ = MUNG_FRAME
+        self.cx = cx
+        self.x0 = cx - 174 * self.SCALE                 # 한 칸에서 케인 몸 가운데가 x=174
+        self.y0 = FLOOR_Y + 15 - 141 * self.SCALE       # 한 칸에서 가슴 높이 y=141 이 내 캐릭터 높이로
+        self.t = -self.INTRO
+        self.fade = -1.0
 
     @property
-    def rect(self):
-        w, h = self.size, self.size * 0.82
-        return pygame.Rect(int(self.x - w / 2), int(self.y - h / 2), int(w), int(h))
+    def frame(self):
+        return MUNG_SEQ[int(clamp(self.t / MUNG_FPS_STEP, 0, len(MUNG_SEQ) - 1))]
 
     @property
     def harmful(self):
-        return self.fade < 0
+        return self.t >= 0 and self.fade < 0
 
-    def move_to(self, x, y, dur):
-        self.mode, self.sx, self.sy, self.ex, self.ey = "line", self.x, self.y, x, y
-        self.t, self.dur = 0.0, max(0.01, dur)
-
-    def roll(self, cx, cy, snap=False):
-        if self.mode != "roll" or snap:
-            self.cx, self.cy = (cx, cy) if snap else (self.x, self.y)
-        self.mode, self.tcx, self.tcy = "roll", cx, cy
+    def boxes(self, i):
+        S = self.SCALE
+        for x0, y0, x1, y1 in MUNG_BOXES[i]:
+            yield pygame.Rect(int(self.x0 + x0 * S), int(self.y0 + y0 * S), int((x1 - x0) * S), int((y1 - y0) * S))
 
     def vanish(self):
         self.fade = 0.0
 
     def update(self, g, dt):
-        self.age += dt
         if self.fade >= 0:
             self.fade += dt
-            if self.fade > 0.25:
+            if self.fade > 0.3:
                 self.dead = True
             return
-        if self.mode == "line":
-            self.t += dt
-            k = min(1.0, self.t / self.dur)
-            self.x = self.sx + (self.ex - self.sx) * k
-            self.y = self.sy + (self.ey - self.sy) * k
-            if k >= 1:
-                self.mode = "rest"
-        elif self.mode == "roll":       # 손바닥 마주 보고 서로 빙글빙글 (두 손이 반대편에서 돔)
-            k = min(1.0, dt * 14)
-            self.cx += (self.tcx - self.cx) * k
-            self.cy += (self.tcy - self.cy) * k
-            self.spin += dt * 11
-            a = self.spin + (0 if self.left else math.pi)
-            side = -1 if self.left else 1
-            self.x = self.cx + side * self.size * 0.3 + math.cos(a) * self.size * 0.22
-            self.y = self.cy + math.sin(a) * self.size * 0.35
+        self.t += dt
 
+    @keep_colors                     # 원본 사진 색 그대로
     def draw(self, g, s):
-        r = self.rect
-        name = "mung_hand" if self.kind == "open" else ("mung_side_l" if self.left else "mung_side_r")
-        flip = self.kind == "open" and self.left
-        ang = math.sin(self.age * 26) * 14 if self.wiggle else 0.0
-        pic = meme_image(name, r.w, r.h if self.kind == "side" else r.w)
-        if pic is not None:
-            if flip:
-                key = ("__flip__", name, pic.get_width(), pic.get_height())
-                if key not in _images:
-                    _images[key] = pygame.transform.flip(pic, True, False)
-                pic = _images[key]
-            if ang:
-                pic = pygame.transform.rotate(pic, ang * (-1 if self.left else 1))
-            if self.fade >= 0:
+        fw, fh, cols = MUNG_FRAME
+        i = self.frame
+        sheet = meme_image("mung_kane", fw * cols, fh * ((len(MUNG_BOXES) + cols - 1) // cols))
+        a = 1.0
+        if self.t < 0:
+            a = 1 + self.t / self.INTRO
+        if self.fade >= 0:
+            a = max(0.0, 1 - self.fade / 0.3)
+        if sheet is not None:
+            key = ("__mungframe__", i)
+            if key not in _images:
+                cell = sheet.subsurface(((i % cols) * fw, (i // cols) * fh, fw, fh))
+                _images[key] = pygame.transform.smoothscale(cell, (int(fw * self.SCALE), int(fh * self.SCALE)))
+            pic = _images[key]
+            if a < 1:
                 pic = pic.copy()
-                pic.set_alpha(int(255 * max(0.0, 1 - self.fade / 0.25)))
-            s.blit(pic, (int(self.x - pic.get_width() / 2), int(self.y - pic.get_height() / 2)))
-        elif self.fade < 0 or int(self.fade * 30) % 2:
-            ox = math.sin(self.age * 26) * 5 if self.wiggle else 0
-            draw_hand(s, self.x + ox, self.y, self.size, self.kind, flip=not self.left if self.kind == "side" else self.left)
+                pic.set_alpha(int(255 * a))
+            s.blit(pic, (int(self.x0), int(self.y0)))
+        else:                         # 그림 없으면 손 자리만 살색 네모로
+            for r in self.boxes(i):
+                pygame.draw.rect(s, (255, 205, 150), r, border_radius=18)
+
+    @keep_colors
+    def draw_marks(self, g, s):
+        """공격 범위를 화면에 바로 빨갛게: 지금 손 = 진한 빨강, 0.16초·0.32초 뒤 손 = 깜빡이는 빨강 (내 키 근처만)"""
+        if self.fade >= 0:
+            return
+        near = lambda r: r.bottom > FLOOR_Y - 200 and r.top < FLOOR_Y
+        j0 = max(0, int(self.t / MUNG_FPS_STEP))
+        for j in (j0 + 2, j0 + 4):
+            if j < len(MUNG_SEQ):
+                for r in self.boxes(MUNG_SEQ[j]):
+                    if near(r):
+                        red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), False)
+        if self.t >= 0:
+            for r in self.boxes(self.frame):
+                if near(r):
+                    red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), True)
 
     def hit(self, rect):
-        return self.harmful and self.rect.inflate(-self.size * 0.22, -self.size * 0.2).colliderect(rect)
+        if not self.harmful:
+            return False
+        for r in self.boxes(self.frame):
+            if r.inflate(-r.w * 0.15, -r.h * 0.15).colliderect(rect):
+                return True
+        return False
+
+
+# 무빙맨 25.0~27.9초: 얼굴 좌우반전 (0.3초마다 10장, 화면 그대로) / 28.0~28.8초: 화면 앞에서 손 반복재생 "어.어.어.어" (0.04초마다 21장, 배경만 지움)
+MUNG_FACE_FRAME = (512, 288, 5)      # 케인밈/mung_face.webp 한 칸 가로, 세로, 한 줄 칸 수
+MUNG_FACE_STEP = 0.3
+MUNG_POKE_FRAME = (263, 359, 7)      # 케인밈/mung_poke.webp
+MUNG_POKE_STEP = 0.04
+MUNG_POKE_BOXES = [
+    [-2,186,68,274], [-2,188,71,277], [-1,187,72,274], [-2,175,69,270], [-1,188,71,275], [-2,185,69,259], [-1,187,71,276],
+    [-1,188,71,273], [-2,176,69,268], [-2,188,70,277], [-2,187,69,271], [-1,187,71,274], [-1,188,71,275], [-2,175,69,270],
+    [-1,187,71,274], [-1,187,68,273], [-1,187,71,274], [-1,186,71,275], [-2,176,69,268], [-1,186,71,275], [-2,186,72,275],
+]
+
+
+class MungFace(Hazard):
+    """얼굴 좌우반전: 원본 화면 그대로 화면 가득 (안 아픔). 이게 나오면 좌우 조작이 반대로 바뀜"""
+    behind = True
+    harmful = False
+    DUR = 10 * MUNG_FACE_STEP
+
+    def __init__(self):
+        self.t = 0.0
+
+    def update(self, g, dt):
+        self.t += dt
+        if self.t > self.DUR:
+            self.dead = True
+
+    @keep_colors                     # 원본 사진 색 그대로
+    def draw(self, g, s):
+        fw, fh, cols = MUNG_FACE_FRAME
+        i = int(clamp(self.t / MUNG_FACE_STEP, 0, 9))
+        sheet = meme_image("mung_face", fw * cols, fh * 2)
+        if sheet is None:
+            return
+        key = ("__mungface__", i)
+        if key not in _images:
+            cell = sheet.subsurface(((i % cols) * fw, (i // cols) * fh, fw, fh))
+            _images[key] = pygame.transform.smoothscale(cell, (W, H))
+        pic = _images[key]
+        a = min(1.0, self.t / 0.25, (self.DUR - self.t) / 0.25)
+        if a < 1:
+            pic = pic.copy()
+            pic.set_alpha(int(255 * max(0.0, a)))
+        s.blit(pic, (0, 0))
+
+
+class MungPoke(Hazard):
+    """화면 앞에서 손 반복재생 "어.어.어.어": 케인이 내 자리 쪽으로 손을 내밀고 원본처럼 0.84초 반복재생
+    맞는 곳 = 실제 손 위치. 처음 WARN 초는 흐릿하게 나오고 바닥에 빨간 표시 (안 아픔)"""
+    behind = True
+    SCALE = 1.8
+    WARN = 0.5
+
+    def __init__(self, hand_x):
+        self.x0 = hand_x - 34 * self.SCALE              # 한 칸에서 손 가운데가 x=34
+        self.y0 = FLOOR_Y + 4 - 274 * self.SCALE        # 손 아래 끝이 바닥 높이로
+        self.t = -self.WARN
+        self.fade = -1.0
+
+    @property
+    def frame(self):
+        return int(max(0.0, self.t) / MUNG_POKE_STEP) % len(MUNG_POKE_BOXES)
+
+    @property
+    def harmful(self):
+        return self.t >= 0 and self.fade < 0
+
+    def box(self):
+        S = self.SCALE
+        x0, y0, x1, y1 = MUNG_POKE_BOXES[self.frame]
+        return pygame.Rect(int(self.x0 + x0 * S), int(self.y0 + y0 * S), int((x1 - x0) * S), int((y1 - y0) * S))
+
+    def vanish(self):
+        self.fade = 0.0
+
+    def update(self, g, dt):
+        if self.fade >= 0:
+            self.fade += dt
+            if self.fade > 0.2:
+                self.dead = True
+            return
+        self.t += dt
+
+    @keep_colors
+    def draw(self, g, s):
+        fw, fh, cols = MUNG_POKE_FRAME
+        i = self.frame
+        sheet = meme_image("mung_poke", fw * cols, fh * 3)
+        a = 0.45 if self.t < 0 else 1.0
+        if self.fade >= 0:
+            a = max(0.0, 1 - self.fade / 0.2)
+        if sheet is not None:
+            key = ("__mungpoke__", i)
+            if key not in _images:
+                cell = sheet.subsurface(((i % cols) * fw, (i // cols) * fh, fw, fh))
+                _images[key] = pygame.transform.smoothscale(cell, (int(fw * self.SCALE), int(fh * self.SCALE)))
+            pic = _images[key]
+            if a < 1:
+                pic = pic.copy()
+                pic.set_alpha(int(255 * a))
+            s.blit(pic, (int(self.x0), int(self.y0)))
+        else:
+            pygame.draw.rect(s, (255, 205, 150), self.box(), border_radius=18)
+
+    @keep_colors
+    def draw_marks(self, g, s):
+        """공격 범위를 화면에 바로 빨갛게: 나오는 중 = 깜빡이는 빨강, 손 내밀 때 = 진한 빨강"""
+        if self.fade >= 0:
+            return
+        r = self.box()
+        red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), self.t >= 0)
+
+    def hit(self, rect):
+        if not self.harmful:
+            return False
+        r = self.box()
+        return r.inflate(-r.w * 0.15, -r.h * 0.15).colliderect(rect)
+
+
+# 무빙맨 5.8~7.1초: 케인이 카메라 앞으로 다가와서 셔츠가 화면 왼쪽을 꽉 채움 (0.1초마다 14장, 배경만 지움)
+MUNG_WALL_FRAME = (462, 360, 7)      # 케인밈/mung_wall.webp
+MUNG_WALL_STEP = 0.1
+MUNG_WALL_EDGE = [189, 194, 188, 194, 188, 192, 188, 192, 187, 190, 179, 181, 185, 188]   # 내 키 높이에서 셔츠 오른쪽 끝 (한 칸 기준)
+
+
+class MungWall(Hazard):
+    """셔츠 벽: 처음 WARN 초는 화면에 빨간 표시만, 그다음 원본 셔츠가 화면 왼쪽을 가리고 그 자리는 아픔 (원본 14장 반복)"""
+    SCALE = 2.2
+    WARN = 1.0
+
+    def __init__(self, dur):
+        self.t = -self.WARN
+        self.dur = dur
+        self.fade = -1.0
+        self.y0 = H - MUNG_WALL_FRAME[1] * self.SCALE   # 아래쪽 맞춤
+
+    @property
+    def frame(self):
+        return int(max(0.0, self.t) / MUNG_WALL_STEP) % len(MUNG_WALL_EDGE)
+
+    @property
+    def harmful(self):
+        return self.t >= 0 and self.fade < 0
+
+    def zone(self):
+        return pygame.Rect(0, 0, int(MUNG_WALL_EDGE[self.frame] * self.SCALE) - 14, FLOOR_Y)
+
+    def update(self, g, dt):
+        if self.fade >= 0:
+            self.fade += dt
+            if self.fade > 0.2:
+                self.dead = True
+            return
+        self.t += dt
+        if self.t >= self.dur:
+            self.fade = 0.0
+
+    @keep_colors
+    def draw(self, g, s):
+        if self.t < 0:
+            red_zone(s, self.zone(), False)
+            return
+        fw, fh, cols = MUNG_WALL_FRAME
+        i = self.frame
+        sheet = meme_image("mung_wall", fw * cols, fh * 2)
+        if sheet is not None:
+            key = ("__mungwall__", i)
+            if key not in _images:
+                cell = sheet.subsurface(((i % cols) * fw, (i // cols) * fh, fw, fh))
+                _images[key] = pygame.transform.smoothscale(cell, (int(fw * self.SCALE), int(fh * self.SCALE)))
+            pic = _images[key]
+            if self.fade >= 0:
+                pic = pic.copy()
+                pic.set_alpha(int(255 * max(0.0, 1 - self.fade / 0.2)))
+            s.blit(pic, (0, int(self.y0)))
+        else:
+            pygame.draw.rect(s, (110, 160, 250), self.zone())
+        if self.fade < 0:                 # 지금 맞는 곳 테두리
+            r = self.zone()
+            pygame.draw.rect(s, (255, 60, 100), r, 4)
+
+    def hit(self, rect):
+        return self.harmful and self.zone().colliderect(rect)
 
 
 class Roach(Hazard):
@@ -2013,6 +2213,7 @@ class Game:
         self.particles = []
         self.tasks = []
         self.pattern = None          # 지금 패턴 (generator)
+        self.mirror_on = False       # 뭉탱이 얼굴 좌우반전 중이면 좌우 조작 반대
         self.pattern_key = None
         self.pattern_name = ""
         self.pattern_name_t = 0.0
@@ -2358,64 +2559,47 @@ class Game:
         yield 3.0
 
     def p_mung(self):
-        """뭉탱이 (무빙맨 원본 손동작 그대로, 3번 반복 + 갈수록 빨라짐)
-        뭉탱이로 있다가~ : 두 손이 내 자리로 와서 손바닥 마주 보고 빙글빙글 (빨간 표시 보고 비키기)
-        유링게숭        : 양옆으로 확 펼쳐짐 (바닥 쪽이라 점프로 넘기) → 끝에서 어깨 높이로 올라가 손바닥 쫙
-        아이그냥        : 높은 데서 다시 가운데로 모임 (가만히 있으면 안 맞음) → 다시 빙글빙글
-        3번째는 원본처럼 "유링게숭 아이"에서 뚝 끊기고 손이 사라짐"""
-        low, high = FLOOR_Y - 48, FLOOR_Y - 205
-        cx = clamp(self.px, 150, W - 150)
-        hands = [self.add(MungHand(cx - 30, -80, True)), self.add(MungHand(cx + 30, -80, False))]
-        for h in hands:
-            h.roll(cx, high)
-        for rnd in range(3):
-            fast = 1 + rnd * 0.15
-            # 1) 뭉탱이로 있다가~
-            self.say(0)
-            self.sfx("squish")
-            self.warn((cx - 120, FLOOR_Y - 150, 240, 150), 0.75 / fast)
-            yield 0.75 / fast
-            for h in hands:
-                h.roll(cx, low)
-            self.sfx("squish")
-            self.warn((0, FLOOR_Y - 105, W, 105), 0.9 / fast)
-            yield 0.9 / fast
-            # 2) 유링게숭
-            self.say(1)
-            self.sfx("scatter")
-            for h in hands:
-                h.kind, h.wiggle = "open", True
-                ex = 70 if h.left else W - 70
-                h.move_to(ex, low, abs(ex - h.x) / (950 * fast))
-            yield max(h.dur for h in hands)
-            for h in hands:
-                h.move_to(h.x, high, 0.22)
-            yield 0.35
-            if rnd == 2:                 # 원본도 3번째는 "유링게숭 아이" 하다가 뚝!
-                self.say(3, 1.0)
-                for h in hands:
-                    h.kind, h.wiggle = "side", False
-                    h.move_to(W / 2 + (-60 if h.left else 60), high, 0.9)
-                yield 0.22
-                for h in hands:
-                    h.vanish()
-                self.burst(hands[0].x, high, PINK_LIGHT, 10)
-                self.burst(hands[1].x, high, PINK_LIGHT, 10)
-                yield 0.8
-                break
-            # 3) 아이그냥
-            self.say(2)
-            self.warn((0, high - 55, W, 110), 0.45 / fast)
-            yield 0.45 / fast
-            cx = clamp(self.px, 150, W - 150)
-            self.sfx("swat")
-            for h in hands:
-                h.kind, h.wiggle = "side", False
-                tx = cx + (-30 if h.left else 30)
-                h.move_to(tx, high, abs(tx - h.x) / (950 * fast))
-            yield max(h.dur for h in hands)
-            for h in hands:
-                h.roll(cx, high)
+        """뭉탱이 (무빙맨 원본 7.2~11.8초 화면 그대로, 원본 박자 그대로)
+        케인이 무대 뒤에 통째로 나와서 '뭉탱이로 있다가~ 유링게숭' (원본 3번 중 가운데는 건너뜀, 끝은 '유링게숭 아이'에서 뚝)
+        가슴 앞에서 손 굴릴 땐 가운데가 위험, 유링게숭 하고 손 펼칠 땐 양옆이 위험 (빨간 표시 = 곧 손 내려올 곳)"""
+        kane = self.add(MungKane(W / 2))
+        cues = {0: (0, "squish"), 5: (1, "scatter"), 9: (2, "swat"),     # 원본 몇 번째 장에서 대사·소리
+                44: (1, "scatter"), 54: (3, "swat")}
+        yield kane.INTRO
+        last = -1
+        while kane.t < len(MUNG_SEQ) * MUNG_FPS_STEP:
+            n = int(clamp(kane.t / MUNG_FPS_STEP, 0, len(MUNG_SEQ) - 1))
+            for k in range(last + 1, n + 1):
+                if MUNG_SEQ[k] in cues:
+                    line, snd = cues[MUNG_SEQ[k]]
+                    self.say(line, 1.0)
+                    self.sfx(snd)
+            last = n
+            yield 0.02
+        kane.vanish()
+        yield 0.6
+        # 얼굴 좌우반전 (원본 25.0~27.9초): 이 동안부터 손 장면 끝날 때까지 좌우 조작 반대!
+        self.mirror_on = True
+        self.popup("좌우반전!", W / 2, 200, (255, 120, 170), 46, 1.6)
+        self.sfx("glare")
+        yield self.add(MungFace()).DUR
+        # 화면 앞에서 손 반복재생 "어.어.어.어" (원본 28.0~28.8초, 0.21초마다 '어') × 3번, 내 자리로 손 내밂
+        # 2번째부터는 원본 5.8~7.1초처럼 케인 셔츠가 화면 왼쪽을 꽉 막음 → 오른쪽에서 손 피하기
+        for n in range(3):
+            if n == 1:
+                self.add(MungWall(2 * (MungPoke.WARN + 0.84 + 0.25)))
+                self.sfx("thud")
+                yield 0.5
+            poke = self.add(MungPoke(clamp(self.px, 460 if n else 40, W - 40)))
+            yield poke.WARN
+            for k in range(4):
+                self.subtitle = [".".join(["어"] * (k + 1)) + ".", 0.6]
+                self.sfx("tick")
+                yield 0.21
+            poke.vanish()
+            yield 0.25
+        self.mirror_on = False
+        yield 0.4
 
     def p_roach(self):
         """새 패턴: 방송 도중 나타난 불청객 (바퀴벌레가 바닥을 막 기어다님)"""
@@ -2673,6 +2857,7 @@ class Game:
 
     def end_pattern(self):
         self.pattern = None
+        self.mirror_on = False
         self.conveyor = 0.0
         self.basement_text = True
         self.solids = [s for s in self.solids if s.is_floor]
@@ -2816,6 +3001,8 @@ class Game:
 
     def update_player(self, dt, keys):
         mx = (keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_a] or keys[pygame.K_LEFT])
+        if getattr(self, "mirror_on", False):         # 뭉탱이 얼굴 좌우반전: 좌우 조작 반대
+            mx = -mx
         if mx:
             self.face = mx
         self.vx = mx * MOVE_SPEED
@@ -3096,7 +3283,13 @@ class Game:
             ox, oy = int(random.uniform(-m, m)), int(random.uniform(-m, m))
 
         world = s
+        for h in self.hazards:                     # 무대 뒤에 서 있는 것 (뭉탱이 케인) 먼저
+            if getattr(h, "behind", False):
+                h.draw(self, world)
         self.draw_solids(world, ox, oy)
+        for h in self.hazards:
+            if hasattr(h, "draw_marks"):
+                h.draw_marks(self, world)
         # 위험 표시 먼저, 그 위에 진짜 장애물
         for h in self.hazards:
             if isinstance(h, Warn):
@@ -3106,7 +3299,7 @@ class Game:
         if self.state != GAME_OVER:
             self.draw_player(world, ox, oy)
         for h in self.hazards:
-            if not isinstance(h, Warn):
+            if not isinstance(h, Warn) and not getattr(h, "behind", False):
                 h.draw(self, world)
         for p in self.particles:
             a = p.life / p.max_life
