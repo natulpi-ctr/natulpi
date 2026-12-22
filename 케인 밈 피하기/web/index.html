@@ -1517,7 +1517,7 @@ const g = {
     const todo = [[train.length, () => this.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 130, "#96d2ff", 26, .9)]];
     const first = W * .62;   // 맨 앞이 화면 가운데를 지난 다음부터
     shifts.forEach((goal, i) => todo.push([first + (train.length + 60 - first) * i / shifts.length, () => {   // 잠깐 먼저 알려주고 열차 속도 바꾸기
-      this.popup(goal > train.speed ? "출발!" : "급정거!", W / 2, 330, "#ffc878", 34, .8); train.shift(goal);
+      this.popup(goal > train.speed ? "출발!" : "급정거!", W / 2, 150, "#ffc878", 34, .8); train.shift(goal);
     }]));
     if (signs.length) todo.push([speed * .9, () => { for (const x of signs) this.add(new PlatformSign(x, 1.0, 99)); }]);
     for (const [d, act] of todo.sort((a, b) => a[0] - b[0])) { while (train.goneD < d) yield .03; act(); }

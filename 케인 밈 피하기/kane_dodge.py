@@ -2591,7 +2591,7 @@ class Game:
 
     def train_shift(self, train, goal):
         """잠깐 먼저 알려주고 열차 속도 바꾸기"""
-        self.popup("출발!" if goal > train.speed else "급정거!", W / 2, 330, (255, 200, 120), 34, 0.8)
+        self.popup("출발!" if goal > train.speed else "급정거!", W / 2, 150, (255, 200, 120), 34, 0.8)
         train.shift(goal)
 
     def p_hack(self):
