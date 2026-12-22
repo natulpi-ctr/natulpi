@@ -80,7 +80,7 @@ PATTERN_TEXT = {
     "mungtower": {"name": "뭉탱이월드 추락탑", "lines": ["뭉탱이월드!"], "words": []},
     # 새 패턴: 죄송합니다 / 안 죄송해 (2020년 6월 14일 방송에서 양복 입고 셀프 패러디한 "안죄송해!")
     "sorry":    {"name": "죄송합니다 / 안 죄송해",
-                 "lines": ["죄송합니다", "안 죄송해!", "지금부터는..", "사실 안 죄송합니다~", "느타리리님이 더 자라났다"], "words": []},
+                 "lines": ["죄송합니다", "안 죄송해!", "지금부터는..", "사실 안 죄송합니다~", "느타리리님이 더 자라났다", "헉"], "words": []},
     # 새 패턴: 저스틴 썩 등신대 (저스틴 선이 바나나 작품 사서 먹은 얘기 + 케인이 물린 코인 거래소 HTX, 재채기하면 채팅에 TX)
     "justin":   {"name": "저스틴 썩 등신대", "lines": ["저스틴 썩", "바나나", "행운의 클로버", "에취!", "HTX"], "words": []},
     # 새 패턴: 유썩TV. 커트 앵글 입장곡에 맞춰 관중이 외치는 "유! 썩!" + 유썩TV 사진 문제 + 커트 앵글이 진짜 쓰는 기술
@@ -2208,49 +2208,60 @@ class Tajiri(Actor):
         s.blit(pic, pic.get_rect(center=(int(self.x), int(self.y))))
 
 
-class Sprout(Hazard):
-    """바닥에서 쑥 자라나는 느타리리님 (의자 팔걸이). 자라날 자리가 빨갛게 먼저 보임"""
+class Neuta(Hazard):
+    """느타리리님 (의자 팔걸이). 맵이 끝날 때까지 항상 화면 왼쪽 아래에 있음. grow() 하면 그 자리에서 더 자라났다가 돌아옴"""
 
-    def __init__(self, x, w, warn, active=0.4):
-        self.w, self.h = w, w * 0.89
-        self.x, self.warn, self.active = x, warn, active
-        self.t = 0.0
+    BASE = 110
+
+    def __init__(self):
+        self.w = 0.0
+        self.jobs = [[self.BASE, 1.0, 9999.0]]           # [커질 크기, 빨간 표시 시간, 유지 시간]
 
     @property
     def harmful(self):
-        return self.warn <= self.t < self.warn + self.active
+        return self.w > 20
 
-    @property
-    def rect(self):
-        return pygame.Rect(int(self.x - self.w / 2), int(FLOOR_Y - self.h), int(self.w), int(self.h))
+    def box(self, w):
+        return pygame.Rect(0, int(FLOOR_Y - w * 0.89), int(w), int(w * 0.89))
+
+    def grow(self, w, warn, stay=0.45):
+        self.jobs = [[w, warn, stay], [self.BASE, 0.0, 9999.0]]
 
     def update(self, g, dt):
-        was = self.harmful
-        self.t += dt
-        if not was and self.harmful:
-            g.sfx("chair")
-        if self.t >= self.warn + self.active + 0.15:
-            self.dead = True
+        to, warn, stay = self.jobs[0]
+        if warn > 0:
+            self.jobs[0][1] = warn - dt
+            if warn <= dt:
+                g.sfx("chair")
+            return
+        self.w += (to - self.w) * min(1.0, dt * 22)
+        self.jobs[0][2] = stay - dt
+        if stay <= dt and len(self.jobs) > 1:
+            self.jobs.pop(0)
 
     @keep_colors
     def draw(self, g, s):
-        if self.t < self.warn:
-            Warn.draw(_FakeWarn(self.rect, self.warn - self.t, self.warn), g, s)
+        to, warn, _ = self.jobs[0]
+        if warn > 0:
+            Warn.draw(_FakeWarn(self.box(to), warn, 1.0), g, s)
 
+    @keep_colors
     def draw_top(self, g, s):
-        if self.t < self.warn:
+        r = self.box(self.w)
+        if r.w < 4:
             return
-        k = min(1.0, (self.t - self.warn) / 0.08) if self.harmful else max(0.05, 1 - (self.t - self.warn - self.active) / 0.15)
-        w, h = int(self.w * k), int(self.h * k)
-        r = pygame.Rect(int(self.x - w / 2), FLOOR_Y - h, w, h)
-        pic = meme_image("armrest", w, h)
+        pic = meme_image("armrest", r.w, r.h)
         if pic is None:
             draw_label(s, "느타리", r)
         else:
             s.blit(pic, r)
 
     def hit(self, rect):
-        return self.harmful and self.rect.inflate(-16, -10).colliderect(rect)
+        r = self.box(self.w)
+        if self.w > self.BASE + 12:                      # 자라났을 땐 빨갛던 자리 전부, 평소엔 그림 모양대로 (판 + 기둥)
+            return pygame.Rect(0, r.y + 8, r.w - 8, r.h).colliderect(rect)
+        pad, post = pygame.Rect(4, r.y + 4, r.w - 12, r.h // 2 - 4), pygame.Rect(r.w // 5, r.centery, r.w // 5, r.h // 2)
+        return pad.colliderect(rect) or post.colliderect(rect)
 
 
 class Blast(Hazard):
@@ -2426,6 +2437,166 @@ class Mist(Hazard):
         return k > 0 and abs(rect.centerx - (mx + (self.tx - mx) * k)) < self.half * min(1.0, k) + 4
 
 
+class BigMist(Mist):
+    """한방에 쏴악: 끊지 않고 한 번에 넓게 쏟아지는 큰 녹즙 줄기. a~b 바닥까지 전부 (빨간 부채꼴 표시 → 그대로 쏟아짐)"""
+
+    def __init__(self, mouth, a, b, warn, active=0.6):
+        super().__init__(mouth, (a + b) / 2, (b - a) / 2, warn, active)
+        self.lines = [(random.random(), random.uniform(0, math.tau), random.randint(4, 11)) for _ in range(34)]
+
+    def update(self, g, dt):
+        was = self.harmful
+        super().update(g, dt)
+        if not was and self.harmful:
+            g.shake = max(g.shake, 0.6)
+
+    @keep_colors
+    def draw(self, g, s):
+        if not self.spraying:
+            super().draw(g, s)
+            return
+        t = self.t - self.warn
+        k = min(1.0, t / 0.1)                            # 입에서 바닥까지 쫙 뻗음
+        thin = clamp((self.active - t) / 0.15, 0.15, 1)     # 끝날 때 가늘어짐
+        mx, my = self.mouth
+        at = lambda u, d: (int(mx + (self.tx + (u * 2 - 1) * self.half - mx) * d), int(my + (FLOOR_Y - my) * d))
+        surf = pygame.Surface((W, FLOOR_Y), pygame.SRCALPHA)
+        pygame.draw.polygon(surf, GREEN + (int(175 * thin),), [self.mouth, at(0, k), at(1, k)])
+        s.blit(surf, (0, 0))
+        for i, (u, ph, w) in enumerate(self.lines):      # 물줄기 결
+            u = clamp(u + math.sin(ph + self.t * 22) * 0.018, 0, 1)
+            col = ((40, 150, 50), (170, 255, 120), (225, 255, 190))[i % 3]
+            pygame.draw.line(s, col, at(u, 0.06), at(u, k), max(1, int(w * thin * (0.6 if i % 3 else 1))))
+        if k >= 1:                                       # 바닥에 튀는 거품
+            for u, ph, w in self.lines:
+                x, _ = at(u, 1)
+                pygame.draw.circle(s, (200, 255, 160), (x, int(FLOOR_Y - 6 - abs(math.sin(ph + self.t * 16)) * 34)), w)
+
+
+class SideMist(Hazard):
+    """옆으로 쭉 뿜는 녹즙 (y0~y1 높이 전부). 높게 오면 숙이듯 바닥에 있기, 낮게 오면 점프"""
+
+    def __init__(self, mouth, right, y0, y1, warn, active=0.4):
+        self.mouth, self.d, self.y0, self.y1 = mouth, 1 if right else -1, y0, y1
+        self.warn, self.active, self.t = warn, active, 0.0
+        self.drops = [(random.random(), random.random(), random.randint(4, 11)) for _ in range(120)]
+
+    @property
+    def harmful(self):
+        return self.t >= self.warn
+
+    @property
+    def zone(self):
+        return pygame.Rect(0, int(self.y0), W, int(self.y1 - self.y0))
+
+    def update(self, g, dt):
+        was = self.harmful
+        self.t += dt
+        if not was and self.harmful:
+            g.shake = max(g.shake, 0.35)
+            g.sfx("mist")
+        if self.t >= self.warn + self.active:
+            self.dead = True
+
+    @keep_colors
+    def draw(self, g, s):
+        if not self.harmful:
+            Warn.draw(_FakeWarn(self.zone, self.warn - self.t, self.warn), g, s)
+            return
+        mx, my = self.mouth
+        far = W + 40 if self.d > 0 else -40
+        k = min(1.0, (self.t - self.warn) / 0.12)
+        x1, x2 = mx + self.d * 110, mx + (far - mx) * k
+        surf = pygame.Surface((W, FLOOR_Y), pygame.SRCALPHA)
+        pygame.draw.polygon(surf, GREEN + (150,), [(mx, my - 6), (x1, self.y0), (x2, self.y0), (x2, self.y1), (x1, self.y1), (mx, my + 6)])
+        s.blit(surf, (0, 0))
+        for d, v, r in self.drops:                       # 녹즙 방울
+            d = (d + self.t * 1.8) % 1.0 * k
+            x = mx + (far - mx) * d
+            wide = min(1.0, abs(x - mx) / 110)
+            y = my + (self.y0 + r + (self.y1 - self.y0 - r * 2) * v - my) * wide
+            pygame.draw.circle(s, GREEN if r % 2 else (170, 255, 120), (int(x), int(y)), r)
+
+    def hit(self, rect):
+        return self.harmful and self.zone.inflate(0, -6).colliderect(rect)
+
+
+class KaneRun(Hazard):
+    """타지리 매니저 케인 (2023년 9월 PWS): 링에 난입해서 달려와 붙잡고 서 있다가 → 녹즙을 대신 맞고 → 눈이 따가워서 이리저리 비틀비틀"""
+
+    BW, BH = 58, 84                                      # 맞는 크기 (바닥에서)
+
+    def __init__(self, d, stop, warn, speed):
+        self.d, self.speed = d, speed
+        self.x = -70.0 if d > 0 else W + 70.0
+        self.goal = stop
+        self.wait = self.wait0 = warn                    # 출발까지 남은 시간
+        self.img = "kane_run"
+        self.moves = []                                  # [(갈 곳, 기다리는 시간, 속도)]
+        self.leaving = False
+        self.age = 0.0
+
+    @property
+    def harmful(self):
+        return True
+
+    def blind(self, moves):                              # 녹즙 맞음
+        self.img = "kane_eye"
+        self.moves = list(moves)
+        self.next()
+
+    def next(self):
+        if self.moves:
+            self.goal, self.wait, self.speed = self.moves.pop(0)
+            self.wait0 = self.wait
+            self.d = 1 if self.goal > self.x else -1
+            self.leaving = not -60 < self.goal < W + 60
+
+    def update(self, g, dt):
+        self.age += dt
+        if self.wait > 0:
+            self.wait -= dt
+            if self.wait <= 0:
+                g.sfx("dash")
+            return
+        step = self.speed * dt
+        if abs(self.goal - self.x) <= step:
+            self.x = self.goal
+            if self.leaving:
+                self.dead = True
+            else:
+                self.next()
+        else:
+            self.x += self.d * step
+
+    def draw(self, g, s):
+        if abs(self.goal - self.x) < 2:
+            return
+        a, b = sorted((self.x, self.goal))               # 달려갈 자리 전체가 빨갛게
+        a, b = max(0, a - self.BW / 2), min(W, b + self.BW / 2)
+        r = pygame.Rect(int(a), FLOOR_Y - self.BH - 10, int(b - a), self.BH + 10)
+        Warn.draw(_FakeWarn(r, max(0.01, self.wait), max(0.01, self.wait0)), g, s)
+
+    @keep_colors
+    def draw_top(self, g, s):
+        run = self.img == "kane_run"
+        h = 150 if run else 138
+        w = h * (201 if run else 277) / 300
+        y = FLOOR_Y + 4 - h / 2 + (abs(math.sin(self.age * 14)) * -7 if self.wait <= 0 and abs(self.goal - self.x) > 2 else 0)
+        pic = meme_image(self.img, w, h)
+        if pic is None:
+            draw_label(s, "케인", pygame.Rect(int(self.x - 45), int(FLOOR_Y - 90), 90, 90))
+            return
+        if (self.d < 0) == run:                          # 달리는 사진은 오른쪽, 눈 가린 사진은 왼쪽을 봄
+            pic = pygame.transform.flip(pic, True, False)
+        s.set_clip(pygame.Rect(0, 0, W, FLOOR_Y))
+        s.blit(pic, pic.get_rect(center=(int(self.x), int(y))))
+        s.set_clip(None)
+
+    def hit(self, rect):
+        return pygame.Rect(int(self.x - self.BW / 2), FLOOR_Y - self.BH, self.BW, self.BH).colliderect(rect)
+
+
 class Flyer(Hazard):
     """'보고호~' 하고 로켓처럼 날아다니는 케인 (한쪽 팔 든 짤). 날아갈 길은 안 보이고, 나오는 쪽 가장자리에서 느낌표만 깜빡임"""
 
@@ -2569,58 +2740,35 @@ class Standee(Hazard):
 
 
 class RockMount(Hazard):
-    """바닥에서 솟아오르는 바위산 (직접 그린 거). 길을 막는 방해물이라 뛰어넘어야 함"""
+    """맵이 끝날 때까지 계속 서 있는 바위산 (직접 그린 거). 안 아프지만 길을 막아서 뛰어 올라타거나 넘어야 함. 턱 → 꼭대기 두 단"""
+    harmful = False
+    SHAPE = [(-0.5, 0), (-0.47, 0.38), (-0.42, 0.44), (-0.27, 0.44), (-0.24, 0.9), (-0.17, 1.0), (0.16, 1.0), (0.23, 0.92),
+             (0.27, 0.44), (0.4, 0.44), (0.47, 0.36), (0.5, 0)]
 
-    def __init__(self, x, w, h, warn, stay):
-        self.x, self.w, self.h, self.warn, self.stay = x, w, h, warn, stay
-        self.t = 0.0
-        self.shape = [(-0.5, 0), (-0.36, 0.42), (-0.25, 0.36), (-0.06, 1.0), (0.09, 0.7), (0.17, 0.78), (0.34, 0.3), (0.5, 0)]
-        if random.random() < 0.5:
-            self.shape = [(-u, v) for u, v in self.shape[::-1]]
+    def __init__(self, g, x, w, h):
+        self.x, self.w, self.h = x, w, h
+        self.flip = random.choice((-1, 1))
+        self.boxes = []
+        for bw, bh in ((w * 0.92, h * 0.44), (w * 0.48, h)):          # 턱, 꼭대기 (밟을 수 있음)
+            so = Solid((int(x - bw / 2), int(FLOOR_Y - bh), int(bw), int(bh)))
+            so.hidden = True
+            g.solids.append(so)
+            self.boxes.append(so)
 
-    @property
-    def up(self):                                        # 0 = 바닥 밑, 1 = 다 솟음
-        t = self.t - self.warn
-        return clamp(min(t / 0.25, (0.25 + self.stay + 0.3 - t) / 0.3), 0, 1)
-
-    @property
-    def harmful(self):
-        return self.up > 0.1
-
-    def update(self, g, dt):
-        was = self.harmful
-        self.t += dt
-        if not was and self.harmful:
-            g.shake = max(g.shake, 0.25)
-            g.sfx("thud")
-            g.burst(self.x, FLOOR_Y - 6, (150, 135, 120), 12)
-        if self.t > self.warn + self.stay + 0.55:
-            self.dead = True
+    def update(self, g, dt):                             # 옆은 막힘
+        for so in self.boxes:
+            r, half = so.rect, PLAYER_SIZE / 2
+            if g.py > r.top + 1 and r.left - half < g.px < r.right + half:
+                g.px = r.left - half if g.px < r.centerx else r.right + half
 
     @keep_colors
     def draw(self, g, s):
-        if self.t < self.warn:
-            r = pygame.Rect(int(self.x - self.w / 2), int(FLOOR_Y - self.h), int(self.w), int(self.h))
-            Warn.draw(_FakeWarn(r, self.warn - self.t, self.warn), g, s)
-        if self.up <= 0:
-            return
-        pt = lambda u, v: (int(self.x + u * self.w), int(FLOOR_Y - v * self.h * self.up))
-        top = max(self.shape, key=lambda p: p[1])
-        pygame.draw.polygon(s, (112, 100, 92), [pt(*p) for p in self.shape])
-        side = [p for p in self.shape if p[0] >= top[0]]
-        pygame.draw.polygon(s, (74, 66, 64), [pt(*p) for p in side] + [pt(top[0] + 0.06, 0)])    # 그늘진 쪽
-        pygame.draw.lines(s, (205, 192, 176), False, [pt(*p) for p in self.shape], 3)
-        for u, v, u2, v2 in ((-0.12, 0.62, -0.2, 0.3), (-0.02, 0.5, 0.0, 0.16), (0.2, 0.46, 0.26, 0.2)):   # 갈라진 금
+        pt = lambda u, v: (int(self.x + u * self.flip * self.w), int(FLOOR_Y - v * self.h))
+        pygame.draw.polygon(s, (112, 100, 92), [pt(*p) for p in self.SHAPE])
+        pygame.draw.polygon(s, (74, 66, 64), [pt(0.04, 0), pt(0.1, 0.62), pt(0.06, 1.0)] + [pt(*p) for p in self.SHAPE[6:]])   # 그늘진 쪽
+        pygame.draw.lines(s, (205, 192, 176), False, [pt(*p) for p in self.SHAPE], 3)
+        for u, v, u2, v2 in ((-0.12, 0.8, -0.17, 0.42), (-0.03, 0.55, 0.0, 0.16), (0.15, 0.7, 0.19, 0.4), (-0.36, 0.3, -0.33, 0.1)):   # 갈라진 금
             pygame.draw.line(s, (54, 48, 48), pt(u, v), pt(u2, v2), 2)
-
-    def hit(self, rect):
-        if not self.harmful:
-            return False
-        k = self.h * self.up
-        low = pygame.Rect(0, 0, int(self.w * 0.7), int(k * 0.38))
-        high = pygame.Rect(0, 0, int(self.w * 0.26), int(k * 0.84))
-        low.midbottom = high.midbottom = int(self.x), FLOOR_Y
-        return low.colliderect(rect) or high.colliderect(rect)
 
 
 class AnkleRush(Hazard):
@@ -2841,6 +2989,7 @@ class Solid:
     def __init__(self, rect, is_floor=False):
         self.rect = pygame.Rect(rect)
         self.is_floor = is_floor
+        self.hidden = False                              # True면 밟히기만 하고 그림은 따로 그림 (바위산)
         self.gone = False
         self.blink = 0.0
         self.gone_t = 0.0
@@ -3466,9 +3615,10 @@ class Game:
         yield 0.3
         for i in range(4):                         # 한탕이가 내 자리로 통통
             x1 = clamp(self.px, 60, W - 60)
-            self.warn((x1 - 50, FLOOR_Y - 70, 100, 70), 0.75)
-            ht.hop_to(x1, 0.75)
-            yield 1.2 - i * 0.05
+            dur = random.uniform(0.55, 1.0)        # 뛰어오는 속도도, 다음에 뛸 때까지 쉬는 시간도 매번 다름
+            self.warn((x1 - 50, FLOOR_Y - 70, 100, 70), dur)
+            ht.hop_to(x1, dur)
+            yield dur + random.uniform(0.12, 0.8)
         ht.leave()
         self.say(1)                                # 헉 도배: 한 곳만 빼고 쏟아짐
         cols = list(range(35, W, 70))
@@ -3592,13 +3742,36 @@ class Game:
         self.popup("도착!", W / 2, 220, (255, 244, 170), 46, 1.2)
         yield 0.9
 
+    def huk(self, kane, warn, first=False):        # 헉: 빈칸 하나만 빼고 전부 위험 → 옆으로 달려서 빈칸으로
+        kane.pose(True)
+        kane.shaking = warn
+        self.say(5, 1.2)
+        spots = [x for x in (self.px + d * random.uniform(120, 260) for d in (-1, 1)) if 230 < x < W - 90]
+        x = random.choice(spots) if spots else clamp(self.px, 230, W - 90)
+        for a, b in ((0, x - 85), (x + 85, W)):
+            self.add(Blast((int(a), 0, int(b - a), FLOOR_Y), warn, 0.28, "헉", snd="nosorry", size=64))
+        if first:
+            self.popup("빈칸으로!", x, FLOOR_Y - 100, (255, 230, 90), 30, warn)
+        yield warn + 0.28 + 0.35
+
+    @staticmethod
+    def coin_mix(n):                               # 랜덤으로 섞되 둘 다 나오고, 같은 게 세 번 연속은 안 나오게
+        while True:
+            seq = [random.random() < 0.5 for _ in range(n)]
+            if len(set(seq)) == 2 and all(len(set(seq[i:i + 3])) == 2 for i in range(n - 2)):
+                return seq
+
     def p_sorry(self):
         """죄송합니다 / 안 죄송해. 크로마키 앞에 양복 입고 선 케인 (원본 영상 그대로, 왼쪽 아래 느타리리)
-        죄송합니다 = 위쪽 전부 위험 → 바닥에 가만히.  안 죄송해! = 바닥 위험 → 점프.  꾸벅 파도, 느타리리님도 나옴"""
+        죄송합니다 = 위쪽 전부 위험 → 바닥에 가만히.  안 죄송해! = 바닥 위험 → 점프.  헉 = 빈칸 하나만 안전 → 달려가기.
+        순서는 매번 랜덤. 느타리리님은 맵 내내 왼쪽 아래에 있음"""
+        neuta = self.add(Neuta())
         kane = self.add(SorryScreen())
         yield 0.7
-        for i, no in enumerate((False, True, False, True)):   # ① 죄송 / 안 죄송
-            yield from self.sorry(kane, no, 1.0, first=i < 2)
+        seen = set()
+        for no in self.coin_mix(5):                # ① 죄송 / 안 죄송 랜덤
+            yield from self.sorry(kane, no, 1.0, first=no not in seen)
+            seen.add(no)
         lane = W / 8                               # ② 꾸벅 파도: 인사하면 바닥으로 파도가 지나감 → 점프
         for k in range(3):
             kane.pose(False)
@@ -3607,28 +3780,27 @@ class Game:
                 n = (i, 7 - i, int(abs(i - 3.5)))[k]     # 왼쪽부터 / 오른쪽부터 / 가운데서 양쪽으로
                 self.add(Blast((int(i * lane), FLOOR_Y - 46, int(lane) + 1, 46), 0.8 + n * 0.15, 0.2, snd="wave"))
             yield 0.8 + (7 if k < 2 else 3) * 0.15 + 0.6
-        self.say(4)                                # ③ 느타리리님: 화면 왼쪽 아래처럼 왼쪽부터 쑥쑥 → 내 자리에 점점 더 크게
-        for k, i in enumerate(range(7)):
-            self.add(Sprout(80 + i * 144, 96, 0.9 + k * 0.24))
-        yield 0.9 + 7 * 0.24 + 0.3
-        for size in (1.0, 1.6, 2.3):
-            fx = clamp(self.px, 70 * size, W - 70 * size)
-            self.warn((fx - 30 * size, 0, 60 * size, FLOOR_Y), 0.95)
-            yield 0.55
-            self.add(Armrest(fx, vy=1100, size=size))
-            self.sfx("chair")
-            yield 0.95
-        for k in range(4):                         # ④ 섞어서 빠르게
-            yield from self.sorry(kane, random.random() < 0.55, 0.72)
-        for k in range(2):                         # ⑤ 죄송한 척하다가 → 사실 안 죄송
+        for w in (300, 430, 560):                  # ③ 느타리리님이 왼쪽 아래 그 자리에서 더 자라남 → 오른쪽으로 피하기
+            self.say(4, 1.2)
+            warn = 1.05 + (w - 300) / 650
+            neuta.grow(w, warn)
+            yield warn + 0.95
+        for no in self.coin_mix(5):                # ④ 섞어서 빠르게
+            yield from self.sorry(kane, no, 0.72)
+        seen = False
+        for no in self.coin_mix(4):                # ⑤ 지금부터는.. → 안 죄송해(점프) / 헉(빈칸) 중에 랜덤
             self.say(2)
             kane.pose(False)
             self.warn((0, 0, W, FLOOR_Y - 70), 0.7)
             self.sfx("tick")
             yield 0.7
-            self.say(3)
-            yield from self.sorry(kane, True, 0.75)
+            if no:
+                yield from self.sorry(kane, True, 0.8)
+            else:
+                yield from self.huk(kane, 1.0, first=not seen)
+                seen = True
         kane.leave()
+        neuta.dead = True
         yield 0.8
 
     def sorry(self, kane, no, warn, first=False):
@@ -3724,9 +3896,15 @@ class Game:
         taj.shots.append((taj.age + warn, right))
         self.add(Mist(taj.mouth(right), tx, half, warn, active, puddle))
 
+    def splash(self, taj, a, b, warn, active=0.6):
+        """한방에 쏴악: a~b 바닥 전체에 큰 녹즙 줄기 하나"""
+        right = (a + b) / 2 > taj.tx
+        taj.shots.append((taj.age + warn, right))
+        self.add(BigMist(taj.mouth(right), a, b, warn, active))
+
     def p_tajiri(self):
         """타지리가 녹즙(그린 미스트) 뿌리기. 노래 영상의 푸우! 동작만 여러 번
-        조준 → 두 번 연속 → 옆으로 쭉 쓸기 → 부채꼴 번갈아 → 타지리 둘이서 → 녹즙 비"""
+        조준 → 한방에 쏴악 (점점 넓게) → 부채꼴 번갈아 → 케인 난입 (매니저 케인이 녹즙 대신 맞은 날) → 타지리 둘이서 → 녹즙 비"""
         self.say(0)
         taj = self.add(Tajiri(W - 150))
         yield 0.8
@@ -3734,24 +3912,49 @@ class Game:
         for k in range(3):                         # ① 나한테 푸우 (바닥에 잠깐 고여 있음)
             self.spray(taj, clamp(self.px, 90, W - 90), 85, 0.85, puddle=0.9)
             yield 1.2
-        for k in range(2):                         # ② 푸! 푸! 두 번 연속 (피한 자리로 한 번 더)
+        for k in range(2):                         # ② 한방에 쏴악 (내 자리에 넓게)
             x = clamp(self.px, 90, W - 90)
-            side = random.choice((-1, 1)) if 280 < x < W - 280 else (1 if x < W / 2 else -1)
-            self.spray(taj, x, 80, 0.85, 0.3)
-            self.spray(taj, x + side * 175, 80, 1.4, 0.3)
-            yield 1.95
-        for rnd in range(2):                       # ③ 한쪽 끝에서 반대쪽까지 쓸기 → 뿌리고 지나간 자리로 넘어가기
-            taj.tx = W / 2
-            yield 0.6
-            zones = [W * (i + 0.5) / 6 for i in range(6)]
-            for k, x in enumerate(zones if rnd == 0 else zones[::-1]):
-                self.spray(taj, x, W / 12, 1.0 + k * 0.6, 0.3)
-            yield 1.0 + 6 * 0.6
+            self.splash(taj, max(0, x - 190), min(W, x + 190), 1.0)
+            yield 1.8
+        taj.tx = W / 2                             # ③ 화면을 거의 다 덮게 쏴악. 안 빨간 쪽으로 피하기
+        yield 0.6
+        for k in range(3):
+            gap = random.uniform(130, 250)
+            left = self.px > gap + 90 and (self.px > W - gap - 90 or random.random() < 0.5)
+            if left:
+                self.splash(taj, self.px - gap, W, 1.15, 0.7)
+            else:
+                self.splash(taj, 0, self.px + gap, 1.15, 0.7)
+            yield 2.15
         for k in range(4):                         # ④ 부채꼴로 한 칸씩 걸러서, 번갈아
             for i in range(k % 2, 6, 2):
                 self.spray(taj, W * (i + 0.5) / 6, W / 12 - 6, 0.95, 0.28)
             yield 1.3
-        taj.tx = W - 150                           # ⑤ 타지리 둘이서 양쪽에서
+        side = random.choice((-1, 1))              # ⑤ 케인 난입: 달려와서 붙잡음 → 녹즙이 빗나가서 케인이 맞음 → 눈 따가워서 비틀비틀
+        for rnd in range(2):
+            taj.tx, taj.ty = W / 2 + side * (W / 2 - 80), FLOOR_Y - 112
+            self.popup("케인 난입!", W / 2, 170, (255, 230, 90), 40, 1.1)
+            kane = self.add(KaneRun(side, taj.tx - side * 190, 0.95, random.uniform(620, 760)))
+            yield 2.3
+            order = random.sample(("high", "low"), 2)
+            for i, kind in enumerate(order):       # 높게 = 바닥에 있기, 낮게 = 점프
+                y0, y1 = (FLOOR_Y - 250, FLOOR_Y - 58) if kind == "high" else (FLOOR_Y - 50, FLOOR_Y)
+                taj.shots.append((taj.age + 0.95, side < 0))
+                self.add(SideMist((taj.tx - side * 52, taj.ty - 18), side < 0, y0, y1, 0.95, 0.32))
+                yield 1.0 if i else 1.45
+            moves, x = [], kane.x
+            for i in range(4):                     # 어디로 갈지 매번 다름 (가끔 내 쪽으로)
+                to = clamp(self.px if i % 2 == 0 else x + random.choice((-1, 1)) * random.uniform(220, 380), 60, W - 60)
+                if abs(to - x) < 160:
+                    to = x + (240 if x < W / 2 else -240)
+                moves.append((to, random.uniform(0.5, 0.75), random.uniform(480, 640)))
+                x = to
+            moves.append((-90 if x < W / 2 else W + 90, 0.5, 600))
+            kane.blind(moves)
+            while not kane.dead:
+                yield 0.05
+            side = -side
+        taj.tx, taj.ty = W - 150, 140              # ⑥ 타지리 둘이서 양쪽에서
         two = self.add(Tajiri(150))
         yield 0.7
         for k in range(4):
@@ -3759,7 +3962,7 @@ class Game:
             self.spray((taj, two)[k % 2], x, 80, 0.85, 0.3)
             self.spray((two, taj)[k % 2], x + (240 if x < W / 2 else -240), 80, 1.15, 0.3)
             yield 1.6
-        self.say(2)                                # ⑥ 녹즙 비 (안 빨간 칸으로)
+        self.say(2)                                # ⑦ 녹즙 비 (안 빨간 칸으로)
         cell = W // 8
         for rnd in range(3):
             for t in (taj, two):
@@ -3774,50 +3977,51 @@ class Game:
         two.leave()
         yield 0.7
 
-    def rocks(self, n, stay):                      # 내 양옆 길목에 바위산이 솟아남 (내 발밑은 피해서)
-        side, last = random.choice((-1, 1)), -999
-        for k in range(n):
-            x = self.px + side * random.uniform(170, 260)
-            if not 70 < x < W - 70:
-                x = self.px - side * random.uniform(170, 260)
-            if 70 < x < W - 70 and abs(x - last) > 190:      # 두 개가 붙어서 넓어지지 않게
-                last = x
-                self.add(RockMount(x, random.uniform(120, 150), random.uniform(78, 98), 0.8, stay))
-            side = -side
+    def rocks(self):                               # 바위산 두 개를 맵 처음부터 끝까지 세워 두기 (내가 선 자리는 피해서)
+        out = []
+        for side in (-1, 1):
+            x = W / 2 + side * random.uniform(200, 260)
+            w = random.uniform(140, 165)
+            if abs(x - self.px) < w / 2 + 40:
+                x = self.px + (w / 2 + 40) * (1 if x >= self.px else -1)
+            out.append(self.add(RockMount(self, x, w, random.uniform(84, 100))))
+        return out
 
     def p_bogoho(self):
-        """죽을만큼 보고호 (케범수): 한쪽 팔 든 케인 로켓이 날아다님. 길은 안 보여주고 나오는 쪽에 느낌표만. 바닥에선 바위산이 솟아서 길을 막음"""
+        """죽을만큼 보고호 (케범수): 한쪽 팔 든 케인 로켓이 날아다님. 길은 안 보여주고 나오는 쪽에 느낌표만.
+        나오는 때·쪽·높이가 매번 조금씩 다르고, 바위산 두 개가 처음부터 끝까지 길을 막고 서 있음"""
+        rnd = random.uniform
+        hills = self.rocks()
         self.say(0)
         yield 1.0
         self.say(1)
-        for k in range(3):                         # 발사! 바닥에서 위로 쭉
+        for k in range(3):                         # 발사! 바닥에서 위로 쭉 (살짝 비스듬하게)
             x = clamp(self.px, 60, W - 60)
             for x in ((x,) if k < 2 else (x, x + (260 if x < W / 2 else -260))):
-                self.add(Flyer([(x, FLOOR_Y + 130), (x, -170)], 0.9, 820))
-            yield 1.45
-        d = random.choice((-1, 1))
-        for k in range(4):                         # ① 내 자리로 휙 내려왔다가 올라가기 (옆에는 바위산)
-            self.rocks(1 + k // 2, 1.6)
-            x0 = clamp(self.px, 120, W - 120)
+                self.add(Flyer([(x, FLOOR_Y + 130), (x, FLOOR_Y), (x + rnd(-130, 130), -170)], rnd(0.8, 1.1), 880))
+            yield rnd(1.2, 1.75)
+        for k in range(4):                         # ① 내 자리로 휙 내려왔다가 올라가기
+            x0 = clamp(self.px + rnd(-60, 60), 120, W - 120)
+            low, wide = rnd(40, 85), rnd(270, 390)
             pts = []
             for i in range(41):
                 x = -80 + (W + 160) * i / 40
-                pts.append((x, FLOOR_Y - 44 - 330 * min(1.0, abs(x - x0) / 330) ** 1.6))
-            self.add(Flyer(pts[::d], 0.9, 720))
-            yield 2.3
-            d = -d
-        for k in range(3):                         # ② 양쪽에서 물결치면서
-            ph = random.uniform(0, math.tau)
-            self.rocks(2, 2.0)
-            for side in (1, -1):
-                pts = [(-80 + (W + 160) * i / 60, 330 + side * 122 * math.sin(i / 60 * math.tau * 1.5 + ph)) for i in range(61)]
-                self.add(Flyer(pts[::side], 1.0, 600))
-            yield 3.2
-        self.say(2)                                # ③ 사방으로 튕기면서 날아다니기 + 바위산이 계속 솟음
+                pts.append((x, FLOOR_Y - low - 320 * min(1.0, abs(x - x0) / wide) ** 1.6))
+            self.add(Flyer(pts[::random.choice((-1, 1))], rnd(0.8, 1.15), 775))
+            yield rnd(1.8, 2.6)
+        for k in range(3):                         # ② 양쪽에서 물결치면서 (두 번째는 조금 늦게)
+            ph, late = rnd(0, math.tau), rnd(0, 0.45)
+            for side in random.sample((1, -1), 2):
+                mid, amp = rnd(300, 345), rnd(95, 125)
+                pts = [(-80 + (W + 160) * i / 60, mid + side * amp * math.sin(i / 60 * math.tau * 1.5 + ph)) for i in range(61)]
+                self.add(Flyer(pts[::side], 1.0 + late, 645))
+                late = 0
+            yield rnd(2.8, 3.4)
+        self.say(2)                                # ③ 사방으로 튕기면서 날아다니기
         x, y = (70.0, 90.0) if self.px > W / 2 else (W - 70.0, 90.0)
-        vx, vy = (1.0 if x < W / 2 else -1.0) * random.uniform(0.75, 0.95), 0.62
+        vx, vy = (1.0 if x < W / 2 else -1.0) * rnd(0.75, 0.95), rnd(0.52, 0.72)
         pts = [(x, y)]
-        for _ in range(7):                         # 벽에 닿을 때마다 꺾이는 점
+        for _ in range(8):                         # 벽에 닿을 때마다 조금 다른 각도로 꺾이는 점
             tx = ((W - 50) if vx > 0 else 50) - x
             ty = ((FLOOR_Y - 46) if vy > 0 else 50) - y
             t = min(tx / vx, ty / vy)
@@ -3826,26 +4030,13 @@ class Game:
             if t == tx / vx:
                 vx = -vx
             else:
-                vy = -vy
-        fly = self.add(Flyer(pts, 1.0, 520))
-        yield 0.8
+                vy = -math.copysign(rnd(0.52, 0.72), vy)
+        fly = self.add(Flyer(pts, 1.0, 560))
         while not fly.dead:
-            if fly.d < fly.dist[-1] - 900:
-                self.rocks(1, 1.3)
-            for _ in range(45):                    # 2.25초마다 하나씩
-                if not fly.dead:
-                    yield 0.05
+            yield 0.05
         yield 0.5
-
-    def chant(self, warn, gap):                    # 유! = 유썩이 노리는 내 자리, 썩! = 바로 그 양옆 (gap초 뒤)
-        x = clamp(self.px, 95, W - 95)
-        self.add(Blast((x - 95, 0, 190, FLOOR_Y), warn, 0.18, "유!", snd="usuk", size=56))
-        for lx in (x - 335, x + 95):
-            self.add(Blast((lx, 0, 240, FLOOR_Y), warn + gap, 0.18, "썩!", snd="usuk", size=56))
-        return x
-
-    def kurt_slam(self, x, warn, stay=0.3):        # 위에서 유썩이 쾅
-        self.add(Standee("yusuk_kurt", (x, -130), (x, FLOOR_Y - 104), 215, warn, stay, (x - 128, 0, 256, FLOOR_Y), "boom"))
+        for h in hills:
+            h.dead = True
 
     def p_yusuk(self):
         """유썩TV. 유! 썩! 챈트 → 사진 문제에서 튀어나오기 (안전한 칸으로는 앵클 락이 옴) → 앵클 락 → 저먼 수플렉스 3연속 → 앵글 슬램 → 전부 섞어서"""
@@ -4344,7 +4535,7 @@ class Game:
         else:
             self.draw_basement(s, ox, oy)
         for so in self.solids:
-            if so.gone:
+            if so.gone or so.hidden:
                 continue
             if so.blink > 0 and int(so.blink * 14) % 2 == 0:
                 continue
