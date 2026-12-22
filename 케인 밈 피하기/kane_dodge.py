@@ -1897,17 +1897,8 @@ class Flood(Hazard):
         pts = []
         for x in range(0, W + 16, 16):
             pts.append((x, self.surface(x) + math.sin(self.age * 4 + x * 0.04) * 3))
-        surf = pygame.Surface((W, H), pygame.SRCALPHA)
+        surf = pygame.Surface((W, H), pygame.SRCALPHA)       # 홍수 = 주황 윤곽선 (사진 안 씀, 사용자 요청)
         pygame.draw.polygon(surf, (60, 130, 230, 110), pts + [(W, H), (0, H)])
-        water = meme_image("water", W, H)                   # 물 = 실제 물결 사진
-        if water is not None:
-            mask = pygame.Surface((W, H), pygame.SRCALPHA)
-            with raw_colors():
-                pygame.draw.polygon(mask, (255, 255, 255, 255), pts + [(W, H), (0, H)])
-            tex = water.copy()
-            tex.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)   # 물 모양만 남기기 (사진 색 그대로, 덧칠·선 없음)
-            s.blit(tex, (0, 0))
-            return
         s.blit(surf, (0, 0))
         pygame.draw.lines(s, (150, 210, 255), False, pts, 3)
         for k in range(1, 4):                       # 물 속 물결 줄
@@ -1918,6 +1909,51 @@ class Flood(Hazard):
 
     def hit(self, rect):
         return rect.bottom > self.surface(rect.centerx) + 6
+
+
+class Pour(Hazard):
+    """에어컨에서 물이 확 쏟아지는 물기둥: 닿으면 아픔. 굵어졌다가 stop() 하면 가늘어지며 끝"""
+
+    def __init__(self, ac, width=84):
+        self.ac, self.full = ac, width
+        self.w, self.to_w = 0.0, width
+        self.age = 0.0
+
+    def stop(self):
+        self.to_w = 0.0
+
+    def bottom(self, g):
+        f = next((h for h in g.hazards if isinstance(h, Flood) and not h.dead), None)
+        return min(FLOOR_Y, f.surface(self.ac.x)) if f else FLOOR_Y
+
+    def update(self, g, dt):
+        self.age += dt
+        self.w += (self.to_w - self.w) * min(1.0, dt * 10)
+        self._bot = self.bottom(g)
+        if self.to_w == 0 and self.w < 2:
+            self.dead = True
+        elif int(self.age * 20) % 2 == 0:
+            g.burst(self.ac.x + random.uniform(-self.w / 2, self.w / 2), self._bot, (90, 170, 255), 2)
+
+    def draw(self, g, s):
+        top, bot = self.ac.y + 20, getattr(self, "_bot", FLOOR_Y)
+        hw = self.w / 2
+        if hw < 1:
+            return
+        left = [(self.ac.x - hw + math.sin(self.age * 14 + y * 0.05) * 3, y) for y in range(int(top), int(bot) + 1, 12)]
+        right = [(self.ac.x + hw + math.sin(self.age * 14 + y * 0.05 + 2) * 3, y) for y in range(int(bot), int(top) - 1, -12)]
+        pygame.draw.polygon(s, (60, 130, 230), left + right)
+        for k in (-0.5, 0, 0.5):                     # 물기둥 속 물줄기
+            xs = self.ac.x + k * hw
+            yy = [(xs + math.sin(self.age * 10 + y * 0.08 + k * 3) * 2, y) for y in range(int(top), int(bot) + 1, 12)]
+            if len(yy) > 1:
+                pygame.draw.lines(s, (90, 160, 240), False, yy, 1)
+
+    def hit(self, rect):
+        if self.w < 20:
+            return False
+        r = pygame.Rect(int(self.ac.x - self.w / 2 + 8), int(self.ac.y + 20), int(self.w - 16), int(getattr(self, "_bot", FLOOR_Y) - self.ac.y - 20))
+        return r.colliderect(rect)
 
 
 class Gun(Hazard):
@@ -2679,17 +2715,24 @@ class Game:
         for i in range(3):                              # ① 에어컨 물방울
             yield from self.ac_drip(ac, FLOOR_Y)
         yield 0.3
-        self.say(1)                                     # ② 물이 차오름 → 발판 위로
+        self.say(1)                                     # ② 에어컨에서 물이 확 쏟아짐 → 홍수 → 발판 위로
         plats = [self.add_solid((70 + i * 242, 370, 170, 16)) for i in range(4)]
         for p in plats:
             self.burst(p.rect.centerx, p.rect.top, PLATFORM_COLOR, 8)
-        self.warn((0, 432, W, FLOOR_Y - 432), 1.3)
-        yield 1.3
-        flood = self.add(Flood())
-        flood.rise(432, 1.4)
+        ac.move_to(self.px)
+        yield 0.35
+        self.warn((ac.tx - 46, ac.ty + 20, 92, FLOOR_Y - ac.ty - 20), 0.9)
+        self.warn((0, 432, W, FLOOR_Y - 432), 0.9)
+        yield 0.9
+        pour = self.add(Pour(ac))
         self.sfx("flood")
-        self.shake = max(self.shake, 0.4)
-        yield 1.5
+        self.shake = max(self.shake, 0.6)
+        yield 0.35
+        flood = self.add(Flood())
+        flood.rise(432, 1.6)
+        yield 1.9
+        pour.stop()
+        yield 0.3
         yield from self.ac_drip(ac, 432)
         self.say(2)                                     # ③ 출렁출렁 (한쪽이 확 올라감)
         side = random.choice((-1, 1))
