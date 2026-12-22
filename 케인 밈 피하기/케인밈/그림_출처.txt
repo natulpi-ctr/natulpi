@@ -61,8 +61,7 @@ standee.png  바나나랑 클로버 든 저스틴 썩 등신대 (머리 위랑 �
              https://www.youtube.com/watch?v=9ChCxKvy3-Y  (31초)
 yusuk_field.jpg / yusuk_kurt.png  "10초 동안 사진을 자세히" 문제 사진 / 갑자기 나오는 유썩
              https://www.youtube.com/watch?v=-dKRtC9tHaI  (8.5초 / 14.9초)
-yusuk_thumb / yusuk_gu / yusuk_spear / yusuk_yut / yusuk_book / yusuk_bang.png, yus_yut.jpg
-             유썩, 구썩(창), 윷썩(윷가락), 출썩(출석부), 방썩(방석). 물건은 같은 화면에서 그 부분만 오려냄
-             [케인 도네용] 유썩tv 모음집  https://www.youtube.com/watch?v=LnueSyYlw4U  (0.3 / 4.5 / 7.3 / 11.5 / 17.1초)
-상황 설명: 나무위키 케인/밈 (저스틴 썩, HTX, 유썩TV), You Suck 문서 (관중 챈트, 상대를 가리켜서 챈트를 돌리는 입장), TV Tropes Kurt Angle (앵클 락, 앵글 슬램)
+yusuk_thumb.png  엄지 든 유썩
+             [케인 도네용] 유썩tv 모음집  https://www.youtube.com/watch?v=LnueSyYlw4U  (0.3초)
+상황 설명: 나무위키 케인/밈 (저스틴 썩, HTX, 유썩TV), You Suck 문서 (관중 챈트, 상대를 가리켜서 챈트를 돌리는 입장), TV Tropes Kurt Angle (앵클 락, 앵글 슬램, 저먼 수플렉스 3연속)
 보고호 맵 바위산은 코드로 직접 그린 거라 그림 파일이 없음

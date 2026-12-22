@@ -83,9 +83,9 @@ PATTERN_TEXT = {
                  "lines": ["죄송합니다", "안 죄송해!", "지금부터는..", "사실 안 죄송합니다~", "느타리리님이 더 자라났다"], "words": []},
     # 새 패턴: 저스틴 썩 등신대 (저스틴 선이 바나나 작품 사서 먹은 얘기 + 케인이 물린 코인 거래소 HTX, 재채기하면 채팅에 TX)
     "justin":   {"name": "저스틴 썩 등신대", "lines": ["저스틴 썩", "바나나", "행운의 클로버", "에취!", "HTX"], "words": []},
-    # 새 패턴: 유썩TV. 커트 앵글 입장곡에 맞춰 관중이 외치는 "유! 썩!" + 유썩TV 사진 문제 + 구썩·윷썩·출썩·방썩 + 커트 앵글 기술
-    "yusuk":    {"name": "유썩TV", "lines": ["유썩! 유썩!", "10초 동안 사진을 자세히 바라보세요", "안녕하세요. 유썩TV의 유썩입니다", "구썩!",
-                 "윷썩!", "출썩!", "방썩!", "앵클 락!", "앵글 슬램!"], "words": []},
+    # 새 패턴: 유썩TV. 커트 앵글 입장곡에 맞춰 관중이 외치는 "유! 썩!" + 유썩TV 사진 문제 + 커트 앵글이 진짜 쓰는 기술
+    "yusuk":    {"name": "유썩TV", "lines": ["유썩! 유썩!", "10초 동안 사진을 자세히 바라보세요", "안녕하세요. 유썩TV의 유썩입니다",
+                 "앵클 락!", "저먼 수플렉스 3연속!", "앵글 슬램!"], "words": []},
     # 새 패턴: 타지리의 그린 미스트 = 녹즙
     "tajiri":   {"name": "타지리 녹즙", "lines": ["타지리", "녹즙", "그린 미스트!"], "words": []},
     # 새 패턴: 케범수 (유희낙락)
@@ -2431,7 +2431,6 @@ class Flyer(Hazard):
 
     R = 46
     SND = "bogoho"
-    PATH = False                                         # True면 지나갈 길을 전부 빨갛게 보여 줌
 
     def __init__(self, pts, warn, speed):
         self.warn, self.speed = warn, speed
@@ -2472,21 +2471,11 @@ class Flyer(Hazard):
 
     @keep_colors
     def draw(self, g, s):
-        if not self.PATH:
-            if not self.harmful and math.sin(self.t * 24) > -0.3:            # 나오는 자리 신호
-                x, y = clamp(self.pts[0][0], 34, W - 34), clamp(self.pts[0][1], 40, FLOOR_Y - 34)
-                pygame.draw.circle(s, (255, 40, 90), (int(x), int(y)), 26)
-                t = text_outline("!", 34)
-                s.blit(t, t.get_rect(center=(int(x), int(y))))
-            return
-        surf = pygame.Surface((W, H), pygame.SRCALPHA)
-        blink = 0.5 + 0.5 * math.sin(self.t * 24)
-        way = [p for p, d in zip(self.pts, self.dist) if self.d <= d]
-        for p in way:                                    # 지나갈 자리 전부 (몸 크기만큼)
-            pygame.draw.circle(surf, (255, 40, 90, int(70 + 50 * blink)), (int(p[0]), int(p[1])), self.R)
-        if len(way) > 1:
-            pygame.draw.lines(surf, (255, 170, 195, 230), False, way, 4)
-        s.blit(surf, (0, 0))
+        if not self.harmful and math.sin(self.t * 24) > -0.3:                # 나오는 자리 신호
+            x, y = clamp(self.pts[0][0], 34, W - 34), clamp(self.pts[0][1], 40, FLOOR_Y - 34)
+            pygame.draw.circle(s, (255, 40, 90), (int(x), int(y)), 26)
+            t = text_outline("!", 34)
+            s.blit(t, t.get_rect(center=(int(x), int(y))))
 
     @keep_colors
     def draw_top(self, g, s):
@@ -2632,114 +2621,6 @@ class RockMount(Hazard):
         high = pygame.Rect(0, 0, int(self.w * 0.26), int(k * 0.84))
         low.midbottom = high.midbottom = int(self.x), FLOOR_Y
         return low.colliderect(rect) or high.colliderect(rect)
-
-
-class Cushion(Flyer):
-    """방썩 (유썩 얼굴 방석). 낮게 미끄러지면 점프, 통통 튀면 튀는 아래로 지나가기. 지나갈 길이 빨갛게 먼저 보임"""
-
-    SND = "dash"
-    PATH = True
-
-    @classmethod
-    def go(cls, d, hop, warn, speed):
-        """d = 1이면 왼쪽에서 오른쪽으로. hop = 통통"""
-        pts = []
-        for i in range(65):
-            x = -100 + i * (W + 200) / 64
-            pts.append((x if d > 0 else W - x, FLOOR_Y - 46 - (185 * abs(math.sin(x / 300 * math.pi)) if hop else 0)))
-        return cls(pts, warn, speed)
-
-    @keep_colors
-    def draw_top(self, g, s):
-        if not self.harmful:
-            return
-        x, y = self.pos
-        pic = meme_image("yusuk_bang", 92, 84)
-        if pic is None:
-            draw_label(s, "방썩", pygame.Rect(int(x - 45), int(y - 42), 90, 84))
-            return
-        pic = pygame.transform.rotate(pic, math.sin(self.t * 14) * 14)
-        s.blit(pic, pic.get_rect(center=(int(x), int(y))))
-
-
-class Spear(Hazard):
-    """구썩이 던지는 나무창"""
-
-    def __init__(self, x, y, vx):
-        self.x, self.y, self.vx = x, y, vx
-
-    @property
-    def rect(self):
-        return pygame.Rect(int(self.x - 150), int(self.y - 11), 300, 22)
-
-    def update(self, g, dt):
-        self.x += self.vx * dt
-        if (self.vx > 0 and self.x > W + 160) or (self.vx < 0 and self.x < -160):
-            self.dead = True
-
-    @keep_colors
-    def draw_top(self, g, s):
-        pic = meme_image("yusuk_spear", 300, 22)         # 원래 사진은 창끝이 왼쪽
-        if pic is None:
-            draw_label(s, "창", self.rect)
-            return
-        s.blit(pygame.transform.flip(pic, True, False) if self.vx > 0 else pic, self.rect.topleft)
-
-    def draw(self, g, s):
-        pass
-
-    def hit(self, rect):
-        return self.rect.inflate(-20, -4).colliderect(rect)
-
-
-class YutStick(Hazard):
-    """윷썩이 던지는 윷가락. 빨간 칸으로 빙글빙글 돌면서 떨어짐"""
-
-    def __init__(self, x0, y0, x, w, time):
-        self.x0, self.y0, self.x1, self.w, self.time = x0, y0, x, w, time
-        self.t = 0.0
-        self.spin = random.choice((-1, 1)) * random.uniform(500, 700)
-
-    @property
-    def k(self):
-        return min(1.0, self.t / self.time)
-
-    @property
-    def pos(self):
-        k = self.k
-        return self.x0 + (self.x1 - self.x0) * min(1.0, k / 0.7), self.y0 + (FLOOR_Y - 50 - self.y0) * k ** 3 - 260 * k * (1 - k)
-
-    @property
-    def harmful(self):
-        return 0.72 < self.k and self.t < self.time + 0.12
-
-    def update(self, g, dt):
-        was = self.t < self.time
-        self.t += dt
-        if was and self.t >= self.time:
-            g.sfx("thud")
-            g.burst(self.x1, FLOOR_Y - 6, (230, 180, 110), 6)
-        if self.t > self.time + 0.35:
-            self.dead = True
-
-    @keep_colors
-    def draw(self, g, s):
-        if self.t < self.time:
-            Warn.draw(_FakeWarn(pygame.Rect(int(self.x1 - self.w / 2), 0, int(self.w), FLOOR_Y), self.time - self.t, self.time), g, s)
-
-    @keep_colors
-    def draw_top(self, g, s):
-        x, y = self.pos
-        pic = meme_image("yusuk_yut", 21, 126)
-        if pic is None:
-            draw_label(s, "윷", pygame.Rect(int(x - 12), int(y - 50), 24, 100))
-            return
-        pic = pygame.transform.rotate(pic, self.spin * min(self.t, self.time))
-        s.blit(pic, pic.get_rect(center=(int(x), int(y))))
-
-    def hit(self, rect):
-        x, y = self.pos
-        return self.harmful and pygame.Rect(int(x - 40), int(y - 46), 80, 96).colliderect(rect)
 
 
 class AnkleRush(Hazard):
@@ -3956,97 +3837,81 @@ class Game:
                     yield 0.05
         yield 0.5
 
+    def chant(self, warn, gap):                    # 유! = 유썩이 노리는 내 자리, 썩! = 바로 그 양옆 (gap초 뒤)
+        x = clamp(self.px, 95, W - 95)
+        self.add(Blast((x - 95, 0, 190, FLOOR_Y), warn, 0.18, "유!", snd="usuk", size=56))
+        for lx in (x - 335, x + 95):
+            self.add(Blast((lx, 0, 240, FLOOR_Y), warn + gap, 0.18, "썩!", snd="usuk", size=56))
+        return x
+
+    def kurt_slam(self, x, warn, stay=0.3):        # 위에서 유썩이 쾅
+        self.add(Standee("yusuk_kurt", (x, -130), (x, FLOOR_Y - 104), 215, warn, stay, (x - 128, 0, 256, FLOOR_Y), "boom"))
+
     def p_yusuk(self):
-        """유썩TV. 유! 썩! 챈트 (유썩이 나를 가리킴) → 사진 문제에서 튀어나오기 → 구썩 창 → 윷썩 윷가락 → 출썩 출석부 → 방썩 방석 → 앵클 락 → 앵글 슬램"""
+        """유썩TV. 유! 썩! 챈트 → 사진 문제에서 튀어나오기 (안전한 칸으로는 앵클 락이 옴) → 앵클 락 → 저먼 수플렉스 3연속 → 앵글 슬램 → 전부 섞어서"""
         self.say(0)
         kurt = self.add(Actor("yusuk_thumb", W / 2, 190, 210))
-        yield 0.8
-        for k in range(4):                         # ① 유! = 가리킨 내 자리, 썩! = 그 양옆 (박자 맞춰 나갔다 들어오기)
-            x = clamp(self.px, 95, W - 95)
-            kurt.tx = clamp(x, 130, W - 130)
-            kurt.shaking = 0.5
-            self.add(Blast((x - 95, 0, 190, FLOOR_Y), 0.85, 0.2, "유!", snd="usuk", size=56))
-            for side in (-1, 1):
-                self.add(Blast((x + side * 95 - (240 if side < 0 else 0), 0, 240, FLOOR_Y), 1.5, 0.2, "썩!", snd="usuk", size=56))
-            yield 1.9
+        yield 0.6
+        for k in range(6):                         # ① 유! 썩! (점점 빨라지고, 뒤 세 번은 앵클 락이 겹침)
+            kurt.shaking = 0.4
+            kurt.tx = clamp(self.chant(0.77 - k * 0.02, 0.44), 130, W - 130)
+            if k >= 3:
+                self.add(AnkleRush(1 if self.px > W / 2 else -1, 1.12, 1050))
+            yield 1.4 if k < 3 else 1.95
         kurt.leave()
-        yield 0.4
         quiz = self.add(PhotoQuiz())
         cell = W // 4
-        for rnd in range(2):                       # ② 사진 문제: 빨간 칸에서 유썩이 튀어나옴 (안 빨간 칸 찾기)
-            self.say(1, 2.0)
-            sec = 2.9 - rnd * 0.5
+        for rnd in range(3):                       # ② 사진 문제: 0초에 유썩 셋이 튀어나옴. 남은 한 칸으로도 앵클 락이 지나감 (제자리 점프)
+            self.say(1, 1.5)
+            sec = 2.1 - rnd * 0.2
             quiz.start(sec)
             now = int(clamp(self.px // cell, 0, 3))
-            safe = random.choice([i for i in range(4) if 0 < abs(i - now) <= 2])
+            safe = random.choice([i for i in range(4) if abs(i - now) == 1])
             bad = [i for i in range(4) if i != safe]
             random.shuffle(bad)
+            d, speed = random.choice((-1, 1)), 1050
+            far = (safe + 0.5) * cell + 130 if d > 0 else W + 130 - (safe + 0.5) * cell
+            self.add(AnkleRush(d, max(0.5, sec + 0.34 - far / speed), speed))
             for k, i in enumerate(bad):            # 하나씩 빨개지고, 0초에 한꺼번에
                 if k:
-                    yield 0.45
+                    yield 0.3
                 x = (i + 0.5) * cell
-                self.add(Standee("yusuk_kurt", (x, FLOOR_Y + 120), (x, FLOOR_Y - 104), 215, sec - k * 0.45, 0.5, (i * cell, 0, cell, FLOOR_Y), "usuk"))
-            yield sec - 0.9
-            self.say(2, 1.4)
-            yield 1.3
+                self.add(Standee("yusuk_kurt", (x, FLOOR_Y + 120), (x, FLOOR_Y - 104), 215, sec - k * 0.3, 0.45, (i * cell, 0, cell, FLOOR_Y), "usuk"))
+            yield sec - 0.6
+            self.say(2, 1.2)
+            yield 0.95
         quiz.dead = True
-        self.say(3)                                # ③ 구썩: 원시인이 창 던지기. 낮게 = 점프, 높게 = 가만히
-        d = -1
-        gu = self.add(Actor("yusuk_gu", W - 130, 200, 230))
-        yield 0.5
-        for k in range(4):
-            low = k % 2 == 0 if k < 2 else random.random() < 0.6
-            y = FLOOR_Y - 22 if low else FLOOR_Y - 112
-            gu.tx = 130 if d > 0 else W - 130
-            gu.shaking = 0.75
-            self.warn((0, y - 22, W, 44), 0.8)
-            yield 0.8
-            self.sfx("dash")
-            self.add(Spear(-150 if d > 0 else W + 150, y, d * 1300))
-            yield 0.75
-            d = -d
-        gu.leave()
-        self.say(4)                                # ④ 윷썩: 개 2칸, 걸 3칸, 윷 4칸, 모 5칸
-        yut = self.add(Actor("yus_yut", W / 2, 140, 170))
-        yield 0.6
-        lane = W / 7
-        for n, name in ((2, "개!"), (3, "걸!"), (4, "윷!"), (5, "모!")):
-            yut.shaking = 0.5
-            now = int(clamp(self.px // lane, 0, 6))
-            safe = random.choice([i for i in range(7) if 0 < abs(i - now) <= 2])
-            rest = [i for i in range(7) if i not in (now, safe)]
-            for i in [now] + random.sample(rest, n - 1):
-                self.add(YutStick(yut.x, yut.y + 40, (i + 0.5) * lane, lane - 8, 1.15))
-            self.popup(name, W / 2, 262, (255, 230, 90), 44, 1.0)
-            yield 1.55
-        yut.leave()
-        self.say(5)                                # ⑤ 출썩: 커다란 출석부로 쾅
-        for k in range(3):
-            x = clamp(self.px, 125, W - 125)
-            for j, bx in enumerate((x,) if k == 0 else (x, x + (270 if x < W / 2 else -270))):
-                self.add(Standee("yusuk_book", (bx, -130), (bx, FLOOR_Y - 88), 176, 0.95 + j * 0.25, 0.3, (bx - 125, 0, 250, FLOOR_Y), "thud"))
-            yield 1.5
-        self.say(6)                                # ⑥ 방썩: 낮게 = 점프, 통통 = 튀는 아래로
+        self.say(3)                                # ③ 앵클 락: 발목 잡으러 옴. 하나 → 연달아 둘 → 양쪽에서
         d = random.choice((-1, 1))
-        for hop in (False, True, False):
-            self.add(Cushion.go(d, hop, 0.95, 780 if hop else 900))
-            yield 1.9 if hop else 1.5
-            d = -d
+        self.add(AnkleRush(d, 0.7, 1100))
+        yield 1.3
         for n in range(2):
-            self.add(Cushion.go(d, False, 0.95 + n * 0.9, 920))
-        yield 3.0
-        self.say(7)                                # ⑦ 앵클 락: 발목 잡으러 옴 = 점프
-        for k in range(3):
-            self.add(AnkleRush(d, 0.9, 820 + k * 60))
-            yield 1.9
-            d = -d
-        self.say(8)                                # ⑧ 앵글 슬램: 위에서 내 자리로 쾅 → 바닥이 울림 (점프)
+            self.add(AnkleRush(-d, 0.7 + n * 0.72, 1100))
+        yield 2.1
+        for side in (1, -1):
+            self.add(AnkleRush(side, 0.75 if side == d else 1.5, 1100))
+        yield 2.3
+        self.say(4)                                # ④ 저먼 수플렉스 3연속: 내 자리부터 가운데 쪽으로 쾅 쾅 쾅
         for k in range(3):
             x = clamp(self.px, 128, W - 128)
-            self.add(Standee("yusuk_kurt", (x, -130), (x, FLOOR_Y - 104), 215, 1.0, 0.35, (x - 128, 0, 256, FLOOR_Y), "boom"))
-            self.add(Blast((0, FLOOR_Y - 40, W, 40), 1.6, 0.14, "쾅!", snd="thud", size=30))
-            yield 2.3
-        yield 0.3
+            d = 1 if x < W / 2 else -1
+            for n in range(3):
+                self.kurt_slam(x + d * 300 * n, 0.72 + n * 0.34, 0.16)
+            yield 1.75
+        self.say(5)                                # ⑤ 앵글 슬램: 내 자리로 쾅 → 바닥이 울림 (점프) → 바로 다음
+        for k in range(4):
+            self.kurt_slam(clamp(self.px, 128, W - 128), 0.88 - k * 0.03, 0.2)
+            self.add(Blast((0, FLOOR_Y - 40, W, 40), 1.32 - k * 0.03, 0.12, "쾅!", snd="thud", size=30))
+            yield 1.65
+        self.say(0)                                # ⑥ 마지막: 유! 썩! → 앵글 슬램 → 울림 → 앵클 락 쉴 틈 없이
+        for k in range(3):
+            self.chant(0.74, 0.44)
+            yield 1.35
+            self.kurt_slam(clamp(self.px, 128, W - 128), 0.86, 0.2)
+            self.add(Blast((0, FLOOR_Y - 40, W, 40), 1.3, 0.12, "쾅!", snd="thud", size=30))
+            self.add(AnkleRush(1 if self.px > W / 2 else -1, 1.62, 1100))
+            yield 2.0
+        yield 0.6
 
     def add_solid(self, rect):
         so = Solid(rect)
