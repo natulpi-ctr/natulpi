@@ -46,7 +46,7 @@ bubble.png   비눗방울: "Banka mydlana.jpg" 퍼블릭 도메인
              https://commons.wikimedia.org/wiki/File:Banka_mydlana.jpg
 drop.png     물방울: "Water drop 001.jpg" CC BY 2.0
              https://commons.wikimedia.org/wiki/File:Water_drop_001.jpg
-contract.png 계약서: "Legal Contract & Signature - Warm Tones.jpg" CC BY 2.0
+contract.png 계약서 = 케인이 방송에서 직접 공개한 ALTI(알파웍스) 실제 계약서 제9조 화면 (유튜브 "계약서 홍보영상" xSSLra2HRzA 20.5초)
              https://commons.wikimedia.org/wiki/File:Legal_Contract_%26_Signature_-_Warm_Tones.jpg
              (케인이 깐 실제 계약서 이미지는 못 찾아서 실제 계약서 사진으로 넣음)
 
