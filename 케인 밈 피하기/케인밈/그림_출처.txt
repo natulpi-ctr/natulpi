@@ -46,8 +46,8 @@ tower_icon.png  맵 고르기 칸 그림. 우리가 직접 그림
 sorry_screen.jpg / sorry_kane.jpg  진짜 죄송합니다 영상 화면 그대로 (크로마키 앞 양복 케인, 왼쪽 아래 느타리리)
              인사: [케인] 죄송합니다  https://www.youtube.com/watch?v=GLwDtB-1Ya8  (0~22초)
              안 죄송해: [케인]안죄송해  https://www.youtube.com/watch?v=k390rT8hi5g  (17.7초, 아래쪽 조금 잘라냄)
-bogoho.png / bogoho_space.jpg  한쪽 팔 든 케범수 로켓이랑 우주 배경
-             [케인도네용] 자 케인 주글만큼보고-호 318 발사!  https://www.youtube.com/watch?v=re5hnFVRX98  (29초 / 23초)
+bogoho.png  한쪽 팔 든 케범수 로켓
+             [케인도네용] 자 케인 주글만큼보고-호 318 발사!  https://www.youtube.com/watch?v=re5hnFVRX98  (29초)
 laser_smile.png  나무위키 "너 내가 이런 거 하라고 했지 ㅎㅎ" 짤 (글자 있는 아래쪽만 잘라냄)
 tajiri_mist.webp / tajiri.png  노래 영상 맨 앞 타지리가 녹즙 푸우! 하는 동작 8장 (배경만 지움)
              [케인 도네용] 구형 타지리 고화질  https://www.youtube.com/watch?v=owz2KQMa4vw  (0.8~4.2초)
@@ -55,14 +55,14 @@ banana_tape.png  Wikimedia Commons "Banana duct taped to fridge as a reminder to
 banana.png   Wikimedia Commons "Banana-Single.jpg", Evan-Amos, CC BY-SA 3.0
 상황 설명: 나무위키 케인/밈, 케인/밈/노래방(케범수), 죄송합니다 문서
 
-━━━━━━━━━━ 저스틴 썩 등신대 / 숫노루TV·유썩TV ━━━━━━━━━━
+━━━━━━━━━━ 저스틴 썩 등신대 / 유썩TV ━━━━━━━━━━
 (전부 영상 화면 그대로. 배경만 지웠고 색은 안 건드림)
 standee.png  바나나랑 클로버 든 저스틴 썩 등신대 (머리 위랑 다리 아래는 원본 화면에서 잘려 있음)
              https://www.youtube.com/watch?v=9ChCxKvy3-Y  (31초)
-noru_tv.jpg / noru_deer.png  숫노루TV 화면이랑 거기 나온 노루 (아래 글자 칸은 잘라냄)
-             [케인 도네용] 숫노루TV  https://www.youtube.com/watch?v=D_pup2uVpCg  (3초)
 yusuk_field.jpg / yusuk_kurt.png  "10초 동안 사진을 자세히" 문제 사진 / 갑자기 나오는 유썩
              https://www.youtube.com/watch?v=-dKRtC9tHaI  (8.5초 / 14.9초)
-yus_yu / gu / yut / joe / chul / bang.jpg  유썩, 구썩, 윷썩, 죄썩, 출썩, 방썩
-             [케인 도네용] 유썩tv 모음집  https://www.youtube.com/watch?v=LnueSyYlw4U  (0.3 / 4.5 / 7.3 / 10.1 / 11.5 / 17.1초)
-상황 설명: 나무위키 케인/밈 (저스틴 썩, HTX, 숫노루TV, 유썩TV)
+yusuk_thumb / yusuk_gu / yusuk_spear / yusuk_yut / yusuk_book / yusuk_bang.png, yus_yut.jpg
+             유썩, 구썩(창), 윷썩(윷가락), 출썩(출석부), 방썩(방석). 물건은 같은 화면에서 그 부분만 오려냄
+             [케인 도네용] 유썩tv 모음집  https://www.youtube.com/watch?v=LnueSyYlw4U  (0.3 / 4.5 / 7.3 / 11.5 / 17.1초)
+상황 설명: 나무위키 케인/밈 (저스틴 썩, HTX, 유썩TV), You Suck 문서 (관중 챈트, 상대를 가리켜서 챈트를 돌리는 입장), TV Tropes Kurt Angle (앵클 락, 앵글 슬램)
+보고호 맵 바위산은 코드로 직접 그린 거라 그림 파일이 없음
