@@ -36,3 +36,33 @@ mung_side_l.png / mung_side_r.png / mung_hand.png  뭉탱이 손 (아직 Microso
 안 넣은 것: rain.png, mung.png, roach_text.png  (mung.png 는 이제 안 씀. 뭉탱이는 위 mung_* 그림 3개를 씀)
   이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
+
+━━━━━━━━━━ 죄송합니다 / 저스틴썩 / 타지리 / 보고호 / 하라고 했었나 ━━━━━━━━━━
+(전부 실제 사진. 배경만 지웠고 색은 안 건드림)
+sorry_screen.jpg / sorry_kane.jpg  진짜 죄송합니다 영상 화면 그대로 (크로마키 앞 양복 케인, 왼쪽 아래 느타리리)
+             인사: [케인] 죄송합니다  https://www.youtube.com/watch?v=GLwDtB-1Ya8  (0~22초)
+             안 죄송해: [케인]안죄송해  https://www.youtube.com/watch?v=k390rT8hi5g  (17.7초, 아래쪽 조금 잘라냄)
+bogoho.png  한쪽 팔 든 케범수 로켓
+             [케인도네용] 자 케인 주글만큼보고-호 318 발사!  https://www.youtube.com/watch?v=re5hnFVRX98  (29초)
+laser_smile.png  나무위키 "너 내가 이런 거 하라고 했지 ㅎㅎ" 짤 (글자 있는 아래쪽만 잘라냄)
+tajiri_mist.webp / tajiri.png  노래 영상 맨 앞 타지리가 녹즙 푸우! 하는 동작 8장 (배경만 지움)
+             [케인 도네용] 구형 타지리 고화질  https://www.youtube.com/watch?v=owz2KQMa4vw  (0.8~4.2초)
+kane_run.png  타지리 매니저로 링에 난입한 케인 (배경만 지움)
+             [케인] 타지리 선수와의 두번째 만남  https://www.youtube.com/watch?v=u_A-6H5FzaQ  (미리보기 사진)
+kane_eye.png  녹즙 맞고 눈 가린 케인 (배경만 지움)
+             개입하다가 녹즙 맞은 케인인님 (09.10 PWS)  https://www.youtube.com/watch?v=fVn8a2HSuFg  (미리보기 사진)
+             상황 설명: 나무위키 TAJIRI, 케인/밈 (2023년 9월 10일 경기: 케인이 난입해서 상대를 붙잡음 → 상대가 숙여서 녹즙을 케인이 맞음)
+banana_tape.png  Wikimedia Commons "Banana duct taped to fridge as a reminder to eat less meat.jpg", Jane023, CC0
+banana.png   Wikimedia Commons "Banana-Single.jpg", Evan-Amos, CC BY-SA 3.0
+상황 설명: 나무위키 케인/밈, 케인/밈/노래방(케범수), 죄송합니다 문서
+
+━━━━━━━━━━ 저스틴 썩 등신대 / 유썩TV ━━━━━━━━━━
+(전부 영상 화면 그대로. 배경만 지웠고 색은 안 건드림)
+standee.png  바나나랑 클로버 든 저스틴 썩 등신대 (머리 위랑 다리 아래는 원본 화면에서 잘려 있음)
+             https://www.youtube.com/watch?v=9ChCxKvy3-Y  (31초)
+yusuk_field.jpg / yusuk_kurt.png  "10초 동안 사진을 자세히" 문제 사진 / 갑자기 나오는 유썩
+             https://www.youtube.com/watch?v=-dKRtC9tHaI  (8.5초 / 14.9초)
+yusuk_thumb.png  엄지 든 유썩
+             [케인 도네용] 유썩tv 모음집  https://www.youtube.com/watch?v=LnueSyYlw4U  (0.3초)
+상황 설명: 나무위키 케인/밈 (저스틴 썩, HTX, 유썩TV), You Suck 문서 (관중 챈트, 상대를 가리켜서 챈트를 돌리는 입장), TV Tropes Kurt Angle (앵클 락, 앵글 슬램, 저먼 수플렉스 3연속)
+보고호 맵 바위산은 코드로 직접 그린 거라 그림 파일이 없음
