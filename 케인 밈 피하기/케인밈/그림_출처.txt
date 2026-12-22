@@ -49,6 +49,17 @@ contract.png 계약서: "Legal Contract & Signature - Warm Tones.jpg" CC BY 2.0
              https://commons.wikimedia.org/wiki/File:Legal_Contract_%26_Signature_-_Warm_Tones.jpg
              (케인이 깐 실제 계약서 이미지는 못 찾아서 실제 계약서 사진으로 넣음)
 
+coin.png     비트코인 (클로버핏 해킹): "Physical bitcoin statistic coin.JPG" AntanaCoins, CC BY-SA 3.0
+             https://commons.wikimedia.org/wiki/File:Physical_bitcoin_statistic_coin.JPG
+clover.png   네잎클로버: "Gluecksklee (transparent background).png" Kolossos·Lvova, CC BY-SA 3.0
+             https://commons.wikimedia.org/wiki/File:Gluecksklee_(transparent_background).png
+water.jpg    누수 물 (차오르는 물 무늬): "No-Focus Water Ripple DTXR-WT-2.jpg" Shadowmeld Photography, CC BY-SA 4.0
+             https://commons.wikimedia.org/wiki/File:No-Focus_Water_Ripple_DTXR-WT-2.jpg
+train_car.png 열차 한 칸: "Korail Class 311000 EMU.jpg" Minseong Kim, CC BY-SA 4.0 (수도권 전철 1호선 열차 옆면을 반듯하게 펴서 자름)
+             https://commons.wikimedia.org/wiki/File:Korail_Class_311000_EMU.jpg
+runner.png   열차 놓친 승객 = [케인] 그 열차 사건의 찐 원본 영상 15초 장면 속 뛰는 승객 뒷모습 (일반인이라 얼굴 안 보이는 장면만)
+             https://www.youtube.com/watch?v=E-eVKTO9rWM
+
 hammer.png   뺌 (사용자 요청: 지하실 패턴에서 망치는 안 나옴)
 
 윤곽선/ 폴더 = 위 그림들을 미리 주황 선으로 딴 버전 (LINE_TRACE 를 켤 때 참고용).

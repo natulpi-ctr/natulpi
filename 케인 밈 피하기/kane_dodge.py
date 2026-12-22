@@ -690,6 +690,10 @@ class Ball(Hazard):
             s.blit(pic, (x - r, y - r))
             if not self.color:
                 pygame.draw.circle(s, PINK, (x, y), r, 3)
+        elif self.kind in ("coin", "clover") and meme_image(self.kind, r * 2, r * 2) is not None:   # 비트코인·네잎클로버 실제 사진
+            s.blit(meme_image(self.kind, r * 2, r * 2), (x - r, y - r))
+        elif self.kind == "paper" and meme_image("contract", r * 2, int(r * 2.4)) is not None:      # 계약서 조각 = 계약서 사진
+            s.blit(meme_image("contract", r * 2, int(r * 2.4)), (x - r, y - int(r * 1.2)))
         elif self.kind == "coin":           # 비트코인
             pygame.draw.circle(s, (120, 80, 0), (x, y), r + 3)
             pygame.draw.circle(s, (255, 200, 40), (x, y), r)
@@ -1455,18 +1459,22 @@ class Train(Hazard):
             if r.right < -10 or r.left > W + 10:
                 continue
             cr = pygame.Rect(r.x + 3, r.y, r.w - 6, r.h - 10)
-            pygame.draw.rect(s, (20, 12, 30), cr.inflate(4, 4), border_radius=10)
-            pygame.draw.rect(s, (235, 235, 245), cr, border_radius=8)
-            pygame.draw.rect(s, PINK, (cr.x, int(cr.y + cr.h * 0.78), cr.w, 6))
             face = pygame.Rect(cr.centerx - 21, cr.y + 4, 42, 42)       # 창가에서 활짝 웃는 나
-            for wx in range(cr.x + 14, cr.right - 30, 34):
-                if not face.inflate(6, 0).colliderect((wx, cr.y + 10, 24, 20)):
-                    pygame.draw.rect(s, (90, 150, 220), (wx, cr.y + 10, 24, 20), border_radius=3)
+            car = meme_image("train_car", r.w, r.h)                     # 열차 한 칸 = 1호선 열차 사진
+            if car is not None:
+                s.blit(car, r.topleft)
+            else:
+                pygame.draw.rect(s, (20, 12, 30), cr.inflate(4, 4), border_radius=10)
+                pygame.draw.rect(s, (235, 235, 245), cr, border_radius=8)
+                pygame.draw.rect(s, PINK, (cr.x, int(cr.y + cr.h * 0.78), cr.w, 6))
+                for wx in range(cr.x + 14, cr.right - 30, 34):
+                    if not face.inflate(6, 0).colliderect((wx, cr.y + 10, 24, 20)):
+                        pygame.draw.rect(s, (90, 150, 220), (wx, cr.y + 10, 24, 20), border_radius=3)
             pic = meme_image("train", face.w, face.h)
             if pic is not None:
                 s.blit(pic, face.topleft)
             pygame.draw.rect(s, (90, 150, 220), face, 2, border_radius=3)
-            for wx in (cr.x + 34, cr.right - 34):
+            for wx in (cr.x + 34, cr.right - 34) if car is None else ():
                 pygame.draw.circle(s, (20, 12, 30), (wx, FLOOR_Y - 9), 9)
                 pygame.draw.circle(s, (150, 150, 165), (wx, FLOOR_Y - 9), 4)
             if i == 0:                                           # 맨 앞칸 불빛
@@ -1498,6 +1506,11 @@ class Runner(Hazard):
             self.dead = True
 
     def draw(self, g, s):
+        pic = meme_image("runner", self.w, self.h)            # 원본 영상 속 열차 쫓아 뛰는 승객 (뒷모습)
+        if pic is not None:
+            bob = int(abs(math.sin(self.age * 14)) * 3)
+            s.blit(pic if self.dir > 0 else pygame.transform.flip(pic, True, False), (self.rect.x, self.rect.y - bob))
+            return
         draw_person(s, self.x, self.y, self.h, (120, 200, 255), self.age, True, self.dir)
         hx = self.x + self.dir * 18                          # 앞으로 뻗어 흔드는 손 + 뒤에 든 가방
         pygame.draw.line(s, (255, 222, 200), (self.x + self.dir * 8, self.y - self.h * 0.6), (hx, self.y - self.h * 0.85 + math.sin(self.age * 18) * 5), 4)
@@ -1874,7 +1887,16 @@ class Flood(Hazard):
             pts.append((x, self.surface(x) + math.sin(self.age * 4 + x * 0.04) * 3))
         surf = pygame.Surface((W, H), pygame.SRCALPHA)
         pygame.draw.polygon(surf, (60, 130, 230, 110), pts + [(W, H), (0, H)])
-        s.blit(surf, (0, 0))
+        water = meme_image("water", W, H)                   # 물 = 실제 물결 사진
+        if water is not None:
+            mask = pygame.Surface((W, H), pygame.SRCALPHA)
+            with raw_colors():
+                pygame.draw.polygon(mask, (255, 255, 255, 150), pts + [(W, H), (0, H)])
+            tex = water.copy()
+            tex.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)   # 물 모양만 남기기 (반투명)
+            s.blit(tex, (0, 0))
+        else:
+            s.blit(surf, (0, 0))
         pygame.draw.lines(s, (150, 210, 255), False, pts, 3)
         for k in range(1, 4):                       # 물 속 물결 줄
             yy = [(x, y + k * 26 + math.sin(self.age * 3 + x * 0.05 + k) * 3) for x, y in pts]
