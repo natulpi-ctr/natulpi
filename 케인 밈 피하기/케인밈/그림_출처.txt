@@ -37,18 +37,6 @@ mung_side_l.png / mung_side_r.png / mung_hand.png  뭉탱이 손 (아직 Microso
   이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
 
-━━━━━━━━━━ 점프킹 / 뭉탱이월드 11선 ━━━━━━━━━━
-tw_01.jpg ~ tw_08.jpg  우리가 만든 탑 (다른 게임 화면 아님). 실제 하늘 사진 위에 실제 돌벽 사진을 잘라서 쌓음. 색 안 건드림, 돌 둘레에 검은 선만 그음
-             전부 위키미디어 공용(Commons)의 CC0 / 퍼블릭 도메인 사진
-             하늘 01~08: Dusk Sunset Sky / Clouds in blue sky / Cumulus congestus clouds (27075262952) / Small sun dog in cumulus /
-                         -TravelTuesday with My Public Lands (24566244726) / Milky Way Over Rocky Mountain National Park (26367177284) /
-                         Night Sky from Lost Horse Valley (49950312281) / Milky Way Lake Mountains (Unsplash)
-             돌: 01~03 Wall of Edo Castle, Tokyo - DSC09331 / 04~05 Windsor castle wall 02 / 06~08 Brick wall texture
-             퍼센트(100% → 82.14%)는 실제 방송 숫자: https://www.youtube.com/watch?v=tvknk8TnrLk , https://www.youtube.com/watch?v=ehKO0r1B4sg
-jk_face.png  뭉탱이월드 뮤비 8.2초에 휙 지나가는 케인 얼굴 (검은 배경만 지움)
-             Yoo Suk (유석) [Infinity Challenge] - 뭉탱이월드  https://www.youtube.com/watch?v=eIVnOIVt5qA
-jk_logo1.png / jk_logo2.png  같은 뮤비의 로고 (박명수의 어떤가요 → 얼굴이 지나가면 뭉탱이의 어떤가요). 검은 배경만 지움
-jk_dance.webp  같은 뮤비 28초 땐스타임 케인 (한 박자, 11장)
-jk_mung.webp   같은 뮤비 45.5~46.1초 박자 맞춰 튀어나오는 "뭉탱이!" (16장)
-박자: 같은 뮤비 노래를 재서 130BPM (한 박자 0.46초)
-상황 설명: 나무위키 뭉탱이월드 문서 (2021년 9월 21일 점프킹 어바베 방송, 뭉탱이월드 11번 연속 도네)
+━━━━━━━━━━ 뭉탱이월드 추락탑 ━━━━━━━━━━
+tower_icon.png  맵 고르기 칸 그림. 우리가 직접 그림
+             탑 배경(밤 놀이공원), 주황 발판, 박자 소리(쿵/딩)는 전부 코드로 직접 만든 거라 그림 파일이 따로 없음
