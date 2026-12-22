@@ -2136,8 +2136,8 @@ class Blast(Hazard):
         pygame.draw.rect(s, (255, 255, 255), r, 3)
         if self.label:
             t = text_outline(self.label, self.size)
-            n = max(1, r.w // (t.get_width() + 60))
-            for i in range(n):                           # 넓은 자리는 글자를 여러 번
+            n = 2 if r.w > 500 else 1                    # 넓은 자리는 글자를 양쪽에 (가운데 사진 안 가리게)
+            for i in range(n):
                 s.blit(t, t.get_rect(center=(r.x + r.w * (i + 0.5) / n, r.centery)))
 
     def hit(self, rect):

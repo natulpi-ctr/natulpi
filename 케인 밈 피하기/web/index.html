@@ -1179,7 +1179,7 @@ class Blast {   // 위험한 자리 전체가 그대로 공격이 됨: 빨간 �
       ctx.fillStyle = `rgba(${this.color},.67)`; ctx.fillRect(r.x, r.y, r.w, r.h);
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3);
       if (!this.txt) return;
-      const n = Math.max(1, Math.floor(r.w / (this.txt.length * this.size + 60)));   // 넓은 자리는 글자를 여러 번
+      const n = r.w > 500 ? 2 : 1;   // 넓은 자리는 글자를 양쪽에 (가운데 사진 안 가리게)
       for (let i = 0; i < n; i++) text(this.txt, this.size, r.x + r.w * (i + .5) / n, r.y + r.h / 2);
     });
   }
