@@ -36,3 +36,12 @@ mung_side_l.png / mung_side_r.png / mung_hand.png  뭉탱이 손 (아직 Microso
 안 넣은 것: rain.png, mung.png, roach_text.png  (mung.png 는 이제 안 씀. 뭉탱이는 위 mung_* 그림 3개를 씀)
   이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
+
+━━━━━━━━━━ 점프킹 / 뭉탱이월드 11선 ━━━━━━━━━━
+jk_01.jpg ~ jk_10.jpg  케인이 실제로 플레이한 점프킹 어바베 화면 (색 안 건드림, 캐릭터·후원 글자만 안 나오게 여러 장면을 겹쳐서 뽑음)
+             01~03 (100% / 98.81% / 96.43%): [케인 점프킹] 100%에서82%로 떨어진 나  https://www.youtube.com/watch?v=tvknk8TnrLk
+             04~10 (95.24% ~ 82.14%): [케인 점프킹] 죽이고 싶은 뭉탱이 월드쟁이와의 11선(무검열)  https://www.youtube.com/watch?v=ehKO0r1B4sg
+jk_brick.png 03 화면 속 탑 벽돌만 잘라냄 (발판)
+jk_face.png  뭉탱이월드 뮤비 8.2초에 휙 지나가는 케인 얼굴 (검은 배경만 지움)
+             Yoo Suk (유석) [Infinity Challenge] - 뭉탱이월드  https://www.youtube.com/watch?v=eIVnOIVt5qA
+상황 설명: 나무위키 뭉탱이월드 문서 (2021년 9월 21일 점프킹 어바베 방송, 뭉탱이월드 11번 연속 도네)
