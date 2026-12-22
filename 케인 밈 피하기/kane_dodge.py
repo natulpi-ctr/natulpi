@@ -2662,7 +2662,7 @@ class Game:
         smile = self.add(Actor("laser_smile", W / 2, 135, 180))   # ④ 갑자기 웃으면서 "하라고 했었나?" → 혀 짤이 한 칸만 빼고 다 내려옴
         self.sfx("switch")
         yield 0.5
-        self.popup(self.pattern_lines[3], W / 2, 245, (150, 215, 255), 34, 3.2)
+        self.popup(self.pattern_lines[3], W / 2, 335, (150, 215, 255), 34, 3.2)
         cols = [W * (i + 0.5) / 14 for i in range(14)]
         for rnd in range(2):
             near = [i for i in range(13) if 90 < abs((cols[i] + cols[i + 1]) / 2 - self.px) < 330]

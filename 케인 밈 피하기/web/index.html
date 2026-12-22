@@ -1457,7 +1457,7 @@ const g = {
     const smile = this.add(new Actor("laser_smile", W / 2, 135, 180));   // ④ 갑자기 웃으면서 "하라고 했었나?" → 혀 짤이 한 칸만 빼고 다 내려옴
     this.sfx("switch");
     yield .5;
-    this.popup(this.patternLines[3], W / 2, 262, "#96d7ff", 36, 3.2);
+    this.popup(this.patternLines[3], W / 2, 335, "#96d7ff", 36, 3.2);
     const cols = range(0, 14, 1).map(i => W * (i + .5) / 14);
     for (let rd = 0; rd < 2; rd++) {
       const hole = pick(range(0, 13, 1).filter(i => { const d = Math.abs((cols[i] + cols[i + 1]) / 2 - this.px); return d > 90 && d < 330; }));
