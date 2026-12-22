@@ -38,10 +38,13 @@ mung_side_l.png / mung_side_r.png / mung_hand.png  뭉탱이 손 (아직 Microso
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
 
 ━━━━━━━━━━ 점프킹 / 뭉탱이월드 11선 ━━━━━━━━━━
-jk_01.jpg ~ jk_10.jpg  케인이 실제로 플레이한 점프킹 어바베 화면 (색 안 건드림, 캐릭터·후원 글자만 안 나오게 여러 장면을 겹쳐서 뽑음)
-             01~03 (100% / 98.81% / 96.43%): [케인 점프킹] 100%에서82%로 떨어진 나  https://www.youtube.com/watch?v=tvknk8TnrLk
-             04~10 (95.24% ~ 82.14%): [케인 점프킹] 죽이고 싶은 뭉탱이 월드쟁이와의 11선(무검열)  https://www.youtube.com/watch?v=ehKO0r1B4sg
-jk_brick.png 03 화면 속 탑 벽돌만 잘라냄 (발판)
+tw_01.jpg ~ tw_08.jpg  우리가 만든 탑 (다른 게임 화면 아님). 실제 하늘 사진 위에 실제 돌벽 사진을 잘라서 쌓음. 색 안 건드림, 돌 둘레에 검은 선만 그음
+             전부 위키미디어 공용(Commons)의 CC0 / 퍼블릭 도메인 사진
+             하늘 01~08: Dusk Sunset Sky / Clouds in blue sky / Cumulus congestus clouds (27075262952) / Small sun dog in cumulus /
+                         -TravelTuesday with My Public Lands (24566244726) / Milky Way Over Rocky Mountain National Park (26367177284) /
+                         Night Sky from Lost Horse Valley (49950312281) / Milky Way Lake Mountains (Unsplash)
+             돌: 01~03 Wall of Edo Castle, Tokyo - DSC09331 / 04~05 Windsor castle wall 02 / 06~08 Brick wall texture
+             퍼센트(100% → 82.14%)는 실제 방송 숫자: https://www.youtube.com/watch?v=tvknk8TnrLk , https://www.youtube.com/watch?v=ehKO0r1B4sg
 jk_face.png  뭉탱이월드 뮤비 8.2초에 휙 지나가는 케인 얼굴 (검은 배경만 지움)
              Yoo Suk (유석) [Infinity Challenge] - 뭉탱이월드  https://www.youtube.com/watch?v=eIVnOIVt5qA
 jk_logo1.png / jk_logo2.png  같은 뮤비의 로고 (박명수의 어떤가요 → 얼굴이 지나가면 뭉탱이의 어떤가요). 검은 배경만 지움
@@ -63,3 +66,15 @@ tajiri_mist.webp / tajiri.png  노래 영상 맨 앞 타지리가 녹즙 푸우!
 banana_tape.png  Wikimedia Commons "Banana duct taped to fridge as a reminder to eat less meat.jpg", Jane023, CC0
 banana.png   Wikimedia Commons "Banana-Single.jpg", Evan-Amos, CC BY-SA 3.0
 상황 설명: 나무위키 케인/밈, 케인/밈/노래방(케범수), 죄송합니다 문서
+
+━━━━━━━━━━ 저스틴 썩 등신대 / 숫노루TV·유썩TV ━━━━━━━━━━
+(전부 영상 화면 그대로. 배경만 지웠고 색은 안 건드림)
+standee.png  바나나랑 클로버 든 저스틴 썩 등신대 (머리 위랑 다리 아래는 원본 화면에서 잘려 있음)
+             https://www.youtube.com/watch?v=9ChCxKvy3-Y  (31초)
+noru_tv.jpg / noru_deer.png  숫노루TV 화면이랑 거기 나온 노루 (아래 글자 칸은 잘라냄)
+             [케인 도네용] 숫노루TV  https://www.youtube.com/watch?v=D_pup2uVpCg  (3초)
+yusuk_field.jpg / yusuk_kurt.png  "10초 동안 사진을 자세히" 문제 사진 / 갑자기 나오는 유썩
+             https://www.youtube.com/watch?v=-dKRtC9tHaI  (8.5초 / 14.9초)
+yus_yu / gu / yut / joe / chul / bang.jpg  유썩, 구썩, 윷썩, 죄썩, 출썩, 방썩
+             [케인 도네용] 유썩tv 모음집  https://www.youtube.com/watch?v=LnueSyYlw4U  (0.3 / 4.5 / 7.3 / 10.1 / 11.5 / 17.1초)
+상황 설명: 나무위키 케인/밈 (저스틴 썩, HTX, 숫노루TV, 유썩TV)
