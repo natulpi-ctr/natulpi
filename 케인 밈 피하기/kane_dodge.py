@@ -48,7 +48,7 @@ PATTERN_TEXT = {
     "charge":   {"name": "춘잣!",             "lines": ["춘잣!", "빠르게 춘잣!", "퀵무브로 춘잣!"], "words": ["춘잣"]},
     # 밈 3: 카페 댓글에 혀 짤 도배(스크롤 방해) → 화난 얼굴이 버럭!
     "laser":    {"name": "너 내가 이런 거 하지 말라고 했지?!",
-                 "lines": ["너 내가...", "이런 거 하지 말라고 했지?!", "하지 말라고 했지?!!", "너 내가 이런 거 하라고 했었나?"], "words": []},
+                 "lines": ["너 내가...", "이런 거 하지 말라고 했지?!", "하지 말라고 했지?!!", "너 내가 이런 거 하라고 했지 ㅎㅎ", "너 내가 이런 거 하라고 했었나?"], "words": []},
     # 밈 4: 바닥이 꺼지면 아래는 지하실. 위에서 상황극 총·망치, 배급 치킨이 떨어짐 (내 쪽 or 발판 무너뜨림)
     "collapse": {"name": "방음부스 지하실",     "lines": ["방음부스 지하실", "꺼내주세요", "살려주세요"], "words": ["뚝"]},
     # 밈 5: 아직 밈 안 정함. 대사는 스틱 팔치녀(은평구 대지진)로 정할 때 쓰는 원본 대사
@@ -2073,9 +2073,11 @@ class Actor(Hazard):
         self.shaking = 0.0
         self.leaving = False
         self.age = 0.0
+        self.caption = ""                  # 짤 글자
 
     def leave(self):
         self.leaving = True
+        self.caption = ""
         self.ty = -self.h
 
     def update(self, g, dt):
@@ -2101,6 +2103,13 @@ class Actor(Hazard):
         if abs(self.tilt) > 0.5:
             pic = pygame.transform.rotate(pic, self.tilt)
         s.blit(pic, pic.get_rect(center=(int(x), int(self.y))))
+        if self.caption:                                 # 짤 글자: 빨간 표시보다 위에, 검은 판 깔고 크게
+            with raw_colors():
+                t = text_outline(self.caption, 40, (150, 215, 255))
+                plate = pygame.Surface((max(660, t.get_width() + 40), 72), pygame.SRCALPHA)
+                plate.fill((8, 6, 20, 225))
+                s.blit(plate, plate.get_rect(center=(W // 2, 274)))
+                s.blit(t, t.get_rect(center=(W // 2, 274)))
 
 
 class Blast(Hazard):
@@ -2659,18 +2668,20 @@ class Game:
         yield from self.shout(face, 0.7, 2)        # 마지막은 두 번 연속 버럭
         face.leave()
         yield 0.9
-        smile = self.add(Actor("laser_smile", W / 2, 135, 180))   # ④ 갑자기 웃으면서 "하라고 했었나?" → 혀 짤이 한 칸만 빼고 다 내려옴
-        self.sfx("switch")
+        smile = self.add(Actor("laser_smile", W / 2, 135, 180))   # ④ 갑자기 웃으면서 "하라고 했지 ㅎㅎ" → "하라고 했었나?"
         yield 0.5
-        self.popup(self.pattern_lines[3], W / 2, 335, (150, 215, 255), 34, 3.2)
         cols = [W * (i + 0.5) / 14 for i in range(14)]
-        for rnd in range(2):
+        for rnd in range(2):                       # 대사마다 혀 짤이 한 칸만 빼고 다 내려옴
+            smile.caption = self.pattern_lines[3 + rnd]
+            self.sfx("switch")
+            yield 1.5                              # 대사 먼저 읽을 시간
             near = [i for i in range(13) if 90 < abs((cols[i] + cols[i + 1]) / 2 - self.px) < 330]
             hole = random.choice(near)
             for i, x in enumerate(cols):
                 if i not in (hole, hole + 1):
                     self.tongue(x, 1.15, 900)
             yield 2.3
+        yield 0.6
         smile.leave()
         yield 0.8
 

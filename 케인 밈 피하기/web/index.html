@@ -59,7 +59,7 @@ const PATTERN_TEXT = {
   // 밈 2: 춘잣! 버스 정류장에 뭉탱이로 서 있는 사람들 사이로 "지 혼자!" 퀵무브 새치기
   charge:   {name:"춘잣!",            lines:["춘잣!","빠르게 춘잣!","퀵무브로 춘잣!"], words:["춘잣"]},
   // 밈 3: 카페 댓글에 혀 짤 도배(스크롤 방해) → 화난 얼굴이 버럭!
-  laser:    {name:"너 내가 이런 거 하지 말라고 했지?!", lines:["너 내가...","이런 거 하지 말라고 했지?!","하지 말라고 했지?!!","너 내가 이런 거 하라고 했었나?"], words:[]},
+  laser:    {name:"너 내가 이런 거 하지 말라고 했지?!", lines:["너 내가...","이런 거 하지 말라고 했지?!","하지 말라고 했지?!!","너 내가 이런 거 하라고 했지 ㅎㅎ","너 내가 이런 거 하라고 했었나?"], words:[]},
   // 밈 4: 바닥이 꺼지면 아래는 지하실. 위에서 상황극 총·망치, 배급 치킨이 떨어짐 (발판 무너뜨림)
   collapse: {name:"방음부스 지하실",  lines:["방음부스 지하실","꺼내주세요","살려주세요"], words:["뚝"]},
   // 밈 5: 아직 밈 안 정함. 대사는 스틱 팔치녀(은평구 대지진)로 정할 때 쓰는 원본 대사
@@ -1146,8 +1146,8 @@ class WorldMung {   // 뭉탱이월드 뮤비에서 박자 맞춰 밑에서 튀�
   hit(b) { return this.up > .3 && overlap(this.rect, b); }
 }
 class Actor {   // 화면에 서 있는 실제 사진 한 장 (안 아픔). 죄송합니다 케인, 타지리, 웃는 케인. 사진은 빨간 표시 위에 그려서 색이 안 덮임
-  constructor(img, x, y, h, flip = false) { Object.assign(this, {img, x, y: -h, tx: x, ty: y, h, flip, tilt: 0, tiltTo: 0, shaking: 0, leaving: false, age: 0, harmful: false}); }
-  leave() { this.leaving = true; this.ty = -this.h; }
+  constructor(img, x, y, h, flip = false) { Object.assign(this, {img, x, y: -h, tx: x, ty: y, h, flip, tilt: 0, tiltTo: 0, shaking: 0, leaving: false, age: 0, caption: "", harmful: false}); }
+  leave() { this.leaving = true; this.caption = ""; this.ty = -this.h; }
   update(g, dt) {
     this.age += dt; this.shaking = Math.max(0, this.shaking - dt);
     const k = Math.min(1, dt * 8);
@@ -1161,6 +1161,10 @@ class Actor {   // 화면에 서 있는 실제 사진 한 장 (안 아픔). 죄�
     const h = this.h, w = h * pic.width / pic.height;
     ctx.save(); ctx.translate(x, this.y); ctx.rotate(this.tilt); if (this.flip) ctx.scale(-1, 1);
     ctx.drawImage(pic, -w / 2, -h / 2, w, h); ctx.restore();
+    if (this.caption) keepColors(() => {   // 짤 글자: 빨간 표시보다 위에, 검은 판 깔고 크게
+      ctx.fillStyle = "rgba(8,6,20,.88)"; rrect(W / 2 - 330, 238, 660, 72, 14); ctx.fill();
+      text(this.caption, 46, W / 2, 275, "#96d7ff", "center", 1, 620);
+    });
   }
   hit() { return false; }
 }
@@ -1454,16 +1458,17 @@ const g = {
     yield* this.shout(face, .7, 2);   // 마지막은 두 번 연속 버럭
     face.leave();
     yield .9;
-    const smile = this.add(new Actor("laser_smile", W / 2, 135, 180));   // ④ 갑자기 웃으면서 "하라고 했었나?" → 혀 짤이 한 칸만 빼고 다 내려옴
-    this.sfx("switch");
+    const smile = this.add(new Actor("laser_smile", W / 2, 135, 180));   // ④ 갑자기 웃으면서 "하라고 했지 ㅎㅎ" → "하라고 했었나?" (대사마다 혀 짤이 한 칸만 빼고 다 내려옴)
     yield .5;
-    this.popup(this.patternLines[3], W / 2, 335, "#96d7ff", 36, 3.2);
     const cols = range(0, 14, 1).map(i => W * (i + .5) / 14);
     for (let rd = 0; rd < 2; rd++) {
+      smile.caption = this.patternLines[3 + rd]; this.sfx("switch");
+      yield 1.5;   // 대사 먼저 읽을 시간
       const hole = pick(range(0, 13, 1).filter(i => { const d = Math.abs((cols[i] + cols[i + 1]) / 2 - this.px); return d > 90 && d < 330; }));
       cols.forEach((x, i) => { if (i !== hole && i !== hole + 1) this.tongue(x, 1.15, 900); });
       yield 2.3;
     }
+    yield .6;
     smile.leave();
     yield .8;
   },
