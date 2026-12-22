@@ -12,6 +12,7 @@ bounce.png      → 테니스공
 bomb.png        → 코발진 폭탄 얼굴
 mung.png        → 뭉탱이 "아이그냥" 네모
 roach.png       → 바퀴벌레 (불청객)
+train.png       → 열차 창가에서 활짝 웃는 나 (정사각형)
 roach_text.png  → 불청객 마지막에 날아오는 글자 네모
 kane.png        → 밈 5 (쿵쿵) 패턴에서 내려찍는 큰 얼굴 (지금은 케인 얼굴)
 chair.png       → 의자자님 (대리방송 중인 의자)
