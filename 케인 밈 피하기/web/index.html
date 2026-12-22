@@ -25,6 +25,18 @@ body.touch #pad{display:grid}
 body.touch #hint{display:none}
 body.touch #wrap{width:min(100%,calc((100vh - 110px) * 16 / 9))}
 canvas:focus{outline:none}
+/* 폰에서 크게 (body.big): 게임이 화면을 꽉 채우고, 버튼은 바닥 아래 빈 땅 위에 겹침. 세워 들면 가로로 눕힘 (body.rot) */
+#turn{display:none;font-size:18px;height:44px;padding:0 16px}
+body.phone.tall #turn{display:block}
+body.big main{position:fixed;left:0;top:0;width:var(--mw);height:var(--mh);padding:0;gap:0}
+body.big.rot main{transform-origin:0 0;transform:translateX(var(--mh)) rotate(90deg)}
+body.big.touch #wrap{width:min(var(--mw),calc(var(--mh) * 16 / 9))}
+body.big canvas{border-radius:0;box-shadow:none}
+body.big #pad{position:absolute;left:10px;right:10px;bottom:4px;width:auto;grid-template-columns:1.2fr 1.2fr .5fr .5fr 2fr}
+body.big button{height:max(46px,calc(var(--gh) * .125));font-size:22px;border-width:2px;opacity:.75}
+body.big:not(.playing) #pad{right:auto;grid-template-columns:64px}
+body.big:not(.playing) :is(#left,#right,#jump,#pause),body.big.playing #turn{display:none}
+body.big #turn{position:absolute;left:84px;bottom:4px;font-size:18px}
 </style>
 </head>
 <body>
@@ -34,7 +46,8 @@ canvas:focus{outline:none}
     <div><button id="left" aria-label="왼쪽">◀</button><button id="right" aria-label="오른쪽">▶</button></div>
     <div><button id="mute" aria-label="소리 켜기/끄기">♪</button><button id="pause" aria-label="왕잠시 (일시정지)">Ⅱ</button><button id="jump">점프</button></div>
   </div>
-  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 왕잠시 · R 주꾸다시 · M 소리</div>
+  <button id="turn">크게 보기</button>
+  <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 왕잠시 · R 주꾸다시 · M 소리 · C 맵 고르기</div>
 </main>
 <script>
 {
@@ -74,11 +87,11 @@ const PATTERN_TEXT = {
 const GAME_TITLE = "케인 밈 피하기";
 // 배속 단계: [이 점수 넘으면, 배속, 뜨는 자막]  ← 패턴이랑 캐릭터 둘 다 이만큼 빨라짐
 const SPEED_STEPS = [   // 자막은 전부 케인이 실제로 하는 말
-  [2000, 1.2, "이렇게 되면 무슨 현상 발생?"],
-  [3500, 1.4, "이런 현상 발생~"],
-  [5500, 1.6, "안 되겠네. 주캐 갑니다"],
-  [8000, 1.8, "초특급 역전 갑니다"],
-  [11000, 2.0, "마하 9"],
+  [5000, 1.2, "이렇게 되면 무슨 현상 발생?"],
+  [10000, 1.4, "이런 현상 발생~"],
+  [17000, 1.6, "안 되겠네. 주캐 갑니다"],
+  [26000, 1.8, "초특급 역전 갑니다"],
+  [37000, 2.0, "마하 9"],
 ];
 const DANGER_TEXT = "체력 한 칸...";
 const HEAL_TEXT = "영양제 +1";                     // 회복 아이템(영양제) 먹었을 때
@@ -93,12 +106,19 @@ const BULLET_SPEED = 1450, HAMMER_SPEED = 820, CHICKEN_SPEED = 560;   // 지하�
 const FALL_SPEED = {bullet: BULLET_SPEED, hammer: HAMMER_SPEED, chicken: CHICKEN_SPEED};
 const START_HP = 5, MAX_HP = 10, INVINCIBLE_TIME = 1.5, HEAL_CHANCE = 0.6;
 const SCORE_PER_SEC = 25, WOW_BASE = 100;
-const PS = 26, MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
+const PS = 22,   /* 보이는 네모 = 히트박스 */ MOVE_SPEED = 380, GRAVITY = 3200, JUMP_V = 1000, DOUBLE_JUMP_V = 890, SHORT_HOP_V = 560, MAX_FALL = 1500;
 const MIN_JUMP_TIME = 0.1, JUMP_BUFFER = 0.15, COYOTE = 0.1;
-const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#3ce6ff", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
-const GRADES = [[0,"D"],[150,"D+"],[300,"C"],[500,"C+"],[1000,"B"],[1500,"B+"],[3000,"A"],[5000,"A+"],[7000,"S"],[10000,"S+"],[15000,"SS"],[30000,"MASTER"],[50000,"LEGEND"]];
-const PATTERNS = ["rain","charge","laser","collapse","stomp","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];
-const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3;
+const BG = "#0e0a1e", PINK = "#ff2a6d", PINK_LIGHT = "#ff8cb4", PLAYER = "#ff9628", FLOOR = "#2c1e46", PLAT = "#d2c8f0", HEALC = "#5aff8c", TENNIS = "#ffe428";   // 테니스공은 노란색!
+const GRADES = [[0,"D"],[400,"D+"],[900,"C"],[1600,"C+"],[3000,"B"],[5000,"B+"],[9000,"A"],[15000,"A+"],[22000,"S"],[32000,"S+"],[48000,"SS"],[90000,"MASTER"],[150000,"LEGEND"]];
+const PATTERNS = ["rain","charge","laser","collapse","bounce","conveyor","bomb","mung","roach","train","hack","contract","leak"];   // 쿵쿵(stomp)은 일단 뺌. 다시 넣으려면 여기에 "stomp" 만 적으면 돼
+const TITLE = 0, PLAYING = 1, PAUSED = 2, GAME_OVER = 3, SELECT = 4;
+// 맵 고르기 화면 (고른 맵만 나옴, 최고 기록엔 안 들어감)
+const PICK_COLS = 5;                 // 한 줄에 맵 몇 개
+const PICK_ICONS = {rain:"bubble", charge:"charge", laser:"laser", collapse:"chicken", stomp:"kane", bounce:"bounce", conveyor:"chair", bomb:"bomb", mung:"mung_hand", roach:"roach", contract:"contract", leak:"aircon"};   // 맵 칸에 보여 줄 케인밈 그림 (없으면 글자만)
+const PICK_BTN = {x: W - 224, y: 512, w: 204, h: 48};   // 처음 화면·일시정지·게임 오버의 "맵 고르기"
+const BACK_BTN = {x: 28, y: 436, w: 210, h: 56}, CLEAR_BTN = {x: 258, y: 436, w: 210, h: 56}, GO_BTN = {x: 488, y: 436, w: 508, h: 56};
+const pickCell = i => ({x: 28 + (i % PICK_COLS) * 196, y: 100 + Math.floor(i / PICK_COLS) * 108, w: 184, h: 98});
+const inRect = (x, y, r) => r.x <= x && x <= r.x + r.w && r.y <= y && y <= r.y + r.h;
 const FONT = "'Do Hyeon', system-ui, sans-serif";
 
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
@@ -1057,6 +1077,8 @@ try { best = parseInt(localStorage.getItem("kane_dodge_best") || "0", 10) || 0; 
 
 const g = {
   state: TITLE, clock: 0,
+  picked: new Set(), pickCur: 0,   // 맵 고르기 화면에서 체크한 맵 / 키보드로 가리키는 칸
+  pool: null,                      // 이번 판에 나올 맵 (null = 전부 랜덤)
   reset() {
     Object.assign(this, {
       px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1, jumpHeld: false, jumpT: 9, jumpBuf: 0,
@@ -1570,7 +1592,10 @@ const g = {
   },
 
   nextPattern() {
-    const choices = PATTERNS.filter(k => !this.lastKeys.slice(-2).includes(k));
+    const pool = this.pool || PATTERNS;
+    const n = Math.min(2, pool.length - 1);   // 최근 맵은 빼기 (고른 맵이 적으면 덜 뺌)
+    const recent = n ? this.lastKeys.slice(-n) : [];
+    const choices = pool.filter(k => !recent.includes(k));
     const key = pick(choices);
     this.lastKeys.push(key);
     this.patternKey = key;
@@ -1666,7 +1691,7 @@ const g = {
     this.fx(dt);
 
     if (this.inv <= 0) {
-      const hb = inflate(pr, -4, -4);
+      const hb = pr;   // 그려진 네모 그대로가 히트박스
       for (const h of this.hazards) if (h.harmful && h.hit(hb)) { this.getHit(); break; }
     }
   },
@@ -1727,7 +1752,8 @@ const g = {
     if (this.hp <= 0) {
       this.state = GAME_OVER; this.deadT = 0;
       this.burst(this.px, this.py - PS / 2, "#fff", 50);
-      if (this.score > best) { best = Math.floor(this.score); this.newBest = true; try { localStorage.setItem("kane_dodge_best", best); } catch (e) {} }
+      if (!this.pool && this.score > best) {   // 맵 골라서 한 판은 최고 기록에 안 넣음
+        best = Math.floor(this.score); this.newBest = true; try { localStorage.setItem("kane_dodge_best", best); } catch (e) {} }
     }
   },
   fx(dt) {
@@ -1737,6 +1763,13 @@ const g = {
     this.popups = this.popups.filter(p => p[3] > 0);
   },
   start() { this.reset(); this.state = PLAYING; },
+  startAll() { this.pool = null; this.start(); },   // 원래대로 전부 랜덤
+  startPicked() {   // 고른 맵만 (전부 골랐으면 원래 게임이랑 똑같음)
+    if (!this.picked.size) return;
+    this.pool = this.picked.size < PATTERNS.length ? PATTERNS.filter(k => this.picked.has(k)) : null;
+    this.start();
+  },
+  togglePick(i) { const k = PATTERNS[i]; this.pickCur = i; if (!this.picked.delete(k)) this.picked.add(k); },
 };
 g.reset();
 
@@ -1794,15 +1827,13 @@ function drawSolids() {
     } else { ctx.fillStyle = s.blink > 0 ? PINK : PLAT; rrect(r.x, r.y, r.w, r.h, 4); ctx.fill(); }
   }
 }
-function drawPlayer() { keepColors(drawPlayerRaw); }   // 내 캐릭터는 원래 색 (하늘색 네모)
+function drawPlayer() { keepColors(drawPlayerRaw); }   // 내 캐릭터는 원래 색 (주황으로 꽉 찬 네모)
 function drawPlayerRaw() {
   if (g.inv > 0 && Math.floor(g.inv * 14) % 2 === 0) return;
-  const w = PS, h = PS, x = Math.round(g.px - PS / 2), y = Math.round(g.py - PS);   // 크기 안 변하는 정사각형
-  ctx.fillStyle = "#0a0a14"; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  const w = PS, h = PS, x = Math.round(g.px - PS / 2), y = Math.round(g.py - PS);   // 히트박스랑 똑같은 크기 (테두리로 안 키움)
   ctx.fillStyle = PLAYER; ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-  const ex = g.px + g.face * 5;
-  ctx.fillStyle = "#0f1428"; ctx.fillRect(ex - 2, y + 7, 4, 7); ctx.fillRect(ex + 5 * g.face - 2, y + 7, 4, 7);
+  const ex = Math.round(g.px) + g.face * 3;
+  ctx.fillStyle = "#28140a"; ctx.fillRect(ex - 2, y + 6, 4, 7); ctx.fillRect(ex + 5 * g.face - 2, y + 6, 4, 7);
 }
 function drawHeal(it) {
   if (it.age > 7 && Math.floor(it.age * 10) % 2 === 0) return;
@@ -1821,13 +1852,14 @@ function drawHud() {
   }
   text(Math.floor(g.score).toLocaleString(), 44, W / 2, 34);
   text(gradeOf(g.score), 22, W / 2, 70, "#ffdc78");
-  text("최고 " + best.toLocaleString(), 22, W - 18, 28, "#b4e6ff", "right");
+  text(g.pool ? "고른 맵 " + g.pool.length + "개" : "최고 " + best.toLocaleString(), 22, W - 18, 28, "#b4e6ff", "right");
   if (g.speed > 1) text("x" + g.speed.toFixed(1), 22, W - 18, 56, "#ff8cb4", "right");
   if (g.patternNameT > 0 && g.patternName) text(g.patternName, 30, W / 2, 106, "#ffc8e1", "center", Math.min(1, g.patternNameT));
 }
 function draw() {
   drawBg();
   if (g.state === TITLE) { drawTitle(); return; }
+  if (g.state === SELECT) { drawSelect(); return; }
   ctx.save();
   if (g.shake > 0) { const m = 9 * g.shake; ctx.translate(rnd(-m, m), rnd(-m, m)); }
   drawSolids();
@@ -1842,7 +1874,7 @@ function draw() {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = pick(["#00ffc8", "#ff008c", "#fff"]); ctx.fillRect(rnd(0, W), rnd(0, H), rnd(20, 160), rnd(2, 6)); }
   }
 
-  if (g.subtitle) text(g.subtitle[0], 36, W / 2, FLOOR_Y + 52);
+  if (g.subtitle) text(g.subtitle[0], 36, W / 2, document.body.classList.contains("big") ? 146 : FLOOR_Y + 52);   // 폰에서 크게 볼 땐 버튼이랑 안 겹치게 위에
   if (g.state !== GAME_OVER) for (const [t, x, y, left, col, size] of g.popups) text(t, size, x, y, col, "center", Math.min(1, left * 2));
 
   if (g.dangerT > 0) {
@@ -1859,6 +1891,7 @@ function draw() {
     ctx.fillStyle = "rgba(0,0,0,.63)"; ctx.fillRect(0, 0, W, H);
     text(PAUSE_TEXT, 70, W / 2, H / 2 - 50);
     text("P / 화면 누르기: 계속     R: " + RETRY_TEXT, 26, W / 2, H / 2 + 30, "#dcdcf0");
+    drawButton(PICK_BTN, PICK_LABEL);
   }
   if (g.state === GAME_OVER) {
     ctx.fillStyle = `rgba(0,0,0,${Math.min(.7, g.deadT * 1.2)})`; ctx.fillRect(0, 0, W, H);
@@ -1867,8 +1900,10 @@ function draw() {
       text("점수  " + Math.floor(g.score).toLocaleString(), 48, W / 2, H / 2 - 55);
       text("등급  " + gradeOf(g.score), 44, W / 2, H / 2 + 5, "#ffdc78");
       if (g.newBest) { if (Math.floor(g.deadT * 4) % 2 === 0) text("★ 최고 기록! ★", 38, W / 2, H / 2 + 68, "#ffe65a"); }
+      else if (g.pool) text("고른 맵 " + g.pool.length + "개  (최고 기록엔 안 들어가)", 30, W / 2, H / 2 + 68, "#b4e6ff");
       else text("최고 기록  " + best.toLocaleString(), 30, W / 2, H / 2 + 68, "#b4e6ff");
       text("R / 스페이스 / 화면 누르기: " + RETRY_TEXT, 26, W / 2, H / 2 + 150, "#dcdcf0");
+      drawButton(PICK_BTN, PICK_LABEL);
     }
   }
 }
@@ -1879,7 +1914,6 @@ function drawTitle() {
   const hop = Math.abs(Math.sin(t * 3)) * 120;
   keepColors(() => {
     ctx.fillStyle = PLAYER; ctx.fillRect(W * .15 - PS / 2, FLOOR_Y - hop - PS, PS, PS);
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(W * .15 - PS / 2 + 1, FLOOR_Y - hop - PS + 1, PS - 2, PS - 2);
   });
   for (let i = 0; i < 6; i++) {
     const x = (i * 260 + t * 220) % (W + 200) - 100, y = 250 + Math.sin(t * 2 + i) * 40;
@@ -1892,17 +1926,82 @@ function drawTitle() {
   text(touch ? "◀ ▶ 이동     점프 버튼 (공중에서 한 번 더 = 더블 점프)     ♪ 소리" : "A·D / ←→ 이동     스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프)     P 왕잠시     M 소리", 19, W / 2, 400, "#dcd2f0", "center", 1, W - 40);
   text("최고 기록  " + best.toLocaleString() + "   (" + gradeOf(best) + ")", 23, W / 2, 438, "#b4e6ff");
   text("※ 비공식 팬게임", 17, W / 2, H - 26, "#aaa0be");
+  drawButton(PICK_BTN, PICK_LABEL);
+}
+
+// ───────── 맵 고르기 화면 ─────────
+const ORANGE = `rgb(${LINE_COLOR.join(",")})`;
+function plainText(t, size, x, y, color) { ctx.font = `${size}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color; ctx.fillText(t, x, y); }
+function drawButton(r, t, on = false, dim = false) {   // 주황 테두리 버튼. on = 속까지 꽉 찬 주황, dim = 지금은 못 누름
+  keepColors(() => {
+    const col = dim ? "#6e4623" : ORANGE;
+    rrect(r.x, r.y, r.w, r.h, 10);
+    ctx.fillStyle = on ? ORANGE : BG; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+    plainText(t, 25, r.x + r.w / 2, r.y + r.h / 2 + 1, on ? BG : col);
+  });
+}
+function wrapName(t, size, maxW) {   // 긴 밈 이름을 띄어쓰기에서 줄 나누기
+  ctx.font = `${size}px ${FONT}`;
+  const rows = [""];
+  for (const w of t.split(" ")) {
+    const last = rows[rows.length - 1], next = (last + " " + w).trim();
+    if (last && ctx.measureText(next).width > maxW) rows.push(w); else rows[rows.length - 1] = next;
+  }
+  return rows;
+}
+function drawSelect() {
+  text("맵 고르기", 48, W / 2, 40);
+  text("하고 싶은 맵을 눌러서 골라! 여러 개 골라도 돼", 21, W / 2, 78, "#ffc8e1");
+  keepColors(() => PATTERNS.forEach((key, i) => {
+    const r = pickCell(i), on = g.picked.has(key), cx = r.x + r.w / 2;
+    rrect(r.x, r.y, r.w, r.h, 10);
+    ctx.fillStyle = on ? ORANGE : BG; ctx.fill();
+    ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.stroke();
+    if (!touch && i === g.pickCur) { rrect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 13); ctx.strokeStyle = "#fff"; ctx.stroke(); }
+    const pic = memeImage(PICK_ICONS[key]);
+    if (pic) { const k = Math.min(90 / pic.width, 46 / pic.height), w = pic.width * k, h = pic.height * k; ctx.drawImage(pic, cx - w / 2, r.y + 30 - h / 2, w, h); }
+    else if (key === "mung") drawHand(cx, r.y + 30, 44, "open");
+    const rows = wrapName(PATTERN_TEXT[key].name, 18, r.w - 12), mid = pic || key === "mung" ? r.y + 75 : r.y + r.h / 2;
+    rows.forEach((row, j) => plainText(row, 18, cx, mid + (j - (rows.length - 1) / 2) * 19, on ? BG : ORANGE));
+  }));
+  const n = g.picked.size;
+  drawButton(BACK_BTN, touch ? "처음 화면" : "처음 화면 (T)");
+  drawButton(CLEAR_BTN, touch ? "전부 지우기" : "전부 지우기 (X)", false, n === 0);
+  drawButton(GO_BTN, n ? `고른 맵 ${n}개로 시작!` + (touch ? "" : " (엔터)") : "맵을 하나 이상 골라줘", n > 0, n === 0);
+  text((touch ? "" : "←→↑↓ 움직이기     스페이스 고르기/빼기     엔터 시작     ") + "※ 골라서 하면 최고 기록엔 안 들어가", 18, W / 2, 524, "#dcd2f0");
 }
 
 // ───────── 입력 ─────────
 const held = new Set();
 const touch = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(any-pointer:coarse)").matches || "ontouchstart" in window;
 if (touch) document.body.classList.add("touch");
+const PICK_LABEL = touch ? "맵 고르기" : "맵 고르기 (C)";
 const JUMP_KEYS = ["Space", "KeyW", "ArrowUp"];
+const canPick = () => g.state === TITLE || g.state === PAUSED || (g.state === GAME_OVER && g.deadT > .8);
 function primary() {
-  if (g.state === TITLE) g.start();
+  if (g.state === TITLE) g.startAll();
+  else if (g.state === SELECT) g.startPicked();
   else if (g.state === PAUSED) g.state = PLAYING;
   else if (g.state === GAME_OVER && g.deadT > .8) g.start();
+}
+function clickAt(x, y) {   // 화면 누르기 (게임 좌표)
+  if (g.state === SELECT) {
+    const i = PATTERNS.findIndex((k, j) => inRect(x, y, pickCell(j)));
+    if (i >= 0) g.togglePick(i);
+    else if (inRect(x, y, GO_BTN)) g.startPicked();
+    else if (inRect(x, y, CLEAR_BTN)) g.picked.clear();
+    else if (inRect(x, y, BACK_BTN)) g.state = TITLE;
+  } else if (canPick() && inRect(x, y, PICK_BTN)) g.state = SELECT;
+  else if (g.state !== PLAYING) primary();
+}
+function selectKey(code) {
+  const move = {ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: -PICK_COLS, KeyW: -PICK_COLS, ArrowDown: PICK_COLS, KeyS: PICK_COLS}[code];
+  if (move) { if (PATTERNS[g.pickCur + move]) g.pickCur += move; }
+  else if (code === "Space") g.togglePick(g.pickCur);
+  else if (code === "Enter") { if (!g.picked.size) g.togglePick(g.pickCur); g.startPicked(); }   // 안 골랐으면 가리키는 맵으로 바로 시작
+  else if (code === "KeyX") g.picked.clear();
+  else if (["KeyT", "KeyC", "Escape", "Backspace"].includes(code)) g.state = TITLE;
 }
 function onKeyDown(e) {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
@@ -1910,6 +2009,8 @@ function onKeyDown(e) {
   held.add(e.code);
   initAudio();
   if (e.code === "KeyM") { toggleSound(); return; }
+  if (g.state === SELECT) { selectKey(e.code); return; }
+  if (e.code === "KeyC" && canPick()) { g.state = SELECT; return; }
   if (g.state === PLAYING) {
     if (JUMP_KEYS.includes(e.code)) g.jumpPressed();
     else if (e.code === "KeyP" || e.code === "Escape") g.state = PAUSED;
@@ -1930,7 +2031,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { hel
 
 // 화면 누르기/클릭: 키보드가 먹게 포커스 + 시작
 function focusGame() { try { cv.focus({preventScroll: true}); } catch (e) {} try { window.focus(); } catch (e) {} }
-cv.addEventListener("pointerdown", e => { e.preventDefault(); focusGame(); if (g.state !== PLAYING) primary(); });
+cv.addEventListener("pointerdown", e => { e.preventDefault(); focusGame(); clickAt(e.offsetX * W / cv.clientWidth, e.offsetY * H / cv.clientHeight); });   // offset = 화면을 눕혀도 맞는 좌표
 cv.addEventListener("mousedown", focusGame);
 
 // 터치 버튼: 손가락마다 따로 기억 (pointer capture 안 씀)
@@ -1965,12 +2066,35 @@ addEventListener("pointerup", release);
 addEventListener("pointercancel", release);
 const touchL = () => isOn("left"), touchR = () => isOn("right");
 
+// ───────── 폰 화면 크게 ─────────
+// 폰을 세워 들면 게임을 가로로 눕혀서 꽉 채움. "세로로 보기"를 누르면 원래처럼 작게 (고른 건 기억함)
+let bigView = true;
+try { bigView = localStorage.getItem("kane_dodge_big") !== "off"; } catch (e) {}
+const turnBtn = document.getElementById("turn");
+function layout() {
+  const w = innerWidth, h = innerHeight, tall = h > w, phone = touch && Math.min(w, h) < 600;
+  const big = phone && (!tall || bigView), rot = big && tall, mw = rot ? h : w, mh = rot ? w : h;
+  const cl = document.body.classList, st = document.body.style;
+  cl.toggle("phone", phone); cl.toggle("tall", tall); cl.toggle("big", big); cl.toggle("rot", rot);
+  st.setProperty("--mw", mw + "px"); st.setProperty("--mh", mh + "px");
+  st.setProperty("--gh", Math.min(mh, mw * H / W) + "px");   // 게임 화면 높이
+  turnBtn.textContent = bigView ? "세로로 보기" : "크게 보기";
+}
+turnBtn.addEventListener("click", () => {
+  bigView = !bigView;
+  try { localStorage.setItem("kane_dodge_big", bigView ? "on" : "off"); } catch (e) {}
+  layout();
+});
+addEventListener("resize", layout);
+layout();
+
 // ───────── 반복 ─────────
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now;   // 렉 걸려도 한 번에 멀리 안 튀게
   const mx = ((held.has("KeyD") || held.has("ArrowRight") || touchR()) ? 1 : 0) - ((held.has("KeyA") || held.has("ArrowLeft") || touchL()) ? 1 : 0);
   g.step(dt, mx);
+  document.body.classList.toggle("playing", g.state === PLAYING);
   draw();
   requestAnimationFrame(frame);
 }
