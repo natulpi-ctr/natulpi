@@ -400,7 +400,7 @@ class Warn {
   hit() { return false; }
 }
 class Box {
-  constructor(x, y, w, h, o = {}) { Object.assign(this, {x, y, w, h, vx: o.vx || 0, vy: o.vy || 0, ay: o.ay || 0, label: o.label || "", img: o.img || null, shatter: o.shatter !== false, harmful: true}); }
+  constructor(x, y, w, h, o = {}) { Object.assign(this, {x, y, w, h, vx: o.vx || 0, vy: o.vy || 0, ay: o.ay || 0, label: o.label || "", img: o.img || null, fill: o.fill || null, shatter: o.shatter !== false, harmful: true}); }
   get rect() { return R(this.x - this.w / 2, this.y - this.h / 2, this.w, this.h); }
   update(g, dt) {
     this.vy += this.ay * dt; this.x += this.vx * dt; this.y += this.vy * dt;
@@ -411,6 +411,7 @@ class Box {
   draw() {
     const r = this.rect;
     if (drawMeme(this.img, r.x, r.y, r.w, r.h)) return;
+    if (this.fill && drawMeme(this.fill, r.x, r.y, r.w, r.h)) { label(this.label, r); return; }   // 바탕 = 모자이크 사진 색 그대로
     ctx.fillStyle = PINK; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = PINK_LIGHT; ctx.lineWidth = 2; ctx.strokeRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10); label(this.label, r);
   }
   hit(r) { return overlap(inflate(this.rect, -6, -6), r); }
@@ -1480,7 +1481,7 @@ const g = {
     this.say(1);
     this.popup("흐악!", W / 2, 200, "#ff78aa", 64, 1.0);
     this.sfx("shriek");
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {   // 바퀴벌레는 모두 3마리 (기어 오는 2 + 떨어지는 1)
       let fx = Math.floor(rnd(80, W - 80));
       if (Math.abs(fx - this.px) < 90) fx = clamp(fx + 260, 80, W - 80);
       this.warn(R(fx - 30, 0, 60, FLOOR_Y), .7);
@@ -1497,7 +1498,7 @@ const g = {
       this.warn(R(0, y0, W, h), .7);
       yield .7;
       const w = Math.max(110, wd.length * 30 + 30);
-      this.add(new Box(side < 0 ? -w : W + w, y0 + h / 2, w, h, {vx: -side * 880, label: wd, shatter: false}));
+      this.add(new Box(side < 0 ? -w : W + w, y0 + h / 2, w, h, {vx: -side * 880, label: wd, fill: "roach", shatter: false}));
       this.sfx("dash");
       yield .85;
     }

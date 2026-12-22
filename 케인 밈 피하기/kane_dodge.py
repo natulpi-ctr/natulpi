@@ -609,10 +609,11 @@ class Warn(Hazard):
 class Box(Hazard):
     """네모난 물건 (글자/사진). 바닥에 닿으면 깨질 수 있음"""
 
-    def __init__(self, x, y, w, h, vx=0.0, vy=0.0, label="", img=None, ay=0.0, shatter=True):
+    def __init__(self, x, y, w, h, vx=0.0, vy=0.0, label="", img=None, ay=0.0, shatter=True, fill=None):
         self.x, self.y, self.w, self.h = x, y, w, h       # x, y = 가운데
         self.vx, self.vy, self.ay = vx, vy, ay
         self.label, self.img = label, img
+        self.fill = fill                                  # 글자 상자 바탕에 깔 사진 (예: 바퀴벌레 모자이크)
         self.shatter = shatter
         self.age = 0.0
 
@@ -638,6 +639,9 @@ class Box(Hazard):
         pic = meme_image(self.img, r.w, r.h) if self.img else None
         if pic is not None:
             s.blit(pic, r.topleft)             # 사진 색 그대로 (테두리 없음)
+        elif self.fill and meme_image(self.fill, r.w, r.h) is not None:
+            s.blit(meme_image(self.fill, r.w, r.h), r.topleft)   # 바탕 = 모자이크 사진 색 그대로
+            draw_label(s, self.label, r)
         else:
             pygame.draw.rect(s, PINK, r)
             pygame.draw.rect(s, PINK_LIGHT, r.inflate(-8, -8), 2)
@@ -2512,7 +2516,7 @@ class Game:
         self.say(1)
         self.popup("흐악!", W / 2, 200, (255, 120, 170), 64, 1.0)
         self.sfx("shriek")
-        for i in range(2):
+        for i in range(1):                      # 바퀴벌레는 모두 3마리 (기어 오는 2 + 떨어지는 1)
             fx = random.randrange(80, W - 80)
             if abs(fx - self.px) < 90:
                 fx = int(clamp(fx + 260, 80, W - 80))
@@ -2530,7 +2534,7 @@ class Game:
             self.warn((0, y0, W, h), 0.7)
             yield 0.7
             w = max(110, len(wd) * 30 + 30)
-            self.add(Box(-w if side < 0 else W + w, y0 + h / 2, w, h, vx=-side * 880, label=wd, img="roach_text", shatter=False))
+            self.add(Box(-w if side < 0 else W + w, y0 + h / 2, w, h, vx=-side * 880, label=wd, fill="roach", shatter=False))
             self.sfx("dash")
             yield 0.85
         for r in roaches:
