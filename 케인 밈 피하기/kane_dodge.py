@@ -3918,9 +3918,9 @@ class Game:
         self.solids.append(so)
         return so
 
-    # 쿵쿵(stomp), 유썩TV(yusuk)는 뺌. 다시 넣으려면 아래 목록에 이름만 적으면 돼
+    # 쿵쿵(stomp), 유썩TV(yusuk), 저스틴 썩(justin)은 뺌. 다시 넣으려면 아래 목록에 이름만 적으면 돼
     PATTERNS = ["rain", "charge", "laser", "collapse", "bounce", "conveyor", "bomb", "mung", "roach",
-                "train", "hack", "contract", "leak", "mungtower", "sorry", "justin", "tajiri", "bogoho"]
+                "train", "hack", "contract", "leak", "mungtower", "sorry", "tajiri", "bogoho"]
 
     def next_pattern(self):
         pool = self.pool or self.PATTERNS
