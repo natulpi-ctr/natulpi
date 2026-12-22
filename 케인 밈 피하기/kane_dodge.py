@@ -1051,7 +1051,8 @@ class Chaser(Hazard):
             surf = pygame.Surface((r.w + 30, r.h + 30), pygame.SRCALPHA)
             pygame.draw.ellipse(surf, (255, 230, 90, 90), surf.get_rect())
             s.blit(surf, (r.x - 15, r.y - 15))
-        pic = meme_image("charge", r.w, r.h)
+        step = self.state != "tell" and int(self.age * 8) % 2 == 1      # 달릴 땐 발 다른 사진 2장 번갈아
+        pic = meme_image("charge2" if step else "charge", r.w, r.h) or meme_image("charge", r.w, r.h)
         if pic is not None:
             s.blit(pygame.transform.flip(pic, self.dir < 0, False), r.topleft)
         else:

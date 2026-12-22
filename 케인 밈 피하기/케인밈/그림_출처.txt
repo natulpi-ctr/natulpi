@@ -17,7 +17,8 @@ chair.png    구 의자자님 (같은 문서 "의자자님 / 느타리리님" �
 armrest.png  느타리리님 = 위 사진 속 구 의자자님 오른쪽 팔걸이만 잘라냄
 bomb.png     코발진 팬 영상 썸네일 속 케인 얼굴 (분홍 코)
              [케인] 코발진  https://www.youtube.com/watch?v=cEPX2zYcGyw  (나무위키 코발진 문서)
-charge.png   춘잣맨 = [케인] 무빙맨 영상 2.6초 장면 속 케인 (배경 지움)
+charge.png   춘잣맨 = [케인] 무빙맨 영상 1.96초 장면 속 케인 (배경 지움)
+charge2.png  춘잣맨 달리기 2번째 장면 = 같은 영상 2.32초 (발 모양 다름, 둘을 번갈아 보여줌)
              https://www.youtube.com/watch?v=92volEdYcCQ  (나무위키 뭉탱이 → 춘잣)
 train.png    열차 창가에서 활짝 웃는 나 = [케인] 그 열차 사건의 찐 원본 영상 8.5초 장면 속 케인 얼굴 (네모로 잘라냄)
              https://www.youtube.com/watch?v=E-eVKTO9rWM
