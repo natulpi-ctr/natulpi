@@ -76,10 +76,8 @@ PATTERN_TEXT = {
                  "lines": ["한탕이 등장!", "헉 헉 헉 헉", "계약서 깠다구!"], "words": ["헉"]},
     # 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도). 대사 = 누수 사건 직후 쏟아진 영도 키워드
     "leak":     {"name": "누수",              "lines": ["누수", "홍수", "파도", "워터파크"], "words": []},
-    # 새 패턴: 뭉탱이월드 추락탑 (2021년 추석 방송 뭉탱이월드 11선). 100% 꼭대기에서 뭉탱이월드 도네 맞고 82%까지 떨어짐
-    "jumpking": {"name": "뭉탱이월드 추락탑", "name2": "100%에서 82%로 떨어진 나",
-                 "lines": ["점프킹 어바베", "뿌웅~", "뭉탱이!", "너 또 뿌웅거리면서 뭉탱이",
-                           "웰컴 투 더 뭉탱이월드", "(땐스타임)", "This is the 뭉탱이 world"], "words": []},
+    # 새 패턴: 뭉탱이월드 추락탑 (우리가 만든 화면 2장짜리 낙하 맵. 시간 안에 빨리 밑으로 떨어지기, 두 바퀴)
+    "mungtower": {"name": "뭉탱이월드 추락탑", "lines": ["뭉탱이월드!"], "words": []},
     # 새 패턴: 죄송합니다 / 안 죄송해 (2020년 6월 14일 방송에서 양복 입고 셀프 패러디한 "안죄송해!")
     "sorry":    {"name": "죄송합니다 / 안 죄송해",
                  "lines": ["죄송합니다", "안 죄송해!", "지금부터는..", "사실 안 죄송합니다~", "느타리리님이 더 자라났다"], "words": []},
@@ -153,7 +151,7 @@ PICK_COLS = 7                                  # 한 줄에 맵 몇 개
 PICK_ICONS = {                                 # 맵 칸에 보여 줄 케인밈 그림 (없으면 글자만)
     "rain": "bubble", "charge": "charge", "laser": "laser", "collapse": "chicken", "stomp": "kane",
     "bounce": "bounce", "conveyor": "chair", "bomb": "bomb", "mung": "mung_hand", "roach": "roach",
-    "contract": "contract", "leak": "aircon", "jumpking": "jk_face",
+    "contract": "contract", "leak": "aircon", "mungtower": "tower_icon",
     "sorry": "sorry_kane", "justin": "standee", "tajiri": "tajiri", "bogoho": "bogoho",
     "norutv": "noru_deer",
 }
@@ -254,37 +252,34 @@ IMG_DIR = os.path.join(BASE_DIR, "케인밈")
 BULLET_SPEED = 1450.0           # 지하실 총알 (빠르고 작음)
 CHICKEN_SPEED = 560.0           # 지하실 배급 치킨 (느리고 큼)
 HAMMER_SPEED = 820.0            # 지하실 상황극 망치 (중간)
-# 우리가 만든 탑 한 층씩: (퍼센트, 배경 그림, 밟는 돌 [(x, y, 너비, 높이)]). 그림 속 돌 자리랑 딱 맞으니까 숫자를 바꾸면 그림도 같이 바꿔야 해
-JK_FLOORS = [
-    # 무너진 성벽
-    ("100.00%", "tw_01", [(40, 455, 150, 121), (392, 465, 110, 111), (628, 445, 90, 131), (850, 460, 140, 116), (228, 350, 100, 36), (506, 335, 96, 40), (736, 340, 84, 36), (70, 235, 120, 44), (880, 225, 100, 44)]),
-    # 넓은 마당: 숨 돌리기
-    ("98.81%", "tw_02", [(0, 220, 420, 36), (560, 220, 464, 36), (300, 400, 420, 36)]),
-    # 갈림길: 가운데 좁은 구멍은 빠른데 위험, 바깥쪽은 느린데 안전
-    ("96.43%", "tw_03", [(120, 190, 350, 36), (554, 190, 350, 36), (400, 226, 70, 190), (554, 226, 70, 190), (0, 390, 340, 36), (684, 390, 340, 36)]),
-    # 막다른 곳: 왼쪽 구멍은 막힌 주머니, 오른쪽이 진짜 길
-    ("94.05%", "tw_04", [(0, 190, 150, 36), (290, 190, 480, 36), (900, 190, 124, 36), (110, 250, 40, 256), (290, 250, 40, 256), (150, 470, 140, 36)]),
-    # 좁은 층: 오른쪽 굴뚝은 빠른데 위험, 왼쪽은 멀지만 안전
-    ("92.86%", "tw_05", [(0, 300, 200, 276), (330, 240, 430, 336), (824, 200, 200, 376)]),
-    # 넓은 층: 오른쪽은 좁은 틈, 왼쪽은 넓은 길
-    ("88.10%", "tw_06", [(0, 200, 430, 36), (594, 200, 430, 36), (200, 370, 624, 36), (868, 430, 156, 146)]),
-    # 마지막 좁은 층
-    ("84.52%", "tw_07", [(0, 220, 300, 36), (724, 220, 300, 36), (400, 290, 224, 130), (230, 480, 250, 36), (544, 480, 220, 36)]),
-    # 물 위의 섬
-    ("82.14%", "tw_08", [(0, 450, 130, 126), (894, 450, 130, 126), (440, 470, 144, 106), (220, 400, 90, 176), (716, 380, 80, 196), (330, 310, 90, 36), (600, 300, 90, 36), (120, 250, 110, 44), (800, 235, 110, 44)]),
+# ── 뭉탱이월드 추락탑 (화면 2장 길이) ──
+TOWER_LEN = H                   # 화면 1장 + 이만큼 더 내려감 (= 2장)
+TOWER_ORANGE = (214, 88, 20)    # 발판 색 (내 캐릭터 주황보다 진하게)
+TOWER_EDGE = (255, 220, 160)    # 밟는 윗면 색
+# 발판 [x, y, 너비, 높이]. y는 탑 맨 위가 0. 두께가 60 넘으면 벽 (옆이 막힘), 얇은 건 밑에서 점프로 통과
+TOWER_STONES = [
+    (0, 130, 300, 24), (420, 130, 604, 24),                          # 몸풀기
+    (130, 260, 510, 24), (760, 260, 264, 24),
+    (0, 390, 120, 24), (240, 390, 200, 24), (560, 390, 464, 24),     # 왼쪽 구멍 = 막다른 주머니, 오른쪽 = 진짜 길
+    (100, 414, 20, 142), (240, 414, 20, 142), (100, 556, 160, 20),   # 막다른 주머니 (2단 점프로 다시 나와야 함)
+    (420, 540, 170, 24), (700, 540, 220, 24),                        # 세 갈래 길
+    (570, 564, 20, 270), (700, 564, 20, 270),                        # 가운데: 제일 빠른 굴뚝 (물방울)
+    (830, 700, 194, 24),                                             # 오른쪽: 중간 길 (치킨)
+    (180, 680, 390, 24), (0, 790, 330, 24),                          # 왼쪽: 돌아가는 안전한 길
+    (0, 900, 200, 24), (320, 900, 420, 24), (860, 900, 164, 24),
+    (160, 985, 220, 24), (660, 985, 220, 24),
 ]
-JK_WALL = 60                    # 이것보다 두꺼운 돌은 옆이 막혀 있음 (얇은 돌은 밑에서 점프로 통과)
-JK_TIME = 40                    # 100%에서 82%까지 내려가야 하는 시간 (뭉탱이월드 박자 수, 40박자 = 18.5초)
-# 추락탑 길목 밈 {층 번호: (그림, "down" 위에서 뚝 / "side" 옆으로 쌩, 자리(x 또는 발 높이), 시작, 끝, 크기)}. 층마다 하나씩만
-JK_MEMES = {
-    2: ("bounce", "down", 512, -40, 620, 44),
-    3: ("drop", "down", 835, -40, 620, 44),
-    4: ("chicken", "down", 792, -40, 620, 46),
-    5: ("roach", "side", 370, 200, 824, 44),
-    6: ("charge", "side", 220, -60, 1084, 66),
-}
-JK_MEME_BEATS = (1, 2, 3, 2)     # 박자 수: 층에 들어와서 쉬기, 빨간 길 미리 보여주기, 지나가기, 다시 쉬기
-MT_BEAT = 60 / 130               # 뭉탱이월드 한 박자 (원본 노래를 재 보니 130BPM, 네 박자마다 "뭉탱이!")
+# 길목 밈 (그림, "down" 위에서 뚝 / "side" 옆으로 쌩, 자리(x 또는 발 높이), 시작, 끝, 크기, 지나가는 박자, 첫 박자)
+TOWER_MEMES = [
+    ("drop", "down", 645, 440, 850, 44, 2, 3),
+    ("chicken", "down", 775, 560, 860, 46, 2, 5),
+    ("roach", "side", 900, 340, 720, 40, 2, 7),
+]
+TOWER_MEMES2 = TOWER_MEMES + [("charge", "side", 260, -60, W + 60, 62, 3, 0)]   # 둘째 바퀴엔 하나 더
+TOWER_WARN, TOWER_REST = 2, 2   # 빨간 길 미리 보여주는 박자, 지나간 뒤 쉬는 박자
+TOWER_TIME = (19, 17)           # 바퀴마다 제한 시간 (박자 수, 2박자 = 1초)
+TOWER_WALL = 60
+TOWER_BEAT = 0.5                # 추락탑 한 박자 (초)
 BEST_FILE = os.path.join(BASE_DIR, "kane_dodge_best.txt")
 
 
@@ -474,8 +469,8 @@ SOUND_FILES = {
     "shriek": "흐악", "speedup": "배속", "gameover": "게임오버", "zap": "레이저",
     "glare": "하지말랬지", "tongue": "혀짤", "train": "열차", "tick": "다운로드", "hack": "해킹", "coin": "코인", "paper": "계약서",
     "chair": "의자자님", "flood": "물차오름", "wave": "파도", "gun": "총", "hammer": "망치", "chicken": "치킨",
-    "squish": "뭉탱이", "swat": "아이그냥", "ppuung": "뿌웅", "mtworld": "뭉탱이월드",
-    "sorry": "죄송합니다", "nosorry": "안죄송해", "usuk": "유썩", "mist": "녹즙", "bogoho": "보고호", "mtbeat": "뭉탱이월드박자",
+    "squish": "뭉탱이", "swat": "아이그냥", "towerlow": "추락탑쿵", "towerhigh": "추락탑딩",
+    "sorry": "죄송합니다", "nosorry": "안죄송해", "usuk": "유썩", "mist": "녹즙", "bogoho": "보고호",
 }
 SOUND_VOLUME = 0.5
 RATE = 22050
@@ -569,11 +564,9 @@ def _make_sounds():
         "squish": _mix(*[(i * 0.07, sy(0.09, 240 - i * 40, 90 - i * 10, "square", 0.2, decay=1.2, vib=20)) for i in range(3)],
                        (0, sy(0.25, 1, 1, "sine", 0.12, attack=0.02, decay=1.5, noise=1.0))),
         "swat": _mix((0, sy(0.22, 1, 1, "sine", 0.32, attack=0.06, decay=1.0, noise=1.0)), (0.02, sy(0.18, 900, 300, "sine", 0.18, decay=1.0))),
-        # 뭉탱이월드: 뿌웅~ / 뭉탱이! (얼굴이 휙 지나감)
-        "ppuung": _mix((0, sy(0.42, 95, 78, "saw", 0.3, attack=0.03, decay=0.5, vib=24)), (0, sy(0.42, 190, 150, "square", 0.08, attack=0.03, decay=0.6, vib=24))),
-        "mtbeat": _mix((0, sy(0.13, 150, 45, "sine", 0.4, decay=2.2)), (0, sy(0.03, 1, 1, "sine", 0.05, decay=2.0, noise=1))),
-        "mtworld": _mix((0, sy(0.1, 330, 300, "square", 0.2, decay=1.0)), (0.1, sy(0.1, 440, 420, "square", 0.2, decay=1.0)),
-                        (0.2, sy(0.18, 380, 240, "square", 0.2, decay=1.0)), (0, sy(0.35, 1, 1, "sine", 0.16, attack=0.1, decay=1.0, noise=1.0))),
+        # 뭉탱이월드 추락탑 박자: 쿵 / 딩
+        "towerlow": _mix((0, sy(0.16, 120, 55, "sine", 0.36, decay=1.8)), (0, sy(0.04, 1, 1, "sine", 0.06, decay=2.0, noise=1))),
+        "towerhigh": _mix((0, sy(0.2, 784, 784, "sine", 0.12, decay=2.4)), (0, sy(0.12, 1568, 1568, "sine", 0.05, decay=2.6))),
         # 죄송합니다(꾸벅) / 안 죄송해! / 유썩 / 녹즙 푸우 / 보고호~  (실제 소리 파일 넣기 전 임시 소리)
         "sorry": sy(0.3, 300, 150, "tri", 0.4, decay=1.0),
         "nosorry": _mix((0, sy(0.1, 300, 420, "square", 0.2, decay=0.6)), (0.1, sy(0.22, 560, 480, "square", 0.22, decay=1.0))),
@@ -2027,107 +2020,50 @@ class Bullet(Hazard):
         return self.rect.colliderect(rect)
 
 
-class WorldFace(Hazard):
-    """뭉탱이월드 뮤비에서 '뿌웅 뭉탱이!' 하고 휙 지나가는 케인 얼굴 (vx = 옆으로 / vy = 떨어지는 내 쪽으로 밑에서 올라옴)"""
-
-    def __init__(self, x, y, size, vx=0.0, vy=0.0):
-        self.x, self.y, self.size, self.vx, self.vy = x, y, size, vx, vy
-
-    def update(self, g, dt):
-        self.x += self.vx * dt
-        self.y += self.vy * dt
-        m = self.size
-        if (self.vx > 0 and self.x > W + m) or (self.vx < 0 and self.x < -m) or (self.vy < 0 and self.y < -m):
-            self.dead = True
-
-    def draw(self, g, s):
-        w, h = self.size * 0.97, self.size
-        pic = meme_image("jk_face", w, h)
-        if pic is not None:
-            s.blit(pic, (int(self.x - w / 2), int(self.y - h / 2)))
-        else:
-            draw_label(s, "뭉탱이", pygame.Rect(int(self.x - w / 2), int(self.y - h / 2), int(w), int(h)))
-
-    def hit(self, rect):
-        return circle_rect_hit(self.x, self.y, self.size * 0.42, rect)
-
-
-class WorldMung(Hazard):
-    """뭉탱이월드 뮤비에서 박자 맞춰 밑에서 튀어나오는 "뭉탱이!" (크리스 등신대까지 같이 나오는 원본 화면 그대로). beats 박자 뒤에 내려감"""
-    CAPTION = (0.375, 0.845, 0.25, 0.1)                     # "뭉탱이" 자막 자리
-    COLS, FRAMES, CW, CH, SCALE = 8, 16, 300, 310, 1.2      # jk_mung.webp 한 칸 크기, 화면에 그리는 배율
-
-    def __init__(self, x, beats=1.5, flip=False):
-        self.x, self.life, self.flip, self.age = x, beats * MT_BEAT, flip, 0.0
-
-    def update(self, g, dt):
-        self.age += dt
-        if self.age >= self.life:
-            self.dead = True
-
-    @property
-    def up(self):
-        """0 = 바닥 밑, 1 = 다 올라옴"""
-        return clamp(min(self.age, self.life - self.age) / 0.09, 0.0, 1.0)
-
-    def draw(self, g, s):
-        w, h = self.CW * self.SCALE, self.CH * self.SCALE
-        y = H - h * self.up
-        i = 1 + int(self.age * 25) % (self.FRAMES - 1)       # 원본 25프레임 속도 (0번은 올라오는 중이라 뺌)
-        pic = sheet_image("jk_mung", self.COLS, self.CW, self.CH, i, w, h, self.flip, self.CAPTION)
-        if pic is not None:
-            left = self.x - (w - 165 if self.flip else 165)
-            s.blit(pic, (int(left), int(y)))
-        else:
-            draw_label(s, "뭉탱이", self.rect)
-
-    @property
-    def rect(self):
-        top = H - 285 * self.up
-        return pygame.Rect(int(self.x - 118), int(top), 236, int(H - top) + 40)
-
-    def hit(self, rect):
-        return self.up > 0.3 and self.rect.colliderect(rect)
-
-
 class TowerMeme(Hazard):
     """추락탑 길목을 지나가는 밈. 빨간 길로 미리 보여주고 → 쌩 지나가고 → 쉬고를 되풀이 (지나갈 때만 아픔)"""
 
-    def __init__(self, img, way, at, start, end, size):
-        self.img, self.way, self.at, self.start, self.end, self.size = img, way, at, start, end, size
-        self.beat = -float(JK_MEME_BEATS[0])
+    def __init__(self, tower, img, way, at, start, end, size, go, first):
+        self.tower, self.img, self.way, self.at = tower, img, way, at
+        self.start, self.end, self.size, self.go = start, end, size, go
+        self.beat = -float(first)
 
     def update(self, g, dt):
-        self.beat += dt / MT_BEAT
+        self.beat += dt / TOWER_BEAT
+        if not self.tower.falling:
+            self.dead = True
 
     @property
     def move(self):
         """0 ~ 1 = 지나가는 중, 0보다 작으면 경고 중, None = 쉬는 중"""
-        _, warn, go, rest = JK_MEME_BEATS
         if self.beat < 0:
             return None
-        b = self.beat % (warn + go + rest) - warn
-        return b / go if b < go else None
+        b = self.beat % (TOWER_WARN + self.go + TOWER_REST) - TOWER_WARN
+        return b / self.go if b < self.go else None
 
     @property
     def rect(self):
         w = self.size * {"drop": 0.7, "roach": 1.77, "charge": 0.65}.get(self.img, 1.0)
         d = self.start + (self.end - self.start) * max(0.0, self.move or 0.0)
         x, y = (self.at, d) if self.way == "down" else (d, self.at - self.size / 2)
-        return pygame.Rect(int(x - w / 2), int(y - self.size / 2), int(w), int(self.size))
+        return pygame.Rect(int(x - w / 2), int(y - self.size / 2) - self.tower.cam, int(w), int(self.size))
 
     @keep_colors
     def draw(self, g, s):
         m = self.move
         if m is None:
             return
-        if m < 0:                                  # 지나갈 길을 빨갛게
-            half = self.size // 2
-            lane = (self.at - half, 0, self.size, H) if self.way == "down" else (0, self.at - self.size, W, self.size)
-            surf = pygame.Surface(lane[2:], pygame.SRCALPHA)
-            surf.fill((255, 40, 90, int(50 + 70 * (0.5 + 0.5 * math.sin(self.beat * 12)))))
-            pygame.draw.rect(surf, (255, 120, 160, 200), surf.get_rect(), 2)
-            s.blit(surf, lane[:2])
+        a, b = min(self.start, self.end), max(self.start, self.end)
+        half, cam = self.size // 2, self.tower.cam
+        lane = pygame.Rect(self.at - half, a - half - cam, self.size, b - a + self.size) if self.way == "down" \
+            else pygame.Rect(a - half, self.at - self.size - cam, b - a + self.size, self.size)
+        surf = pygame.Surface(lane.size, pygame.SRCALPHA)
+        surf.fill((255, 30, 90, int(90 + 60 * math.sin(self.beat * 12)) if m < 0 else 45))
+        pygame.draw.rect(surf, (255, 235, 240, 230 if m < 0 else 90), surf.get_rect(), 2)
+        s.blit(surf, lane.topleft)
+        if m < 0:
+            t = text_outline("!", 30)
+            s.blit(t, (lane.centerx - t.get_width() // 2, lane.centery - t.get_height() // 2))
             return
         r = self.rect
         pic = meme_image(self.img, r.w, r.h)
@@ -2734,88 +2670,144 @@ class SseokCard(Box):
             draw_label(s, self.label, r)
 
 
-class JumpKing:
-    """뭉탱이월드 추락탑 화면 + 뭉탱이월드 뮤비 (로고랑 양옆 땐스타임). floor = 지금 층 (0 = 100% 꼭대기, 마지막 = 82.14%).
-    falling 동안은 시간 안에 길을 골라 내려가기 (빠른 길목엔 밈이 하나씩). beat = 뭉탱이월드 박자 (공격은 전부 이 박자에 맞춤)"""
+class FallTower:
+    """뭉탱이월드 추락탑: 화면 2장 길이 탑을 시간 안에 떨어져 내려가기. 바닥에 닿으면 한 바퀴 끝.
+    round = 몇 바퀴째 (0 = 아직 시작 전, 둘째 바퀴는 좌우가 뒤집힘), cam = 화면이 내려온 만큼, falling = 떨어지는 중"""
 
     def __init__(self):
-        self.floor = 0
-        self.falling = False         # True = 내려가는 중 (구멍에 빠져도 안 아프고 아래층으로)
-        self.limit = 0.0             # 이 박자까지 82%에 도착해야 함
+        self.round = 0
+        self.cam = 0
+        self.falling = False
         self.beat = 0.0
-        self.world = False           # False = 박명수의 어떤가요, True = 뭉탱이의 어떤가요 (얼굴이 지나가면 바뀜, 원본 그대로)
-        self.dance = False           # 양옆 땐스타임
+        self.left = 0.0              # 남은 박자
+        self.stones = []             # (Solid, 탑에서의 y)
+        self.sky = None
+
+    def start(self, g):
+        """맨 위에서 새 바퀴 시작"""
+        flip = self.round % 2 == 1
+        self.left = self.time = TOWER_TIME[min(self.round, len(TOWER_TIME) - 1)]
+        self.round += 1
+        self.cam = 0
+        self.falling = True
+        floor = g.solids[0]
+        floor.gone, floor.blink = False, 0.0
+        g.solids = [floor]
+        self.stones = [(floor, FLOOR_Y + TOWER_LEN)]
+        for x, y, w, h in TOWER_STONES:
+            self.stones.append((g.add_solid((W - x - w if flip else x, y, w, h)), y))
+        for img, way, at, a, b, size, go, first in (TOWER_MEMES2 if flip else TOWER_MEMES):
+            if flip and way == "down":
+                at = W - at
+            elif flip:
+                a, b = W - a, W - b
+            g.add(TowerMeme(self, img, way, at, a, b, size, go, first))
+        g.py, g.vy = 0.0, min(g.vy, 600.0)
+        self.place()
+
+    def place(self):
+        for so, y in self.stones:
+            so.rect.y = y - self.cam
 
     def update(self, g, dt):
         was = int(self.beat)
-        self.beat += dt / MT_BEAT
-        if int(self.beat) != was:
-            g.sfx("mtbeat")
-        if self.falling:
-            left = self.limit - self.beat
-            if int(self.beat) != was and left < 8:     # 얼마 안 남으면 째깍째깍
-                g.sfx("tick")
-            if left <= 0:                              # 시간 초과: 한 대 맞고 82%로
-                g.get_hit()
-                self.floor = len(JK_FLOORS) - 2
-                g.px = W / 2
-                self.next_floor(g)
-
-    def start_fall(self):
-        self.falling = True
-        self.limit = self.beat + JK_TIME
-
-    def next_floor(self, g):
-        self.floor += 1
-        g.py, g.vy = 0.0, min(g.vy, 700.0)
-        self.build(g)
-        if self.floor == len(JK_FLOORS) - 1:       # 82% 도착
+        self.beat += dt / TOWER_BEAT
+        tick = int(self.beat) != was
+        if tick:
+            g.sfx("towerhigh" if int(self.beat) % 2 else "towerlow")
+        if not self.round:
+            return
+        d = g.py - 230                             # 화면이 나를 따라 내려감 (위로는 안 올라감)
+        if d > 0:
+            step = min(TOWER_LEN - self.cam, math.ceil(max(d * min(1.0, dt * 9), g.py - 430)))
+            self.cam += step
+            g.py -= step
+            for it in g.heals:
+                it.y -= step
+            self.place()
+        if not self.falling:
+            return
+        self.left -= dt / TOWER_BEAT
+        if tick and self.left < 6:                 # 얼마 안 남으면 째깍째깍
+            g.sfx("tick")
+        if g.on_ground and g.standing_on_floor():
             self.falling = False
-            g.jumps = 0
-
-    def build(self, g):
-        """이번 층 배경에 보이는 돌을 진짜로 밟을 수 있게"""
-        g.solids = [so for so in g.solids if so.is_floor]
-        for r in JK_FLOORS[self.floor][2]:
-            g.add_solid(r)
-        g.hazards = [h for h in g.hazards if not isinstance(h, TowerMeme)]
-        if self.falling and self.floor in JK_MEMES:
-            g.hazards.append(TowerMeme(*JK_MEMES[self.floor]))
+        elif self.left <= 0:                       # 시간 초과: 한 대 맞고 바닥으로
+            g.get_hit()
+            self.cam = TOWER_LEN
+            self.place()
+            g.px, g.py, g.vy, g.on_ground, g.jumps = W / 2, float(FLOOR_Y), 0.0, True, 0
+            self.falling = False
 
     def block_side(self, g, prev_x):
-        """큰 돌 옆면에 막히기: 돌 밖에 있다가 안으로 들어가려고 하면 옆에 딱 붙음"""
+        """벽 옆면에 막히기: 벽 밖에 있다가 안으로 들어가려고 하면 옆에 딱 붙음"""
         half = PLAYER_SIZE / 2
-        for x, y, w, h in JK_FLOORS[self.floor][2]:
-            if h > JK_WALL and g.py > y + 1 and g.py - PLAYER_SIZE < y + h:
-                if prev_x <= x - half < g.px:
-                    return x - half
-                if prev_x >= x + w + half > g.px:
-                    return x + w + half
+        for so, _ in self.stones[1:]:
+            r = so.rect
+            if r.h > TOWER_WALL and g.py > r.top + 1 and g.py - PLAYER_SIZE < r.bottom:
+                if prev_x <= r.left - half < g.px:
+                    return r.left - half
+                if prev_x >= r.right + half > g.px:
+                    return r.right + half
         return g.px
 
-    def draw(self, s):
-        pct, img, _ = JK_FLOORS[self.floor]
-        pic = meme_image(img, W, H)
-        if pic is not None:
-            s.blit(pic, (0, 0))
-        if not self.falling:                       # 내려가는 중엔 길이 안 가려지게 로고랑 춤은 잠깐 뺌
-            pic = meme_image("jk_logo2" if self.world else "jk_logo1", 232, 200)
-            if pic is not None:
-                s.blit(pic, (W // 2 - 116, 56))
-        if self.dance and not self.falling:        # 한 박자에 손짓 한 번
-            i = int(self.beat % 1 * 11)
-            for x, flip in ((W // 2 - 240, False), (W // 2 + 116, True)):
-                pic = sheet_image("jk_dance", 11, 150, 236, i, 124, 195, flip)
-                if pic is not None:
-                    s.blit(pic, (x, 66))
-        s.blit(text_outline(pct, 26), (18, 50))
-        if self.falling:                           # 남은 시간 막대
-            left = max(0.0, self.limit - self.beat)
-            col = PINK if left < 8 else PLATFORM_COLOR
-            pygame.draw.rect(s, BG, (W // 2 - 154, 122, 308, 18), border_radius=9)
-            pygame.draw.rect(s, col, (W // 2 - 150, 126, int(300 * left / JK_TIME), 10), border_radius=5)
-            t = text_outline(f"남은 시간 {left * MT_BEAT:.1f}초", 22)
-            s.blit(t, (W // 2 - t.get_width() // 2, 140))
+    @staticmethod
+    def make_sky():
+        """밤 놀이공원 하늘 (화면보다 천천히 움직임)"""
+        n = H + TOWER_LEN // 2
+        s = pygame.Surface((W, n)).convert()
+        for y in range(0, n, 4):
+            k = y / n
+            s.fill((int(12 + 14 * k), int(18 + 44 * k), int(52 + 42 * k)), (0, y, W, 4))
+        for i in range(110):
+            x, y, r = (i * 379 + 57) % W, (i * i * 97 + i * 61) % (n - 160), 1 + i % 2
+            pygame.draw.circle(s, (150, 190, 225) if i % 3 else (225, 240, 255), (x, y), r)
+        pygame.draw.circle(s, (226, 238, 250), (130, 210), 38)
+        pygame.draw.circle(s, (15, 27, 62), (148, 200), 34)
+        for i in range(9):                         # 천막 지붕들
+            x, top = i * 128 - 20, n - 70 - (i * 37) % 60
+            pygame.draw.polygon(s, (11, 30, 56), [(x - 20, n - 34), (x + 64, top), (x + 148, n - 34)])
+            pygame.draw.rect(s, (11, 30, 56), (x, n - 36, 128, 36))
+        return s
+
+    @keep_colors
+    def draw(self, g, s):
+        if self.sky is None:
+            self.sky = self.make_sky()
+        up = self.cam // 2
+        s.blit(self.sky, (0, -up))
+        lamp = ((130, 230, 255), (255, 244, 170), (185, 160, 255))
+        n = int(self.beat)
+        cx, cy, r = 770, 560 - up, 190             # 대관람차 (박자에 맞춰 전구가 돎)
+        for i in range(12):
+            a = self.beat * 0.06 + i * math.tau / 12
+            x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
+            pygame.draw.line(s, (36, 74, 112), (cx, cy), (x, y), 3)
+            pygame.draw.circle(s, lamp[(i + n) % 3], (int(x), int(y)), 6)
+        pygame.draw.circle(s, (36, 74, 112), (cx, cy), r, 4)
+        for k, y0 in enumerate((40, 420)):         # 전구 줄
+            pts = [(x, y0 - up + 60 * math.sin(x / W * math.pi)) for x in range(0, W + 1, 64)]
+            pygame.draw.lines(s, (36, 74, 112), False, pts, 2)
+            for i, (x, y) in enumerate(pts):
+                pygame.draw.circle(s, lamp[(i + n + k) % 3], (int(x), int(y) + 6), 4)
+        t = text_outline("뭉탱이월드", 84, (62, 112, 160), (14, 26, 60))
+        s.blit(t, (W // 2 - t.get_width() // 2, 290 - up))
+        for so, _ in self.stones[1:]:              # 주황 발판
+            r = so.rect
+            if -r.h < r.y < H:
+                pygame.draw.rect(s, TOWER_ORANGE, r)
+                pygame.draw.rect(s, TOWER_EDGE, (r.x, r.y, r.w, 4))
+        glow = pygame.Surface((90, 90), pygame.SRCALPHA)   # 내 자리가 잘 보이게 뒤에서 비추는 불빛
+        for r, a in ((44, 28), (32, 46), (22, 70)):
+            pygame.draw.circle(glow, (225, 245, 255, a), (45, 45), r)
+        s.blit(glow, (int(g.px) - 45, int(g.py - PLAYER_SIZE / 2) - 45))
+        if self.falling:                           # 남은 시간 막대 (오른쪽 위)
+            left = max(0.0, self.left)
+            col = (255, 70, 120) if left < 6 else (130, 230, 255)
+            pygame.draw.rect(s, (10, 16, 40), (W - 224, 50, 208, 16), border_radius=8)
+            pygame.draw.rect(s, col, (W - 220, 54, int(200 * left / self.time), 8), border_radius=4)
+            t = text_outline(f"남은 시간 {left * TOWER_BEAT:.1f}초", 20)
+            s.blit(t, (W - 18 - t.get_width(), 68))
 
 
 class Solid:
@@ -2901,7 +2893,7 @@ class Game:
         self.solids = [Solid((0, FLOOR_Y, W, H - FLOOR_Y), True)]
         self.conveyor = 0.0
         self.basement_text = True
-        self.jk = None               # 추락탑 화면 (뭉탱이월드 추락탑 때만)
+        self.tower = None            # 추락탑 (뭉탱이월드 추락탑 때만)
         duck_music(False)
         self.heals = []
         self.particles = []
@@ -3552,93 +3544,28 @@ class Game:
         d.y = 140.0
         return d
 
-    def p_jumpking(self):
-        """뭉탱이월드 추락탑: 100% 꼭대기에서 버티기 → 시간 안에 82%까지 내려가기 → 아래층에서 또 뭉탱이월드
-        (퍼센트는 실제 플레이 영상, 로고·땐스타임·튀어나오는 뭉탱이는 뭉탱이월드 뮤비 그대로. 탑은 우리가 만든 거. 공격은 전부 노래 박자에 맞음)"""
+    def p_mungtower(self):
+        """뭉탱이월드 추락탑: 바닥이 열리면 화면 2장짜리 탑을 시간 안에 떨어져 내려가기. 두 바퀴 (둘째는 좌우 뒤집힘)
+        빠른 길목엔 밈이 지나가고, 돌아가는 길은 안전하고, 막다른 주머니에 빠지면 시간을 잃음"""
         self.say(0)
         floor = self.solids[0]
         self.flash = 0.3
-        jk = self.jk = JumpKing()
+        tw = self.tower = FallTower()
         duck_music(True)                          # 배경음악이랑 박자가 안 섞이게 잠깐 줄임
-        jk.build(self)
-        floor.blink = 1.7
-        self.popup("바닥 조심!", W / 2, FLOOR_Y - 40, (255, 200, 120), 30, 1.6)
-        # ① 100% 꼭대기: 1트에 박명수의 어떤가요 → 뭉탱이의 어떤가요. 얼굴은 내가 있는 높이로 날아옴
-        yield from self.mt_sweep(1, 6, 1)
-        jk.world = True
-        self.flash = 0.2
-        self.say(4, 1.6)
-        yield from self.mt_sweep(2, 10, -1)
-        jk.dance = True
-        self.say(5, 1.6)
-        yield from self.mt_pop(14, [self.px])
-        yield from self.mt_sweep(3, 16, 1)
-        yield from self.mt_pop(18, [self.px])
-        yield from self.mt_sweep(4, 20, -1)
-        # ② 82%까지 떨어지기: 빠르고 위험한 길이랑 느리고 안전한 길 중에 골라서 시간 안에 내려가기
-        yield from self.mt_wait(22)
-        self.pattern_name, self.pattern_name_t = PATTERN_TEXT["jumpking"]["name2"], 3.0
-        jk.start_fall()
-        self.popup("밑으로 떨어져!", W / 2, 275, (255, 230, 90), 40, 1.6)
-        self.sfx("switch")
-        self.shake = max(self.shake, 0.5)
-        while jk.falling:
-            yield 0.02
-        # ③ 82.14% 도착: 5트 ~ 11트, 그 사이사이 둘이서 같이 뭉탱이!
-        self.shake = max(self.shake, 0.6)
-        self.say(3)
-        b = 2 * math.ceil(jk.beat / 2) + 6
-        yield from self.mt_sweep(5, b, 1)
-        yield from self.mt_sweep(6, b + 2, -1)
-        yield from self.mt_sweep(7, b + 4, 1)
-        self.say(6, 1.8)
-        yield from self.mt_pop(b + 8, [290, 734])
-        yield from self.mt_sweep(8, b + 10, -1)
-        yield from self.mt_pop(b + 12, [self.px])
-        yield from self.mt_sweep(9, b + 14, 1)
-        yield from self.mt_pop(b + 16, [290, 734])
-        yield from self.mt_sweep(10, b + 18, -1)
-        yield from self.mt_sweep(11, b + 20, 1)
-        yield from self.mt_wait(b + 22)
-        floor.gone, floor.blink = False, 0.0
-        self.solids = [so for so in self.solids if so.is_floor]
-        self.jk = None
-        duck_music(False)
-        self.flash = 0.3
-        yield 0.8
-
-    def mt_wait(self, beat):
-        """뭉탱이월드 노래가 beat 번째 박자가 될 때까지 기다리기"""
-        while self.jk.beat < beat:
-            yield 0.01
-
-    def mt_sweep(self, n, beat, d):
-        """뭉탱이월드 n트: 두 박자 전에 뿌웅~ (빨간 줄) → beat 박자에 뭉탱이! 얼굴이 내가 있던 높이로 휙"""
-        yield from self.mt_wait(beat - 2)
-        tops = [so.rect.top for so in self.solids if not so.is_floor]
-        y = min(tops, key=lambda t: abs(t - self.py)) - PLAYER_SIZE // 2
-        self.popup(f"뭉탱이월드 {n}트", W / 2, 275, (255, 230, 90), 34, 1.2)
-        self.say(1, 0.9)
-        self.sfx("ppuung")
-        self.warn((0, y - 88, W, 176), 2 * MT_BEAT)
-        yield from self.mt_wait(beat - 0.3)        # 화면 옆에서 들어오는 시간만큼 살짝 먼저
-        self.add(WorldFace(-100 if d > 0 else W + 100, y, 190, vx=d * 2300))
-        yield from self.mt_wait(beat)
-        self.say(2, 0.9)
-        self.sfx("mtworld")
-
-    def mt_pop(self, beat, xs):
-        """beat 박자에 xs 자리마다 밑에서 "뭉탱이!" (두 박자 전에 빨간 칸). 원본처럼 0.7초쯤 있다가 쏙 내려감"""
-        yield from self.mt_wait(beat - 2)
-        if len(xs) == 1:
-            xs = [clamp(self.px, 130, W - 130)]    # 경고 뜨는 순간의 내 자리
-        for x in xs:
-            self.warn((x - 118, H - 285, 236, 285), 2 * MT_BEAT)
-        yield from self.mt_wait(beat - 0.1)
-        for x in xs:
-            self.add(WorldMung(x, flip=len(xs) > 1 and x > W / 2))
-        self.sfx("mtworld")
-        self.shake = max(self.shake, 0.25)
+        for i in range(len(TOWER_TIME)):
+            floor.blink = 1.6 if i == 0 else 1.1
+            self.popup("바닥 열린다!" if i == 0 else "한 바퀴 더!", W / 2, FLOOR_Y - 60, (255, 244, 170), 34, 1.2)
+            self.sfx("switch")
+            while not tw.falling:
+                yield 0.02
+            self.popup("밑으로 떨어져!", W / 2, 90, (255, 244, 170), 36, 1.2)
+            while tw.falling:
+                yield 0.02
+            self.shake = max(self.shake, 0.3)
+            self.sfx("thud")
+            yield 0.5
+        self.popup("도착!", W / 2, 220, (255, 244, 170), 46, 1.2)
+        yield 0.9
 
     def p_sorry(self):
         """죄송합니다 / 안 죄송해. 크로마키 앞에 양복 입고 선 케인 (원본 영상 그대로, 왼쪽 아래 느타리리)
@@ -3941,7 +3868,7 @@ class Game:
 
     # 쿵쿵(stomp)은 일단 뺌. 다시 넣으려면 아래 목록에 "stomp" 만 적으면 돼
     PATTERNS = ["rain", "charge", "laser", "collapse", "bounce", "conveyor", "bomb", "mung", "roach",
-                "train", "hack", "contract", "leak", "jumpking", "sorry", "justin", "tajiri", "bogoho",
+                "train", "hack", "contract", "leak", "mungtower", "sorry", "justin", "tajiri", "bogoho",
                 "norutv"]
 
     def next_pattern(self):
@@ -3964,8 +3891,8 @@ class Game:
         self.pattern = None
         self.conveyor = 0.0
         self.basement_text = True
-        if self.jk:
-            self.jk = None
+        if self.tower:
+            self.tower = None
             duck_music(False)
         self.solids = [s for s in self.solids if s.is_floor]
         for s in self.solids:
@@ -4046,8 +3973,8 @@ class Game:
         self.update_player(wdt, keys)               # 캐릭터도 같은 배속
 
         # 패턴 진행
-        if self.jk:
-            self.jk.update(self, wdt)
+        if self.tower:
+            self.tower.update(self, wdt)
         if self.pattern is None:
             self.gap -= wdt
             if self.gap <= 0:
@@ -4122,8 +4049,8 @@ class Game:
         self.vy = min(self.vy + GRAVITY * dt, MAX_FALL)
         prev_y, prev_x = self.py, self.px
         self.px = clamp(self.px + self.vx * dt, PLAYER_SIZE / 2, W - PLAYER_SIZE / 2)
-        if self.jk:
-            self.px = self.jk.block_side(self, prev_x)
+        if self.tower:
+            self.px = self.tower.block_side(self, prev_x)
         self.py += self.vy * dt
         was_ground = self.on_ground
         self.on_ground = False
@@ -4150,9 +4077,9 @@ class Game:
             if self.on_ground:
                 self.try_jump()
         # 낙사
-        if self.jk and self.jk.falling:           # 추락탑 내려가는 중: 아래층으로
+        if self.tower:                            # 추락탑: 열린 바닥으로 떨어지면 탑 맨 위로
             if self.py > H + PLAYER_SIZE:
-                self.jk.next_floor(self)
+                self.tower.start(self)
         elif self.py > H + 60:
             self.get_hit(fell=True)
 
@@ -4361,8 +4288,8 @@ class Game:
                 s.blit(t, ((a + b) / 2 - t.get_width() / 2, top + 22))
 
     def draw_solids(self, s, ox, oy):
-        if self.jk:
-            self.jk.draw(s)
+        if self.tower:
+            self.tower.draw(self, s)
         else:
             self.draw_basement(s, ox, oy)
         for so in self.solids:
@@ -4385,8 +4312,7 @@ class Game:
                         pygame.draw.lines(s, (255, 220, 120), False, pts, 3)
                     s.set_clip(None)
             else:
-                if self.jk:                              # 돌은 배경 그림에 있으니까 밟는 윗면만 표시
-                    pygame.draw.line(s, PLATFORM_COLOR, r.topleft, (r.right - 1, r.top), 3)
+                if self.tower:                           # 주황 발판은 위에서 이미 그림
                     continue
                 pygame.draw.rect(s, PINK if so.blink > 0 else PLATFORM_COLOR, r, border_radius=4)
 
@@ -4633,7 +4559,7 @@ class Game:
 
 # ───────────────────────── 실행 ─────────────────────────
 def duck_music(on):
-    """뭉탱이월드 나올 때 배경음악 줄이기 / 되돌리기"""
+    """추락탑 나올 때 배경음악 줄이기 / 되돌리기"""
     try:
         pygame.mixer.music.set_volume((0.12 if on else 0.6) if sound_on else 0.0)
     except Exception:
