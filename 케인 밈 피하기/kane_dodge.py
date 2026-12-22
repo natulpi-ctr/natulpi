@@ -1222,13 +1222,24 @@ class MungKane(Hazard):
 
     @keep_colors
     def draw_marks(self, g, s):
-        """곧 손이 바닥 높이로 내려올 자리를 바닥 줄에 빨갛게 미리 표시 (0.16~0.4초 뒤, 사진 위엔 색 안 칠함)"""
-        if self.fade < 0:
-            j0 = max(0, int(self.t / MUNG_FPS_STEP) + 2)
-            for j in range(j0, min(len(MUNG_BOXES), j0 + 4)):
-                for r in self.boxes(j):
-                    if r.bottom > FLOOR_Y - 70 and r.top < FLOOR_Y:
-                        pygame.draw.rect(s, (255, 40, 90), (r.x, FLOOR_Y + 2, r.w, 7), border_radius=3)
+        """공격 범위 표시 (사진 위엔 색 안 칠하고 바닥에만): 바닥 띠에 지금 손 있는 곳 = 진한 빨강,
+        0.4초 안에 손 내려올 곳 = 깜빡이는 빨강 + 위로 솟은 삼각형"""
+        if self.fade >= 0:
+            return
+        y = FLOOR_Y + 2
+        blink = int(pygame.time.get_ticks() / 90) % 2
+        j0 = max(0, int(self.t / MUNG_FPS_STEP) + 1)
+        for j in range(j0, min(len(MUNG_BOXES), j0 + 5)):
+            for r in self.boxes(j):
+                if r.bottom > FLOOR_Y - 70 and r.top < FLOOR_Y:
+                    pygame.draw.rect(s, (255, 60, 100) if blink else (150, 20, 50), (r.x, y, r.w, 16), border_radius=4)
+                    for tx in range(r.x + 14, r.right - 6, 28):
+                        pygame.draw.polygon(s, (255, 60, 100), [(tx - 8, y + 16), (tx + 8, y + 16), (tx, y + 4)])
+        if self.t >= 0:
+            for r in self.boxes(self.frame):
+                if r.bottom > FLOOR_Y - 70 and r.top < FLOOR_Y:
+                    pygame.draw.rect(s, (255, 30, 70), (r.x, y, r.w, 16), border_radius=4)
+                    pygame.draw.rect(s, (255, 255, 255), (r.x, y, r.w, 16), 2, border_radius=4)
 
     def hit(self, rect):
         if not self.harmful:

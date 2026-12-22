@@ -718,13 +718,20 @@ class MungKane {   // 뭉탱이: 무빙맨 원본 화면 속 케인이 통째로
       } else { ctx.fillStyle = "#ffcd96"; for (const r of this.boxes(i)) { rrect(r.x, r.y, r.w, r.h, 18); ctx.fill(); } }
     });
   }
-  drawMarks() {   // 곧 손이 바닥 높이로 내려올 자리를 바닥 줄에 빨갛게 미리 표시 (0.16~0.4초 뒤, 사진 위엔 색 안 칠함)
+  drawMarks() {   // 공격 범위 표시 (사진 위엔 색 안 칠하고 바닥에만): 지금 손 있는 곳 = 진한 빨강+흰 테두리, 0.4초 안에 손 내려올 곳 = 깜빡이는 빨강 + 삼각형
     if (this.fade >= 0) return;
-    const j0 = Math.max(0, Math.floor(this.t / MUNG_FPS_STEP) + 2);
+    const y = FLOOR_Y + 2, blink = Math.floor(performance.now() / 90) % 2, near = r => r.y + r.h > FLOOR_Y - 70 && r.y < FLOOR_Y;
+    const j0 = Math.max(0, Math.floor(this.t / MUNG_FPS_STEP) + 1);
     keepColors(() => {
-      ctx.fillStyle = "#ff285a";
-      for (let j = j0; j < Math.min(MUNG_BOXES.length, j0 + 4); j++)
-        for (const r of this.boxes(j)) if (r.y + r.h > FLOOR_Y - 70 && r.y < FLOOR_Y) { rrect(r.x, FLOOR_Y + 2, r.w, 7, 3); ctx.fill(); }
+      for (let j = j0; j < Math.min(MUNG_BOXES.length, j0 + 5); j++)
+        for (const r of this.boxes(j)) if (near(r)) {
+          ctx.fillStyle = blink ? "#ff3c64" : "#961432"; rrect(r.x, y, r.w, 16, 4); ctx.fill();
+          ctx.fillStyle = "#ff3c64";
+          for (let tx = r.x + 14; tx < r.x + r.w - 6; tx += 28) { ctx.beginPath(); ctx.moveTo(tx - 8, y + 16); ctx.lineTo(tx + 8, y + 16); ctx.lineTo(tx, y + 4); ctx.closePath(); ctx.fill(); }
+        }
+      if (this.t >= 0) for (const r of this.boxes(this.frame)) if (near(r)) {
+        rrect(r.x, y, r.w, 16, 4); ctx.fillStyle = "#ff1e46"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      }
     });
   }
   hit(b) { return this.harmful && this.boxes(this.frame).some(r => overlap(inflate(r, -r.w * .15, -r.h * .15), b)); }
