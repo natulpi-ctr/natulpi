@@ -650,6 +650,26 @@ class Drop {   // 누수 물방울: 발판에 떨어지면 그 발판이 무너�
   }
   hit(b) { return circleRect(this.x, this.y - 6, 12, b); }
 }
+function drawHand(x, y, size, kind, flip = false) {   // 손 그림 (맵 고르기 아이콘 등에서 씀. side = 손바닥이 옆을 보는 손 / open = 쫙 편 손). flip 이면 왼쪽을 가리킴
+  const d = flip ? -1 : 1, skin = "#ffcd46", fw = Math.max(4, size * .13);
+  ctx.fillStyle = skin; ctx.strokeStyle = skin; ctx.lineCap = "round"; ctx.lineWidth = fw;
+  if (kind === "side") {   // 손가락이 d 쪽을 가리키는 옆 손
+    rrect(x - d * size * .18 - size * .25, y - size * .31, size * .5, size * .62, size * .2); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const fy = y - size * .2 + i * size * .135, ln = size * (i === 1 || i === 2 ? .42 : .36), x0 = x - d * size * .05;
+      line(x0, fy, x0 + d * ln, fy);
+    }
+    line(x - d * size * .15, y - size * .25, x + d * size * .12, y - size * .45);   // 엄지
+  } else {
+    const px = x, py = y + size * .18;
+    circle(px, py, size * .3);
+    for (const [ang, ln] of [[.5, .42], [.17, .5], [-.12, .52], [-.42, .46], [-1.2, .34]]) {   // 손가락 4개 + 엄지
+      const a = -Math.PI / 2 + ang * d;
+      line(px + Math.cos(a) * size * .15, py + Math.sin(a) * size * .15, px + Math.cos(a) * size * (.15 + ln), py + Math.sin(a) * size * (.15 + ln));
+    }
+  }
+  ctx.lineCap = "butt";
+}
 // 무빙맨 뭉탱이 장면 (7.20~11.84초)을 0.08초마다 찍은 59장의 손 위치 (그림 한 칸 기준 x0, y0, x1, y1)
 const MUNG_FPS_STEP = 0.08;          // 원본 영상에서 0.08초 간격으로 뽑음 → 그대로 틀면 원본 박자
 const MUNG_FRAME = [323, 181, 10];   // 한 칸 가로, 세로, 한 줄에 몇 칸 (케인밈/mung_kane.webp)
