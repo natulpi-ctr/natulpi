@@ -1154,6 +1154,9 @@ def red_zone(s, r, solid):
 # 무빙맨 뭉탱이 장면 (7.20~11.84초)을 0.08초마다 찍은 59장의 손 위치 (그림 한 칸 기준 x0, y0, x1, y1)
 MUNG_FPS_STEP = 0.08            # 원본 영상에서 0.08초 간격으로 뽑음 → 그대로 틀면 원본 박자
 MUNG_FRAME = (323, 181, 10)     # 한 칸 가로, 세로, 한 줄에 몇 칸 (케인밈/mung_kane.webp)
+# 사용자: 뭉탱이 너무 많아 → 원본 3번 중 가운데를 건너뜀. 1번째(0~14장) 다 하고 바로 3번째 유링게숭(44장~)부터 "아이"까지
+# (14장·44장 둘 다 손 위로 펼친 자세라 자연스럽게 이어짐)
+MUNG_SEQ = list(range(0, 15)) + list(range(44, 59))
 MUNG_BOXES = [
     [[70,82,105,160],[263,86,318,147],[84,106,261,148]], [[64,82,105,160],[243,100,279,168],[83,106,261,148]], [[68,83,105,160],[83,96,217,145]], [[68,83,105,156],[83,96,217,138]],
     [[68,83,105,159],[83,96,217,136]], [[39,62,94,158],[243,68,286,135]], [[4,72,59,148],[263,68,318,121]], [[1,96,56,160],[257,91,312,156]],
@@ -1191,7 +1194,7 @@ class MungKane(Hazard):
 
     @property
     def frame(self):
-        return int(clamp(self.t / MUNG_FPS_STEP, 0, len(MUNG_BOXES) - 1))
+        return MUNG_SEQ[int(clamp(self.t / MUNG_FPS_STEP, 0, len(MUNG_SEQ) - 1))]
 
     @property
     def harmful(self):
@@ -1245,8 +1248,8 @@ class MungKane(Hazard):
         near = lambda r: r.bottom > FLOOR_Y - 200 and r.top < FLOOR_Y
         j0 = max(0, int(self.t / MUNG_FPS_STEP))
         for j in (j0 + 2, j0 + 4):
-            if j < len(MUNG_BOXES):
-                for r in self.boxes(j):
+            if j < len(MUNG_SEQ):
+                for r in self.boxes(MUNG_SEQ[j]):
                     if near(r):
                         red_zone(s, r.inflate(-r.w * 0.15, -r.h * 0.15), False)
         if self.t >= 0:
@@ -2557,22 +2560,21 @@ class Game:
 
     def p_mung(self):
         """뭉탱이 (무빙맨 원본 7.2~11.8초 화면 그대로, 원본 박자 그대로)
-        케인이 무대 뒤에 통째로 나와서 '뭉탱이로 있다가~ 유링게숭' 3번 (3번째는 '유링게숭 아이'에서 뚝)
+        케인이 무대 뒤에 통째로 나와서 '뭉탱이로 있다가~ 유링게숭' (원본 3번 중 가운데는 건너뜀, 끝은 '유링게숭 아이'에서 뚝)
         가슴 앞에서 손 굴릴 땐 가운데가 위험, 유링게숭 하고 손 펼칠 땐 양옆이 위험 (빨간 표시 = 곧 손 내려올 곳)"""
         kane = self.add(MungKane(W / 2))
-        cues = {0: (0, "squish"), 5: (1, "scatter"), 9: (2, "swat"),
-                15: (0, "squish"), 24: (1, "scatter"), 28: (2, "swat"),
-                35: (0, "squish"), 44: (1, "scatter"), 54: (3, "swat")}
+        cues = {0: (0, "squish"), 5: (1, "scatter"), 9: (2, "swat"),     # 원본 몇 번째 장에서 대사·소리
+                44: (1, "scatter"), 54: (3, "swat")}
         yield kane.INTRO
         last = -1
-        while kane.t < len(MUNG_BOXES) * MUNG_FPS_STEP:
-            f = kane.frame
-            for k in range(last + 1, f + 1):
-                if k in cues:
-                    line, snd = cues[k]
+        while kane.t < len(MUNG_SEQ) * MUNG_FPS_STEP:
+            n = int(clamp(kane.t / MUNG_FPS_STEP, 0, len(MUNG_SEQ) - 1))
+            for k in range(last + 1, n + 1):
+                if MUNG_SEQ[k] in cues:
+                    line, snd = cues[MUNG_SEQ[k]]
                     self.say(line, 1.0)
                     self.sfx(snd)
-            last = f
+            last = n
             yield 0.02
         kane.vanish()
         yield 0.6
