@@ -76,8 +76,8 @@ PATTERN_TEXT = {
                  "lines": ["한탕이 등장!", "헉 헉 헉 헉", "계약서 깠다구!"], "words": ["헉"]},
     # 새 패턴: 누수 물맵 (에어컨 물방울 → 물 차오름 → 출렁출렁 → 큰 파도). 대사 = 누수 사건 직후 쏟아진 영도 키워드
     "leak":     {"name": "누수",              "lines": ["누수", "홍수", "파도", "워터파크"], "words": []},
-    # 새 패턴: 점프킹 어바베 + 뭉탱이월드 11선 (2021년 추석 방송). 100% 꼭대기에서 뭉탱이월드 도네 맞고 82%까지 떨어짐
-    "jumpking": {"name": "점프킹 / 뭉탱이월드 11선", "name2": "100%에서 82%로 떨어진 나",
+    # 새 패턴: 뭉탱이월드 추락탑 (2021년 추석 방송 뭉탱이월드 11선). 100% 꼭대기에서 뭉탱이월드 도네 맞고 82%까지 떨어짐
+    "jumpking": {"name": "뭉탱이월드 추락탑", "name2": "100%에서 82%로 떨어진 나",
                  "lines": ["점프킹 어바베", "뿌웅~", "뭉탱이!", "너 또 뿌웅거리면서 뭉탱이",
                            "웰컴 투 더 뭉탱이월드", "(땐스타임)", "This is the 뭉탱이 world"], "words": []},
 }
@@ -244,23 +244,32 @@ HAMMER_SPEED = 820.0            # 지하실 상황극 망치 (중간)
 JK_FLOORS = [
     # 무너진 성벽
     ("100.00%", "tw_01", [(40, 455, 150, 121), (392, 465, 110, 111), (628, 445, 90, 131), (850, 460, 140, 116), (228, 350, 100, 36), (506, 335, 96, 40), (736, 340, 84, 36), (70, 235, 120, 44), (880, 225, 100, 44)]),
-    # 계단
-    ("98.81%", "tw_02", [(0, 180, 260, 290), (260, 245, 200, 225), (460, 310, 200, 160), (660, 375, 200, 95)]),
-    # 깔때기
-    ("96.43%", "tw_03", [(0, 190, 180, 240), (180, 265, 140, 165), (320, 340, 120, 90), (844, 190, 180, 240), (704, 265, 140, 165), (584, 340, 120, 90), (452, 490, 120, 86)]),
-    # 지그재그
-    ("94.05%", "tw_04", [(0, 180, 640, 36), (384, 300, 640, 36), (0, 420, 560, 36)]),
-    # 돌기둥 숲
-    ("92.86%", "tw_05", [(0, 300, 90, 276), (150, 240, 120, 336), (270, 330, 130, 246), (400, 260, 110, 316), (510, 350, 120, 226), (630, 250, 110, 326), (740, 320, 130, 256), (934, 230, 90, 346)]),
-    # 두 겹 구멍
-    ("88.10%", "tw_06", [(0, 220, 140, 36), (252, 220, 220, 36), (584, 220, 220, 36), (916, 220, 108, 36), (60, 390, 600, 36), (760, 390, 264, 36)]),
-    # 피라미드
-    ("84.52%", "tw_07", [(412, 190, 200, 80), (312, 270, 400, 80), (212, 350, 600, 80), (120, 430, 784, 80)]),
+    # 넓은 마당: 숨 돌리기
+    ("98.81%", "tw_02", [(0, 220, 420, 36), (560, 220, 464, 36), (300, 400, 420, 36)]),
+    # 갈림길: 가운데 좁은 구멍은 빠른데 위험, 바깥쪽은 느린데 안전
+    ("96.43%", "tw_03", [(120, 190, 350, 36), (554, 190, 350, 36), (400, 226, 70, 190), (554, 226, 70, 190), (0, 390, 340, 36), (684, 390, 340, 36)]),
+    # 막다른 곳: 왼쪽 구멍은 막힌 주머니, 오른쪽이 진짜 길
+    ("94.05%", "tw_04", [(0, 190, 150, 36), (290, 190, 480, 36), (900, 190, 124, 36), (110, 250, 40, 256), (290, 250, 40, 256), (150, 470, 140, 36)]),
+    # 좁은 층: 오른쪽 굴뚝은 빠른데 위험, 왼쪽은 멀지만 안전
+    ("92.86%", "tw_05", [(0, 300, 200, 276), (330, 240, 430, 336), (824, 200, 200, 376)]),
+    # 넓은 층: 오른쪽은 좁은 틈, 왼쪽은 넓은 길
+    ("88.10%", "tw_06", [(0, 200, 430, 36), (594, 200, 430, 36), (200, 370, 624, 36), (868, 430, 156, 146)]),
+    # 마지막 좁은 층
+    ("84.52%", "tw_07", [(0, 220, 300, 36), (724, 220, 300, 36), (400, 290, 224, 130), (230, 480, 250, 36), (544, 480, 220, 36)]),
     # 물 위의 섬
     ("82.14%", "tw_08", [(0, 450, 130, 126), (894, 450, 130, 126), (440, 470, 144, 106), (220, 400, 90, 176), (716, 380, 80, 196), (330, 310, 90, 36), (600, 300, 90, 36), (120, 250, 110, 44), (800, 235, 110, 44)]),
 ]
 JK_WALL = 60                    # 이것보다 두꺼운 돌은 옆이 막혀 있음 (얇은 돌은 밑에서 점프로 통과)
 JK_TIME = 40                    # 100%에서 82%까지 내려가야 하는 시간 (뭉탱이월드 박자 수, 40박자 = 18.5초)
+# 추락탑 길목 밈 {층 번호: (그림, "down" 위에서 뚝 / "side" 옆으로 쌩, 자리(x 또는 발 높이), 시작, 끝, 크기)}. 층마다 하나씩만
+JK_MEMES = {
+    2: ("bounce", "down", 512, -40, 620, 44),
+    3: ("drop", "down", 835, -40, 620, 44),
+    4: ("chicken", "down", 792, -40, 620, 46),
+    5: ("roach", "side", 370, 200, 824, 44),
+    6: ("charge", "side", 220, -60, 1084, 66),
+}
+JK_MEME_BEATS = (1, 2, 3, 2)     # 박자 수: 층에 들어와서 쉬기, 빨간 길 미리 보여주기, 지나가기, 다시 쉬기
 MT_BEAT = 60 / 130               # 뭉탱이월드 한 박자 (원본 노래를 재 보니 130BPM, 네 박자마다 "뭉탱이!")
 BEST_FILE = os.path.join(BASE_DIR, "kane_dodge_best.txt")
 
@@ -2060,9 +2069,60 @@ class WorldMung(Hazard):
         return self.up > 0.3 and self.rect.colliderect(rect)
 
 
+class TowerMeme(Hazard):
+    """추락탑 길목을 지나가는 밈. 빨간 길로 미리 보여주고 → 쌩 지나가고 → 쉬고를 되풀이 (지나갈 때만 아픔)"""
+
+    def __init__(self, img, way, at, start, end, size):
+        self.img, self.way, self.at, self.start, self.end, self.size = img, way, at, start, end, size
+        self.beat = -float(JK_MEME_BEATS[0])
+
+    def update(self, g, dt):
+        self.beat += dt / MT_BEAT
+
+    @property
+    def move(self):
+        """0 ~ 1 = 지나가는 중, 0보다 작으면 경고 중, None = 쉬는 중"""
+        _, warn, go, rest = JK_MEME_BEATS
+        if self.beat < 0:
+            return None
+        b = self.beat % (warn + go + rest) - warn
+        return b / go if b < go else None
+
+    @property
+    def rect(self):
+        w = self.size * {"drop": 0.7, "roach": 1.77, "charge": 0.65}.get(self.img, 1.0)
+        d = self.start + (self.end - self.start) * max(0.0, self.move or 0.0)
+        x, y = (self.at, d) if self.way == "down" else (d, self.at - self.size / 2)
+        return pygame.Rect(int(x - w / 2), int(y - self.size / 2), int(w), int(self.size))
+
+    @keep_colors
+    def draw(self, g, s):
+        m = self.move
+        if m is None:
+            return
+        if m < 0:                                  # 지나갈 길을 빨갛게
+            half = self.size // 2
+            lane = (self.at - half, 0, self.size, H) if self.way == "down" else (0, self.at - self.size, W, self.size)
+            surf = pygame.Surface(lane[2:], pygame.SRCALPHA)
+            surf.fill((255, 40, 90, int(50 + 70 * (0.5 + 0.5 * math.sin(self.beat * 12)))))
+            pygame.draw.rect(surf, (255, 120, 160, 200), surf.get_rect(), 2)
+            s.blit(surf, lane[:2])
+            return
+        r = self.rect
+        pic = meme_image(self.img, r.w, r.h)
+        if pic is not None:
+            s.blit(pic, r.topleft)
+        else:
+            draw_label(s, "뭉탱이", r)
+
+    def hit(self, rect):
+        m = self.move
+        return m is not None and m >= 0 and self.rect.inflate(-10, -10).colliderect(rect)
+
+
 class JumpKing:
-    """점프킹 어바베 화면 + 뭉탱이월드 뮤비 (로고랑 양옆 땐스타임). floor = 지금 층 (0 = 100% 꼭대기, 마지막 = 82.14%).
-    falling 동안은 시간 안에 돌 사이 빈틈을 찾아 내려가기 (방해물 없음). beat = 뭉탱이월드 박자 (공격은 전부 이 박자에 맞춤)"""
+    """뭉탱이월드 추락탑 화면 + 뭉탱이월드 뮤비 (로고랑 양옆 땐스타임). floor = 지금 층 (0 = 100% 꼭대기, 마지막 = 82.14%).
+    falling 동안은 시간 안에 길을 골라 내려가기 (빠른 길목엔 밈이 하나씩). beat = 뭉탱이월드 박자 (공격은 전부 이 박자에 맞춤)"""
 
     def __init__(self):
         self.floor = 0
@@ -2104,6 +2164,9 @@ class JumpKing:
         g.solids = [so for so in g.solids if so.is_floor]
         for r in JK_FLOORS[self.floor][2]:
             g.add_solid(r)
+        g.hazards = [h for h in g.hazards if not isinstance(h, TowerMeme)]
+        if self.falling and self.floor in JK_MEMES:
+            g.hazards.append(TowerMeme(*JK_MEMES[self.floor]))
 
     def block_side(self, g, prev_x):
         """큰 돌 옆면에 막히기: 돌 밖에 있다가 안으로 들어가려고 하면 옆에 딱 붙음"""
@@ -2224,7 +2287,7 @@ class Game:
         self.solids = [Solid((0, FLOOR_Y, W, H - FLOOR_Y), True)]
         self.conveyor = 0.0
         self.basement_text = True
-        self.jk = None               # 점프킹 화면 (점프킹 패턴 때만)
+        self.jk = None               # 추락탑 화면 (뭉탱이월드 추락탑 때만)
         duck_music(False)
         self.heals = []
         self.particles = []
@@ -2868,7 +2931,7 @@ class Game:
         return d
 
     def p_jumpking(self):
-        """점프킹 어바베 + 뭉탱이월드 11선: 100% 꼭대기에서 버티기 → 시간 안에 82%까지 내려가기 → 아래층에서 또 뭉탱이월드
+        """뭉탱이월드 추락탑: 100% 꼭대기에서 버티기 → 시간 안에 82%까지 내려가기 → 아래층에서 또 뭉탱이월드
         (퍼센트는 실제 플레이 영상, 로고·땐스타임·튀어나오는 뭉탱이는 뭉탱이월드 뮤비 그대로. 탑은 우리가 만든 거. 공격은 전부 노래 박자에 맞음)"""
         self.say(0)
         floor = self.solids[0]
@@ -2890,7 +2953,7 @@ class Game:
         yield from self.mt_sweep(3, 16, 1)
         yield from self.mt_pop(18, [self.px])
         yield from self.mt_sweep(4, 20, -1)
-        # ② 82%까지 떨어지기: 방해물 없이, 시간 안에 빈틈 찾아서 내려가기
+        # ② 82%까지 떨어지기: 빠르고 위험한 길이랑 느리고 안전한 길 중에 골라서 시간 안에 내려가기
         yield from self.mt_wait(22)
         self.pattern_name, self.pattern_name_t = PATTERN_TEXT["jumpking"]["name2"], 3.0
         jk.start_fall()
@@ -3170,7 +3233,7 @@ class Game:
             if self.on_ground:
                 self.try_jump()
         # 낙사
-        if self.jk and self.jk.falling:           # 점프킹 내려가는 중: 아래층으로
+        if self.jk and self.jk.falling:           # 추락탑 내려가는 중: 아래층으로
             if self.py > H + PLAYER_SIZE:
                 self.jk.next_floor(self)
         elif self.py > H + 60:
