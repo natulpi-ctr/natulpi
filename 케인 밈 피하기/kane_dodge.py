@@ -2226,10 +2226,10 @@ class Game:
                 target = standing if standing and random.random() < 0.7 else random.choice(ok)
             if target:                            # 발판 쏘기 → 무너짐
                 x = target.rect.centerx + random.uniform(-40, 40)
-                self.shoot(x, 0.7, target, random.choice(("bullet", "hammer", "chicken")))
+                self.shoot(x, 0.7, target, random.choice(("bullet", "chicken")))
             if rnd >= 2:                          # 아무 데나 한 발 더
                 x = random.randrange(60, W - 60)
-                self.shoot(x, 0.75, None, ("bullet", "hammer", "chicken")[rnd % 3])
+                self.shoot(x, 0.75, None, ("bullet", "chicken")[rnd % 2])
             yield 1.45
             if rnd == 3:
                 self.say(2)

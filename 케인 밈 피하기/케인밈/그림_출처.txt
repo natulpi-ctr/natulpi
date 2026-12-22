@@ -23,16 +23,31 @@ kane.png     나무위키 케인 관련 문서 틀의 케인 아이콘 (흰 카�
 bounce.png   테니스공 = 케인이 코발진한 그 영상 도네, 크랩(KLAB) 테니스공 색 논란 영상 19초 장면 속 테니스공
              https://www.youtube.com/watch?v=gSthXp9XZAE  (나무위키 케인/밈 → 테니스공)
 roach.png    불청객 바퀴벌레 = 나무위키 "방송 도중 나타난 불청객" 문서의 새바퀴퀴님 방송 캡처 속 바퀴를
-             잘라내서 모자이크 처리함 (징그러우니까 일부러 모자이크)
+             잘라내서 모자이크 처리함 (징그러우니까 일부러 모자이크, 조금 약하게)
 
-━━━━━━━━━━ 원본 짤이 없어서 직접 그린 그림 ━━━━━━━━━━
-tongue.png   혀 짤 (나무위키에 설명만 있고 짤 이미지는 없어서 설명대로 그림)
-contract.png 계약서 ("계약서" + 도장)
-bubble.png 비눗방울 / drop.png 물방울 / aircon.png 벽걸이 에어컨
-gun.png      지하실 상황극 권총 / hammer.png 망치 / chicken.png 배급 치킨
-mung_side_l.png / mung_side_r.png / mung_hand.png  뭉탱이 손 (아직 Microsoft Fluent UI Emoji, MIT 라이선스)
-             Rightwards hand / Leftwards hand / Hand with fingers splayed
-  → 이 그림들도 진짜 짤로 바꾸고 싶으면 같은 이름으로 덮어 넣으면 돼.
+mung_side_l.png / mung_side_r.png / mung_hand.png
+             뭉탱이 손 = [케인] 무빙맨 영상 9초(손바닥 마주 보는 손)·9.7초(쫙 편 손) 장면 속 케인 손을 잘라냄
+             https://www.youtube.com/watch?v=92volEdYcCQ
+aircon.png   누수 에어컨 = 케인 방음부스 벽걸이 에어컨 ([케인] NFT 최종입장 영상 18분쯤 화면 뒤쪽)
+             https://www.youtube.com/watch?v=ZYweFmfD8B0
+tongue.png   혀 짤 = [케인] 혀를 낼름 하는 나 영상 8초 장면 속 케인 얼굴·혀
+             https://www.youtube.com/watch?v=FJF6U3nVE5k
+             (원래 짤이 "혀를 과하게 길게 늘린 합성짤"이라, 실제 혀 부분을 세로로 길게 늘림)
+
+━━━━━━━━━━ 케인 원본이 없는 물건 = 실제 사진 (위키미디어 공용, 출처 표기 필요한 건 표기) ━━━━━━━━━━
+gun.png      장난감 총: "Toy gun (AM 1996.165.80-5).jpg" Auckland Museum, CC BY 4.0
+             https://commons.wikimedia.org/wiki/File:Toy_gun_(AM_1996.165.80-5).jpg
+chicken.png  배급 치킨: "Fried chicken drumstick.jpg" CC0
+             https://commons.wikimedia.org/wiki/File:Fried_chicken_drumstick.jpg
+bubble.png   비눗방울: "Banka mydlana.jpg" 퍼블릭 도메인
+             https://commons.wikimedia.org/wiki/File:Banka_mydlana.jpg
+drop.png     물방울: "Water drop 001.jpg" CC BY 2.0
+             https://commons.wikimedia.org/wiki/File:Water_drop_001.jpg
+contract.png 계약서: "Legal Contract & Signature - Warm Tones.jpg" CC BY 2.0
+             https://commons.wikimedia.org/wiki/File:Legal_Contract_%26_Signature_-_Warm_Tones.jpg
+             (케인이 깐 실제 계약서 이미지는 못 찾아서 실제 계약서 사진으로 넣음)
+
+hammer.png   뺌 (사용자 요청: 지하실 패턴에서 망치는 안 나옴)
 
 윤곽선/ 폴더 = 위 그림들을 미리 주황 선으로 딴 버전 (LINE_TRACE 를 켤 때 참고용).
 
