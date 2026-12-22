@@ -62,7 +62,7 @@ const PATTERN_TEXT = {
   // 새 패턴: 방송 도중 나타난 불청객 (바퀴벌레)
   roach:    {name:"방송 도중 나타난 불청객", lines:["어 어? 어?...","흐악! 흐억!","신원파악킬러 렛츠고 반제곱 방어부스터"],
              words:["신원파악킬러","렛츠고","반제곱","방어부스터"]},
-  // 새 패턴: 열차가 바닥을 지나감 → 발판 위로 피하기, 열차 놓친 승객이 뒤따라 뜀
+  // 새 패턴: 달리는 열차 지붕에 올라타서 칸 사이를 뛰어넘기, 열차 놓친 승객이 맨 뒤에서 끝까지 쫓아 뜀
   train:    {name:"열차를 놓친 승객을 보고 활짝 웃는 나", lines:["열차가 출발할..","어머! 못탔어ㅋㅋ 어뜩해ㅋㅋ","뛴다 어떡해ㅋㅋㅋㅋ"], words:[]},
   // 새 패턴: 치트 다운로드 → 해킹!! 화면 지지직 → 코인이 날아감
   hack:     {name:"클로버핏 비트코인 해킹", lines:["클로버핏 치트 다운로드 중...","해킹!!","코인이 날아간다~"], words:[]},
@@ -169,6 +169,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // 지금은 원본 짤 그대로 (LINE_TRACE = true 로 바꾸면 파이썬처럼 주황 선으로 땀)
 const LINE_TRACE = false;   // true = 케인밈 그림도 주황 선으로 따기, false = 원래 그림(원본 짤) 그대로
 const MEME_SRC = {
+  train: "data:image/webp;base64,UklGRnoDAABXRUJQVlA4IG4DAACQFQCdASpIAEgAPt1cqE8opKOiLNZrMRAbiUAYkoaaOxYaubx/QUGuRPDC72PgRSjwGeV97uBsehf8IFo/cTU9WI9l1cexAguyLQJlYqY5ZtDh4p4rUDpppnuFryai/BnM1tXmnVRJYVZMVVtR0kBqZA0u7r/Ir39Izx1WCeIhs9+is4qu+GzCrLVpgTjQ85DKC1FqWhsPL5WvPIvv2iy0WfAaTvX5V2B/AiRQ7i7m/tab/P4AAP5m3w+FnHcAeh0HBRiDDPdlbX20KKh5lktoL5fKHPXKfSgztYomnNebXW8kTK1AeCRqGMh0TuIkTqquVIzfjOBDV14zdvZzVH6i7GdxZj2pwbS4DSlQVCcKQnt005UwqIu4V+AzBVQKxmLcxydGrZQfS3qcUCeBQbksnmU9ABYm8SBRGru8JJ7pHF0d0mNBc0rm35Gh3zH/yjKEnleFYsqILo3QARo73Y0oUy+GaovlGSwfG7noh6j5xyMjipPY8lyNQfJnyIn8IWyxIhE1oM4aiN/BrvRvNoP3OhJK5GcHUNVBMMArIqRL8QUGNTMtNrrgYyA95Ik5RUH+xUgpl02pNAL1dARkColWnXeTmHoPBMd2sHS1xsRmyFATY0LWw5S9lL67EJ2qsQo6JJQD8XdJEf16mvCNOv7JE8AlhxAzRCaXHjRIca1n+HibiGCttC/xRuo3XA+a1JaTRyr4GEw8MdvkqsqhrvrSvBmxHBh3q4MSHfRlb/11ianffDC/HFcJGMJU8vM8HkayWgE9zQoc+/VX2C9YpeSCt9N0SDEUdxYJdy4lytdq77gx1JxsBNQXqqmFlwzMqys6CITHJ8d4lrmL8RWqxyoLdDUcp53y+6TdClgQXjISBReDFAYfIXq5kXk+FTwa/fyey9SIO6Vbj8QgujclXBVKfXyuL6OOAMMD6GHajTVhCdddAmtnhSZNbBDgYxblQILjb5NJevRSnOnPS8/ADtJ54t11H5yn2jmqiYnrAMe4jFGO3eUFgO11G8mlfCCqyBn2fmzf4S+AgI2W7HV2og6g/SJUIqQJezH0NYmDlv0pAECMWQ5Mr9+9IVTFXUA7miECphFKOx85ory8FpYnihZhv2MQoWFAfpW8tSCR6BOTMzO/oOaoE+g5LX1mmjNF4a03lVIgowMiLyAdYAAAAA==",
   mung_side_l: "data:image/png;base64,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",
   mung_side_r: "data:image/png;base64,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",
   mung_hand: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAMAAABHPGVmAAAAwFBMVEVrU1eMZGWMYGV3WF2qjo6NbGh9ZGR7X2BoJiX29feje4aNamubgH3Epan/AP9hLFgzHiLGs7jkvsIA/wD//wDNuMvdwL0A//9tYiouLl2Yc4HLvMIAfwA/X1+qAAC/v7+xm6a3pKiqqsb/f//Ju7vDs7nNvsTQwsXewcEAAAC2lZDYtq+riYfMqqaVdnPhvLTlwrqlgnzGo5yLa2voxsTBnJiifHn/AAB/f3+OamyZeoF3VlOPaWp1V1a8pKOPaGx7yLBeAAAAQHRSTlMbXSNe+uXdqQgD86/+8QEMBaL/AQEV/gELBW5jAggDCF+rCQITUZlY/wD+/v7+/f7//v/4/v/9AQLO+hKzL/6NtvFy6wAABgVJREFUeNrtmYdy4kgQhmc0EpKQDTisveFyVjZR2Xr/t9ruCYrIy97BXtUdXXYBZTMff6fpGYj7DYxcIVfIFXKF/D8h9uI/oeTRJZpGLq1Eq7NSuyAkcd0PWh3lUf3h4UIQO3UtjTrz+Tyvl8nFlFS0zOdBMM/p6vESkMRdMlpuAQGQ+jIxSV3CtlHOGcFcc+2LBH7JhApkfNQeL6FkyepcMU4Q8ncgK1ZneRB4nscZtEjOXfEQDTOL5pyBlLmhXaCtkDJCgu7tOSOj54cQVs4BcQsGjHlUaiQ9K8R2LVLngXcbgt3uIR7GKTK+CgJdhGWBF3Lbg6sOBk3cxRkhKZS4VoOnQt+XjCijqzQ5r5IlzbinFOSQUWKfGsmTgrGsqKMHGAwfIRuARPSUkJ8MWbgWNeaBzgmoAxmHsnCTM0KwiaCn/Pv7+xgoGw6hbuqeC5JYhMlg3O92Ow4Bxjo6I8RyiRNh2vqxZJwfkkAXyT0eC86IVUjOCbFICQH3dztEIEOkFkLOF3jLDBAhTTiLQ4JDJMok+acQe8WiDuNFCBFKDlDwFv8cRbEa9p/O82Wapm9BbIsZ4W7E2Ox5TKIoq7VC02hdU03TLCEJl4RPbr0nhBTw+yUlj26f8cILEW2DUtaHQ2SUpQG0bVbCwJLKbkkq5pSOY5amaTLgEI2Q6QJh2as/FNJSuB3AIo6h2jPOrJTSOtu2NptlhjGbgixWDNMKKC8NJGwgG89TnEBQtiU4DSYxsEiYxODTCUiyYoYPLnoRngJTQlT38lo1clXHaZ52LZ+CJCLmfHXxIGqEl6VIMYVZczug5/DFCJPnkUMmfGXoT4IhTfRfAVGJ3LqsMcyHQ5+RR4xM+ErHxXoMXyDiPqWxhgLWIHRdRyHkWH1QY99nxL60GE3tKoDZbzbSdUGXchNFN2D4Wo/YagRJNItCXsVdSBx3GbGMz4abeNz3XQcc9TSHBCajmaSqJcNvGbFiiFex9Fmb0kNKaxgRMkwriwah6IUdHbHS8dKlyCzwVeEc4+gGce0uJFlALys9P5YLtTIkpFXWx7SQJg0kT8/Z94uhEtg/fNw4uF/aeAhSH9LhjCFSlZ5DjSRdiEaWzPGwt0M2dZQ08R4yGsiYATM5Bj3KCJ5ZW8gvH7PM8CAUuxeVSN0lu6k2gISboyUDjK257LV6+yc9gm3w6cnv1MQYIWMkISLLNvokQwyADeTdz5736v/VMkQkJCLuQfpCBs6SBXmDjZi5A8gdtI0nlS6+alN+J+CDiEhK2G8wquqRYRaL/s74212/wHqU+BhClmRPSFPw0CW3M+b2ILb9++0Q0mIG63Zf9DulQCCFM0jS2+N/tbtCNrru6QM5fj9YKiJjIWupw6yK3khkP0BIkPCK1rwlfIPTluERCI8Hcx/7c9c7DDsn9LMxPGJDyCh7Qcd2C3NK2hnuFu6P9qe7sF1f5fkkZ6Jrtb4qKSsGE6T9560fKgQ2HLAOZr8J1ebR4fAftXV16wPCMbrJI7b9CRkyEny/FFtz3qrZK+uTugxJwIiXmpX2J37yx12rI9Bv5MAkp4CO2zo4uSeqHVEhxHsyWn33PFSCnn1VLr2BWXDGLRMkoae1vjCvRUhC5tDVkane97kMvsPcRFBAFVpRmeZsJiXJieqwHglToZAzo0G1gjyMTxMkVAx0FbRN9Yf3BWMMOCWlDgehiflg1A3lWGoY1cT5RDH4/5lVL2JWxXAwgxk3A5Oz1KEZRDq1JxizKvnhKEQgbiQjeR6dZuwUL7HBaKbc1w487WCKDHNKiQw4jv8DHTha8FxMhJf5gafcct+tpcmTwxZ1gJCJsyoRwcCmaRbu89RhBQ3cZ73XakE5rJuxF9dHm7GpcwiBOVIwWFV86eIgeVxggLadgRolOCbaG+8njY6T74s0SQEflXXtOLTgZr1x+m18RU48ltsPIgUwuQs4fDaXqdMUIhnV6fcLMBHi2fDEq0EFQUby8BUX9fKz28nJEGhUjHzlpSqkdnq6dA5hhXtZI3CgvzTDJcU3+H4OEA/fAnL9WvYKuUKukCvkX4N8BstIPf9djMdvAAAAAElFTkSuQmCC",
@@ -786,36 +787,65 @@ class Glare {   // 밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 
   }
   hit() { return false; }
 }
-class Train {   // 열차: 바닥을 길게 지나감 (발판 위로 피하기)
-  constructor(side, length, speed, h = 72) { Object.assign(this, {dir: -side, w: length, h, speed, x: side < 0 ? -length / 2 - 20 : W + length / 2 + 20, age: 0, harmful: true}); }
-  get rect() { return R(this.x - this.w / 2, FLOOR_Y - this.h, this.w, this.h); }
+class Train {   // 열차: 앞·옆에 부딪히면 아프고 지붕에는 올라탈 수 있음 (칸 사이는 뚫려 있어서 뛰어넘기)
+  static CAR = 300;   // 한 칸 길이
+  constructor(side, gaps, speed, h = 72) {
+    const offs = [0];   // 맨 앞에서 각 칸까지 거리
+    for (const gap of gaps) offs.push(offs[offs.length - 1] + Train.CAR + gap);
+    Object.assign(this, {dir: -side, h, speed, offs, length: offs[offs.length - 1] + Train.CAR, x: side < 0 ? -20 : W + 20, age: 0, roofs: [], harmful: true});   // x = 열차 맨 앞
+  }
+  cars() { return this.offs.map(o => R(this.dir > 0 ? this.x - o - Train.CAR : this.x + o, FLOOR_Y - this.h, Train.CAR, this.h)); }
   update(g, dt) {
-    this.age += dt; this.x += this.dir * this.speed * dt;
-    if ((this.dir > 0 && this.x - this.w / 2 > W + 40) || (this.dir < 0 && this.x + this.w / 2 < -40)) this.dead = true;
+    this.age += dt;
+    if (!this.roofs.length) this.roofs = this.cars().map(r => { const s = g.addSolid(R(r.x, r.y, r.w, 16)); s.hidden = true; return s; });   // 그림은 열차가 그림
+    this.x += this.dir * this.speed * dt;
+    this.cars().forEach((r, i) => { this.roofs[i].rect.x = r.x; });
+    if ((this.dir > 0 && this.x - this.length > W + 40) || (this.dir < 0 && this.x + this.length < -40)) {
+      this.dead = true; g.solids = g.solids.filter(s => !this.roofs.includes(s));
+    }
   }
   draw() {
-    const r = this.rect, n = Math.max(1, Math.round(this.w / 180)), cw = this.w / n;
-    for (let i = 0; i < n; i++) {
-      const cx = r.x + i * cw + 3, cwid = cw - 6, ch = r.h - 10;
+    this.cars().forEach((r, i) => {
+      if (r.x + r.w < -10 || r.x > W + 10) return;
+      const cx = r.x + 3, cwid = r.w - 6, ch = r.h - 10, fx = cx + cwid / 2 - 21, fy = r.y + 4;
       ctx.fillStyle = "#140c1e"; rrect(cx - 2, r.y - 2, cwid + 4, ch + 4, 10); ctx.fill();
       ctx.fillStyle = "#ebebf5"; rrect(cx, r.y, cwid, ch, 8); ctx.fill();
-      ctx.fillStyle = PINK; ctx.fillRect(cx, r.y + ch * .62, cwid, 8);
-      ctx.fillStyle = "#5a96dc"; for (let wx = cx + 14; wx < cx + cwid - 30; wx += 34) { rrect(wx, r.y + 10, 24, 20, 3); ctx.fill(); }
-      for (const wx of [cx + 24, cx + cwid - 24]) { ctx.fillStyle = "#140c1e"; circle(wx, FLOOR_Y - 9, 9); ctx.fillStyle = "#9696a5"; circle(wx, FLOOR_Y - 9, 4); }
-    }
-    ctx.fillStyle = "#ffeb78"; circle(this.dir > 0 ? r.x + r.w - 10 : r.x + 10, r.y + r.h * .42, 7);   // 앞쪽 불빛
+      ctx.fillStyle = PINK; ctx.fillRect(cx, r.y + ch * .78, cwid, 6);
+      ctx.fillStyle = "#5a96dc";
+      for (let wx = cx + 14; wx < cx + cwid - 30; wx += 34) if (wx + 24 < fx - 3 || wx > fx + 45) { rrect(wx, r.y + 10, 24, 20, 3); ctx.fill(); }
+      drawMeme("train", fx, fy, 42, 42);   // 창가에서 활짝 웃는 나
+      ctx.strokeStyle = "#5a96dc"; ctx.lineWidth = 2; rrect(fx, fy, 42, 42, 3); ctx.stroke();
+      for (const wx of [cx + 34, cx + cwid - 34]) { ctx.fillStyle = "#140c1e"; circle(wx, FLOOR_Y - 9, 9); ctx.fillStyle = "#9696a5"; circle(wx, FLOOR_Y - 9, 4); }
+      if (i === 0) { ctx.fillStyle = "#ffeb78"; circle(this.dir > 0 ? r.x + r.w - 10 : r.x + 10, r.y + r.h * .42, 7); }   // 맨 앞칸 불빛
+    });
   }
-  hit(b) { return overlap(inflate(this.rect, -10, -8), b); }
+  hit(b) { return this.cars().some(r => overlap(inflate(r, -10, -8), b)); }
 }
-class Runner {   // 열차 놓친 승객: 열차 쫓아서 막 뜀 (점프로 넘기)
-  constructor(side, speed, h = 50) { Object.assign(this, {dir: -side, speed, h, w: 30, x: side < 0 ? -30 : W + 30, y: FLOOR_Y, age: 0, harmful: true}); }
+class Runner {   // 열차 놓친 승객: 열차 맨 뒤에 딱 붙어서 같은 속도로 쫓아 뜀 (지붕에서 내려오자마자 점프로 넘기)
+  constructor(side, speed, behind = 0, h = 50) { Object.assign(this, {dir: -side, speed, h, w: 30, x: side < 0 ? -20 - behind : W + 20 + behind, y: FLOOR_Y, age: 0, harmful: true}); }   // behind = 열차 맨 앞에서 떨어진 거리
   get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
   update(g, dt) { this.age += dt; this.x += this.dir * this.speed * dt; if ((this.dir > 0 && this.x > W + 60) || (this.dir < 0 && this.x < -60)) this.dead = true; }
   draw() {
-    drawPerson(this.x, this.y, this.h, "#78c8ff", this.age, true, this.dir);
-    ctx.fillStyle = "#96d2ff"; for (let i = 0; i < 2; i++) circle(this.x - this.dir * (14 + i * 7), this.y - this.h + 4 + i * 6, 3);   // 땀
+    const {x, y, h, dir: d} = this;
+    drawPerson(x, y, h, "#78c8ff", this.age, true, d);
+    ctx.strokeStyle = "#ffdec8"; ctx.lineWidth = 4; line(x + d * 8, y - h * .6, x + d * 18, y - h * .85 + Math.sin(this.age * 18) * 5);   // 앞으로 뻗어 흔드는 손
+    ctx.fillStyle = "#ffeb5a"; rrect(x - d * 17 - 6, y - h * .5, 12, 14, 3); ctx.fill();   // 뒤에 든 가방
+    ctx.fillStyle = "#96d2ff"; for (let i = 0; i < 2; i++) circle(x - d * (14 + i * 7), y - h + 4 + i * 6, 3);   // 땀
   }
   hit(b) { return overlap(inflate(this.rect, -8, -6), b); }
+}
+class PlatformSign {   // 승강장 천장에 매달린 안내판: 빨간 표시 → 내려옴 (지붕 위에서 높게 뛰면 머리 쿵, 짧게 뛰어야 함)
+  constructor(x, warn, life, w = 130, h = 44) { Object.assign(this, {rect: R(x - w / 2, 254 - h, w, h), warn, life, t: 0}); }
+  get harmful() { return this.t >= this.warn; }
+  update(g, dt) { this.t += dt; if (this.t >= this.life) this.dead = true; }
+  draw() {
+    const r = this.rect;
+    if (this.t < this.warn) { warnDraw(r, this.warn - this.t, this.warn, false); return; }
+    ctx.strokeStyle = "#9696a5"; ctx.lineWidth = 3; for (const wx of [r.x + 18, r.x + r.w - 18]) line(wx, 0, wx, r.y);
+    ctx.fillStyle = "#ffd23c"; rrect(r.x, r.y, r.w, r.h, 4); ctx.fill();
+    text("타는 곳", 24, r.x + r.w / 2, r.y + r.h / 2);
+  }
+  hit(b) { return this.harmful && overlap(inflate(this.rect, -8, -6), b); }
 }
 class Progress {   // 치트 다운로드 진행 막대 (안 아픔)
   constructor(dur) { Object.assign(this, {dur, t: 0, harmful: false}); }
@@ -1052,7 +1082,7 @@ class Flood {   // 차오르는 물: 물에 닿으면 아픔. level = 물 높이
   hit(r) { return r.y + r.h > this.surface(r.x + r.w / 2) + 6; }
 }
 class Solid {   // 바닥/발판 (blink 동안 깜빡이다가 사라짐)
-  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, gone: false, blink: 0, goneT: 0}); }
+  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, hidden: false, gone: false, blink: 0, goneT: 0}); }
   update(dt) { this.goneT = this.gone ? this.goneT + dt : 0; if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.gone = true; } }
 }
 
@@ -1461,41 +1491,37 @@ const g = {
     yield 1.4;
   },
 
-  *p_train() {   // 새 패턴: 열차를 놓친 승객을 보고 활짝 웃는 나 — 열차는 발판 위로, 뛰어오는 승객은 점프
+  *p_train() {   // 새 패턴: 열차를 놓친 승객을 보고 활짝 웃는 나 — 발판 없음! 달리는 열차 지붕에 올라타서 칸 사이를 뛰어넘고, 끝까지 쫓아오는 승객까지 점프로 넘기 (갈수록 길고 빨라지고, 안내판 때문에 높게도 못 뜀)
+    const side = pick([-1, 1]);
     this.say(0);
-    for (let i = 0; i < 3; i++) this.addSolid(R(92 + i * 330, 360, 180, 16));
-    yield .6;
-    let side = pick([-1, 1]);
-    this.warn(R(0, FLOOR_Y - 80, W, 80), 1.3);
-    this.popup("발판 위로!", W / 2, 300, "#ffc878", 30, 1.2);
-    yield 1.3;
-    this.add(new Train(side, 620, 680)); this.sfx("train");
-    yield 2.6;
+    yield* this.trainRun(side, 3, 500, 1, 1.4);
     this.say(1);
-    side = -side;
-    this.warn(R(0, FLOOR_Y - 80, W, 80), 1.1);
-    yield 1.1;
-    this.add(new Train(side, 520, 760)); this.sfx("train");
-    yield .5;
-    this.runner(side, 430);
-    yield 2.3;
+    yield* this.trainRun(-side, 4, 570, 2, 1.1, [W / 2]);
     this.say(2);
-    side = pick([-1, 1]);
-    this.warn(R(0, FLOOR_Y - 80, W, 80), 1.0);
-    yield 1.0;
-    this.add(new Train(side, 700, 860)); this.sfx("train");
+    yield* this.trainRun(pick([-1, 1]), 5, 640, 3, 1.0, [W * .28, W * .72]);
     yield .6;
-    this.runner(side, 470);
-    yield .55;
-    this.runner(side, 540);
-    yield 2.6;
   },
-  runner(side, speed) {
+  *trainRun(side, cars, speed, riders, lead, signs = []) {   // 열차 한 대: cars 칸짜리가 지나가고 맨 뒤에 놓친 승객 riders 명이 쫓아감
     const ex = side < 0 ? 40 : W - 40;
-    this.warn(R(ex - 40, FLOOR_Y - 60, 80, 60), .4);
-    this.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 110, "#96d2ff", 26, .9);
-    this.add(new Later(.4, () => new Runner(side, speed)));
+    this.warn(R(0, FLOOR_Y - 80, W, 80), lead);
+    this.warn(R(ex - 40, FLOOR_Y - 150, 80, 70), lead);   // 열차가 들어오는 쪽
+    this.popup("열차 위로!", clamp(ex, 100, W - 100), 300, "#ffc878", 30, lead);
+    yield lead;
+    const train = new Train(side, Array.from({length: cars - 1}, () => rnd(130, 200)), speed);
+    this.add(train); this.sfx("train");
+    let behind = train.length;
+    for (let i = 0; i < riders; i++) { behind += rnd(170, 230); this.add(new Runner(side, speed, behind)); }
+    let total = (W + behind + 80) / speed, t = train.length / speed;   // 마지막 승객이 나갈 때까지 / 맨 뒤칸이 들어올 때까지
+    if (signs.length) {
+      yield .9;
+      total -= .9; t -= .9;
+      for (const x of signs) this.add(new PlatformSign(x, 1.0, total - .4));
+    }
+    yield t;
+    this.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 130, "#96d2ff", 26, .9);
+    yield total - t;
   },
+
   *p_hack() {   // 새 패턴: 클로버핏 비트코인 해킹 — 다운로드 막대 + 클로버 → 해킹!! 지지직 → 코인이 날아감
     this.say(0);
     this.add(new Progress(3.6));
@@ -1783,7 +1809,7 @@ function drawBasement() {   // 바닥 아래 = 방음부스 지하실 (바닥이
 function drawSolids() {
   drawBasement();
   for (const s of g.solids) {
-    if (s.gone) continue;
+    if (s.gone || s.hidden) continue;   // hidden = 밟히기만 하고 안 그림 (열차 지붕)
     if (s.blink > 0 && Math.floor(s.blink * 14) % 2 === 0) continue;
     const r = s.rect;
     if (s.isFloor) {
