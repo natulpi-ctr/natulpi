@@ -784,6 +784,8 @@ class Glare {   // 밈 3: 화난 얼굴 '너 내가 이런 거 하지 말라고 
 }
 class Train {   // 열차: 앞·옆에 부딪히면 아프고 지붕에는 올라탈 수 있음 (칸 사이는 뚫려 있어서 뛰어넘기)
   static CAR = 300;   // 한 칸 길이
+  goal = 0; acc = 0; wait = 0; goneD = 0; push = 0;   // 바뀔 속도, 가속도, 바뀌기까지 남은 시간, 달린 거리, 지붕 위에서 받는 관성
+  shift(goal, wait = .45, secs = .45) { this.goal = goal; this.wait = wait; this.acc = Math.abs(goal - this.speed) / secs; }   // wait 초 뒤부터 secs 초 동안 급가속 / 급정거
   constructor(side, gaps, speed, h = 72) {
     const offs = [0];   // 맨 앞에서 각 칸까지 거리
     for (const gap of gaps) offs.push(offs[offs.length - 1] + Train.CAR + gap);
@@ -792,7 +794,12 @@ class Train {   // 열차: 앞·옆에 부딪히면 아프고 지붕에는 올�
   cars() { return this.offs.map(o => R(this.dir > 0 ? this.x - o - Train.CAR : this.x + o, FLOOR_Y - this.h, Train.CAR, this.h)); }
   update(g, dt) {
     this.age += dt;
-    if (!this.roofs.length) this.roofs = this.cars().map(r => { const s = g.addSolid(R(r.x, r.y, r.w, 16)); s.hidden = true; return s; });   // 그림은 열차가 그림
+    if (!this.roofs.length) this.roofs = this.cars().map(r => { const s = g.addSolid(R(r.x, r.y, r.w, 16)); s.hidden = true; s.train = this; return s; });   // 그림은 열차가 그림
+    if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) { g.shake = Math.max(g.shake, .25); g.sfx("train"); } }
+    const old = this.speed, step = this.wait <= 0 ? this.acc * dt : 0;
+    this.speed += clamp(this.goal - this.speed, -step, step);
+    this.push = dt > 0 ? -this.dir * (this.speed - old) / dt : 0;   // 지붕 위 관성: 출발하면 뒤로, 급정거하면 앞으로
+    this.goneD += this.speed * dt;
     this.x += this.dir * this.speed * dt;
     this.cars().forEach((r, i) => { this.roofs[i].rect.x = r.x; });
     if ((this.dir > 0 && this.x - this.length > W + 40) || (this.dir < 0 && this.x + this.length < -40)) {
@@ -817,9 +824,9 @@ class Train {   // 열차: 앞·옆에 부딪히면 아프고 지붕에는 올�
   hit(b) { return this.cars().some(r => overlap(inflate(r, -10, -8), b)); }
 }
 class Runner {   // 열차 놓친 승객: 열차 맨 뒤에 딱 붙어서 같은 속도로 쫓아 뜀 (지붕에서 내려오자마자 점프로 넘기)
-  constructor(side, speed, behind = 0, h = 50) { Object.assign(this, {dir: -side, speed, h, w: 30, x: side < 0 ? -20 - behind : W + 20 + behind, y: FLOOR_Y, age: 0, harmful: true}); }   // behind = 열차 맨 앞에서 떨어진 거리
+  constructor(side, speed, behind = 0, h = 50, train = null) { Object.assign(this, {dir: -side, train, speed, h, w: 30, x: side < 0 ? -20 - behind : W + 20 + behind, y: FLOOR_Y, age: 0, harmful: true}); }   // behind = 열차 맨 앞에서 떨어진 거리
   get rect() { return R(this.x - this.w / 2, this.y - this.h, this.w, this.h); }
-  update(g, dt) { this.age += dt; this.x += this.dir * this.speed * dt; if ((this.dir > 0 && this.x > W + 60) || (this.dir < 0 && this.x < -60)) this.dead = true; }
+  update(g, dt) { this.age += dt; if (this.train) this.speed = this.train.speed; this.x += this.dir * this.speed * dt; if ((this.dir > 0 && this.x > W + 60) || (this.dir < 0 && this.x < -60)) this.dead = true; }
   draw() {
     const {x, y, h, dir: d} = this;
     drawPerson(x, y, h, "#78c8ff", this.age, true, d);
@@ -1077,7 +1084,7 @@ class Flood {   // 차오르는 물: 물에 닿으면 아픔. level = 물 높이
   hit(r) { return r.y + r.h > this.surface(r.x + r.w / 2) + 6; }
 }
 class Solid {   // 바닥/발판 (blink 동안 깜빡이다가 사라짐)
-  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, hidden: false, gone: false, blink: 0, goneT: 0}); }
+  constructor(rect, isFloor = false) { Object.assign(this, {rect, isFloor, hidden: false, train: null, gone: false, blink: 0, goneT: 0}); }
   update(dt) { this.goneT = this.gone ? this.goneT + dt : 0; if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.gone = true; } }
 }
 
@@ -1089,7 +1096,7 @@ const g = {
   state: TITLE, clock: 0,
   reset() {
     Object.assign(this, {
-      px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, onGround: true, jumps: 0, coyote: 0, face: 1, jumpHeld: false, jumpT: 9, jumpBuf: 0,
+      px: W / 2, py: FLOOR_Y, vx: 0, vy: 0, ride: null, runV: 0, slide: 0, onGround: true, jumps: 0, coyote: 0, face: 1, jumpHeld: false, jumpT: 9, jumpBuf: 0,
       hp: START_HP, inv: 0, score: 0, speed: 1, speedStep: 0,
       hazards: [], solids: [new Solid(R(0, FLOOR_Y, W, H - FLOOR_Y), true)], conveyor: 0, basementText: true,
       heals: [], particles: [], pattern: null, patternKey: null, patternName: "", patternNameT: 0,
@@ -1489,34 +1496,35 @@ const g = {
   *p_train() {   // 새 패턴: 열차를 놓친 승객을 보고 활짝 웃는 나 — 발판 없음! 달리는 열차 지붕에 올라타서 칸 사이를 뛰어넘고, 끝까지 쫓아오는 승객까지 점프로 넘기 (갈수록 길고 빨라지고, 안내판 때문에 높게도 못 뜀)
     const side = pick([-1, 1]);
     this.say(0);
-    yield* this.trainRun(side, 3, 500, 1, 1.4);
+    yield* this.trainRun(side, 3, 320, 1, 1.4, [], [560]);
     this.say(1);
-    yield* this.trainRun(-side, 4, 570, 2, 1.1, [W / 2]);
+    yield* this.trainRun(-side, 4, 570, 2, 1.1, [W / 2], [330, 620]);
     this.say(2);
-    yield* this.trainRun(pick([-1, 1]), 5, 640, 3, 1.0, [W * .28, W * .72]);
+    yield* this.trainRun(pick([-1, 1]), 5, 640, 3, 1.0, [W * .28, W * .72], [380, 680, 400]);
     yield .6;
   },
-  *trainRun(side, cars, speed, riders, lead, signs = []) {   // 열차 한 대: cars 칸짜리가 지나가고 맨 뒤에 놓친 승객 riders 명이 쫓아감
+  *trainRun(side, cars, speed, riders, lead, signs = [], shifts = []) {   // 열차 한 대: cars 칸짜리가 지나가고 맨 뒤에 놓친 승객 riders 명이 쫓아감 (shifts = 달리는 중에 바뀌는 속도들)
     const ex = side < 0 ? 40 : W - 40;
     this.warn(R(0, FLOOR_Y - 80, W, 80), lead);
     this.warn(R(ex - 40, FLOOR_Y - 150, 80, 70), lead);   // 열차가 들어오는 쪽
     this.popup("열차 위로!", clamp(ex, 100, W - 100), 300, "#ffc878", 30, lead);
     yield lead;
     const train = new Train(side, Array.from({length: cars - 1}, () => rnd(130, 200)), speed);
-    this.add(train); this.sfx("train");
+    train.goal = speed; this.add(train); this.sfx("train");
     let behind = train.length;
-    for (let i = 0; i < riders; i++) { behind += rnd(170, 230); this.add(new Runner(side, speed, behind)); }
-    let total = (W + behind + 80) / speed, t = train.length / speed;   // 마지막 승객이 나갈 때까지 / 맨 뒤칸이 들어올 때까지
-    if (signs.length) {
-      yield .9;
-      total -= .9; t -= .9;
-      for (const x of signs) this.add(new PlatformSign(x, 1.0, total - .4));
-    }
-    yield t;
-    this.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 130, "#96d2ff", 26, .9);
-    yield total - t;
+    for (let i = 0; i < riders; i++) { behind += rnd(170, 230); this.add(new Runner(side, speed, behind, 50, train)); }
+    // 달린 거리에 맞춰서 할 일 (속도가 바뀌어서 시간으로는 못 잼)
+    const todo = [[train.length, () => this.popup("못탔어ㅋㅋ", clamp(ex, 90, W - 90), FLOOR_Y - 130, "#96d2ff", 26, .9)]];
+    const first = W * .62;   // 맨 앞이 화면 가운데를 지난 다음부터
+    shifts.forEach((goal, i) => todo.push([first + (train.length + 60 - first) * i / shifts.length, () => {   // 잠깐 먼저 알려주고 열차 속도 바꾸기
+      this.popup(goal > train.speed ? "출발!" : "급정거!", W / 2, 330, "#ffc878", 34, .8); train.shift(goal);
+    }]));
+    if (signs.length) todo.push([speed * .9, () => { for (const x of signs) this.add(new PlatformSign(x, 1.0, 99)); }]);
+    for (const [d, act] of todo.sort((a, b) => a[0] - b[0])) { while (train.goneD < d) yield .03; act(); }
+    yield Math.max(0, (W + behind + 80 - train.goneD) / train.goal - .4);   // 마지막 승객이 나갈 때까지
+    for (const h of this.hazards) if (h instanceof PlatformSign) h.life = 0;
+    yield .4;
   },
-
   *p_hack() {   // 새 패턴: 클로버핏 비트코인 해킹 — 다운로드 막대 + 클로버 → 해킹!! 지지직 → 코인이 날아감
     this.say(0);
     this.add(new Progress(3.6));
@@ -1708,6 +1716,7 @@ const g = {
     if (mx) this.face = mx;
     this.vx = mx * MOVE_SPEED;
     if (this.onGround && this.onFloor()) this.vx += this.conveyor;
+    if (this.ride) this.vx = this.roofMove(dt, mx);
     this.jumpT += dt;
     // 점프 키를 일찍 떼면 낮게 (단, 최소 0.1초는 쭉 올라감)
     if (!this.jumpHeld && this.jumpT >= MIN_JUMP_TIME && this.vy < -SHORT_HOP_V) this.vy = -SHORT_HOP_V;
@@ -1718,16 +1727,28 @@ const g = {
     const was = this.onGround;
     this.onGround = false;
     if (this.vy >= 0) {
-      let top = null;
+      let top = null, ground = null;
       for (const s of this.solids) {
         if (s.gone) continue; const r = s.rect;
-        if (r.x - PS / 2 < this.px && this.px < r.x + r.w + PS / 2 && prevY <= r.y + 1 && this.py >= r.y && (top === null || r.y < top)) top = r.y;
+        if (r.x - PS / 2 < this.px && this.px < r.x + r.w + PS / 2 && prevY <= r.y + 1 && this.py >= r.y && (top === null || r.y < top)) { top = r.y; ground = s; }
       }
-      if (top !== null) { this.py = top; this.vy = 0; this.onGround = true; this.jumps = 0; }
+      if (top !== null) {
+        if (!ground.train) this.ride = null;
+        else if (!this.ride) { this.ride = ground.train; this.runV = this.vx; this.slide = 0; }   // 방금 올라탐
+        this.py = top; this.vy = 0; this.onGround = true; this.jumps = 0; }
     }
     if (was && !this.onGround && this.vy >= 0) this.coyote = COYOTE; else this.coyote = Math.max(0, this.coyote - dt);
     if (this.jumpBuf > 0) { this.jumpBuf -= dt; if (this.onGround) this.tryJump(); }
     if (this.py > H + 60) this.getHit(true);
+  },
+  roofMove(dt, mx) {   // 열차 지붕 위 관성: 바로 못 멈추고, 열차 속도가 바뀌면 몸이 쏠림 (공중에 떠 있을 땐 안 쏠림)
+    const step = 2000 * dt;   // 지붕에서 달리기 시작·멈출 때 붙는 힘 (작을수록 미끄러움)
+    this.runV += clamp(mx * MOVE_SPEED - this.runV, -step, step);
+    if (this.onGround) {
+      this.slide = (this.slide + this.ride.push * dt) * Math.exp(-2.6 * dt);   // 2.6 = 쏠린 게 멈추는 빠르기
+      if (Math.abs(this.slide) > 60 && Math.random() < dt * 25) this.burst(this.px, this.py, PLAYER, 1);   // 발밑 미끄러지는 티
+    }
+    return this.runV + this.slide;
   },
   onFloor() { return this.solids.some(s => s.isFloor && !s.gone && Math.abs(this.py - s.rect.y) < 2); },
   respawn() {
