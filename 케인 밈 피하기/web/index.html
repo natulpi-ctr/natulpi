@@ -410,7 +410,7 @@ class Box {
   }
   draw() {
     const r = this.rect;
-    if (drawMeme(this.img, r.x, r.y, r.w, r.h)) { ctx.strokeStyle = PINK; ctx.lineWidth = 3; ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3); return; }
+    if (drawMeme(this.img, r.x, r.y, r.w, r.h)) return;
     ctx.fillStyle = PINK; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = PINK_LIGHT; ctx.lineWidth = 2; ctx.strokeRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10); label(this.label, r);
   }
   hit(r) { return overlap(inflate(this.rect, -6, -6), r); }
@@ -431,7 +431,6 @@ class Ball {
   draw() {
     const x = this.x, y = this.y, r = this.r;
     if (this.img && r > 14 && drawMeme(this.img, x - r, y - r, r * 2, r * 2)) {
-      if (!this.color) { ctx.strokeStyle = PINK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, 7); ctx.stroke(); }
     } else if ((this.kind === "coin" || this.kind === "clover") && drawMeme(this.kind, x - r, y - r, r * 2, r * 2)) {   // 비트코인·네잎클로버 실제 사진
     } else if (this.kind === "paper" && drawMeme("contract", x - r, y - r * 1.2, r * 2, r * 2.4)) {   // 계약서 조각 = 계약서 사진
     } else if (this.kind === "coin") {   // 비트코인
@@ -532,7 +531,7 @@ class Stomper {
   draw() {
     const r = this.rect;
     if (this.state === 0) warnDraw(R(r.x, 0, r.w, FLOOR_Y), this.warn - this.t, this.warn, false);
-    if (drawMeme(this.img, r.x, r.y, r.w, r.h)) { ctx.strokeStyle = PINK; ctx.lineWidth = 4; ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4); return; }
+    if (drawMeme(this.img, r.x, r.y, r.w, r.h)) return;
     ctx.fillStyle = PINK; rrect(r.x, r.y, r.w, r.h, 18); ctx.fill();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 14); ctx.stroke();
     label(this.label, r);
@@ -816,9 +815,7 @@ class Train {   // 열차: 앞·옆에 부딪히면 아프고 지붕에는 올�
       if (r.x + r.w < -10 || r.x > W + 10) return;
       const cx = r.x + 3, cwid = r.w - 6, ch = r.h - 10, fx = cx + cwid / 2 - 21, fy = r.y + 4;
       if (drawMeme("train_car", r.x, r.y, r.w, r.h)) {   // 열차 한 칸 = 1호선 열차 사진
-        drawMeme("train", fx, fy, 42, 42);
-        ctx.strokeStyle = "#5a96dc"; ctx.lineWidth = 2; rrect(fx, fy, 42, 42, 3); ctx.stroke();
-        if (i === 0) { ctx.fillStyle = "#ffeb78"; circle(this.dir > 0 ? r.x + r.w - 10 : r.x + 10, r.y + r.h * .42, 7); }
+        drawMeme("train", fx, fy, 42, 42);   // 사진 위에 덧칠 없음
         return;
       }
       ctx.fillStyle = "#140c1e"; rrect(cx - 2, r.y - 2, cwid + 4, ch + 4, 10); ctx.fill();
@@ -1086,7 +1083,8 @@ class Flood {   // 차오르는 물: 물에 닿으면 아픔. level = 물 높이
     for (const [x, y] of pts) ctx.lineTo(x, y);
     ctx.lineTo(W, H); ctx.closePath();
     const water = memeImage("water");   // 물 = 실제 물결 사진
-    if (water) { ctx.save(); ctx.clip(); ctx.globalAlpha = .6; ctx.drawImage(water, 0, 0, W, H); ctx.restore(); } else ctx.fill();
+    if (water) { ctx.save(); ctx.clip(); ctx.drawImage(water, 0, 0, W, H); ctx.restore(); return; }   // 사진 색 그대로 (덧칠·선 없음)
+    ctx.fill();
     ctx.strokeStyle = "#96d2ff"; ctx.lineWidth = 3; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
     ctx.strokeStyle = "#5aa0f0"; ctx.lineWidth = 1;
     for (let k = 1; k < 4; k++) {   // 물 속 물결 줄
