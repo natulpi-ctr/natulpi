@@ -1097,8 +1097,13 @@ class Crowd(Hazard):
         pygame.draw.line(s, PLATFORM_COLOR, (sx, FLOOR_Y), (sx, FLOOR_Y - 110), 3)
         pygame.draw.rect(s, PLATFORM_COLOR, (sx - 22, FLOOR_Y - 140, 44, 30), 2, border_radius=6)
         draw_label(s, "버스", pygame.Rect(sx - 22, FLOOR_Y - 140, 44, 30))
-        for x, h in self.people:
-            draw_person(s, x, FLOOR_Y, h * self.k, PLATFORM_COLOR, self.age, False, 1)
+        for i, (x, h) in enumerate(self.people):
+            hh = int(h * self.k)
+            pic = meme_image("crowd%d" % (i % 4), max(1, int(hh * 0.42)), max(1, hh)) if hh > 2 else None
+            if pic is not None:                                  # 실제 사진 (뒷모습, 얼굴 안 보임)
+                s.blit(pic, (int(x - pic.get_width() / 2), FLOOR_Y - hh))
+            else:
+                draw_person(s, x, FLOOR_Y, h * self.k, PLATFORM_COLOR, self.age, False, 1)
 
 
 class Drop(Hazard):
@@ -1553,6 +1558,10 @@ class PlatformSign(Hazard):
             return
         for wx in (r.x + 18, r.right - 18):
             pygame.draw.line(s, (150, 150, 165), (wx, 0), (wx, r.y), 3)
+        pic = meme_image("platform_sign", r.w, r.h)               # 실제 지하철 승강장 안내판 사진
+        if pic is not None:
+            s.blit(pic, r.topleft)
+            return
         pygame.draw.rect(s, (255, 210, 60), r, border_radius=4)
         draw_label(s, "타는 곳", r)
 

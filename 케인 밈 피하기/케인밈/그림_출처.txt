@@ -68,3 +68,5 @@ hammer.png   뺌 (사용자 요청: 지하실 패턴에서 망치는 안 나옴)
 안 넣은 것: rain.png, mung.png, roach_text.png  (mung.png 는 이제 안 씀. 뭉탱이는 위 mung_* 그림 3개를 씀)
   이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
   그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
+crowd0~3.png 정류장 사람들 = Wikimedia Commons "People waiting for a bus by the Central railway station during snow storm in Kluuvi, Helsinki, Finland, 2022 December.jpg" (Pekka Vyhtinen, CC BY-SA 4.0) 속 뒷모습 4명 (배경 지움, 얼굴 안 보임)
+platform_sign.png 승강장 안내판 = Wikimedia Commons "Seoul Subway Jamsil Station Line 2 Platform Direction Info.jpg" (阿貴, CC BY-SA 3.0) 원근 펴서 자름
