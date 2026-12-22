@@ -1,0 +1,38 @@
+케인밈 폴더 그림 출처
+=====================
+
+지금 게임은 그림을 주황 선으로 따지 않고 원래 그림(원본 짤) 그대로 보여줘.
+(kane_dodge.py / web/index.html 의 LINE_TRACE 를 True 로 바꾸면 다시 주황 선으로 땀)
+
+※ 원본 짤은 케인 방송 캡처·팬 영상·나무위키 이미지라 저작권·초상권은 원래 주인한테 있어.
+  저장소는 비공개라 괜찮지만, 공개로 돌리거나 게임을 배포할 땐 이 원본 짤들은 빼고
+  네 PC 게임 폴더의 케인밈 폴더에만 넣어서 써.
+
+━━━━━━━━━━ 원본 짤 그대로 (배경만 지우고 잘라냄) ━━━━━━━━━━
+laser.png    "너 내가 이런 거 하지 말라고 했지?!" 짤 원본 그대로
+             나무위키 케인(인터넷 방송인)/밈 → "너 내가 이런 거 하지 말라고 했지?!"
+             https://namu.wiki/w/케인(인터넷%20방송인)/밈
+hantang.png  한탕이 아바타 (같은 문서 "한탕이" 사진, 아래 아이콘 줄만 잘라냄)
+chair.png    구 의자자님 (같은 문서 "의자자님 / 느타리리님" 사진, 뒤에 서 있는 사람·방 배경 지움)
+armrest.png  느타리리님 = 위 사진 속 구 의자자님 오른쪽 팔걸이만 잘라냄
+bomb.png     코발진 팬 영상 썸네일 속 케인 얼굴 (분홍 코)
+             [케인] 코발진  https://www.youtube.com/watch?v=cEPX2zYcGyw  (나무위키 코발진 문서)
+charge.png   춘잣맨 = [케인] 무빙맨 영상 2.6초 장면 속 케인 (배경 지움)
+             https://www.youtube.com/watch?v=92volEdYcCQ  (나무위키 뭉탱이 → 춘잣)
+kane.png     나무위키 케인 관련 문서 틀의 케인 아이콘 (흰 카드 위에 얹음)
+
+━━━━━━━━━━ 원본 짤이 없어서 직접 그린 그림 ━━━━━━━━━━
+tongue.png   혀 짤 (나무위키에 설명만 있고 짤 이미지는 없어서 설명대로 그림)
+contract.png 계약서 ("계약서" + 도장)
+roach.png    불청객 바퀴벌레 (원본 영상에선 너무 작게 나와서 그림)
+bounce.png   테니스공 / bubble.png 비눗방울 / drop.png 물방울 / aircon.png 벽걸이 에어컨
+gun.png      지하실 상황극 권총 / hammer.png 망치 / chicken.png 배급 치킨
+mung_side_l.png / mung_side_r.png / mung_hand.png  뭉탱이 손 (아직 Microsoft Fluent UI Emoji, MIT 라이선스)
+             Rightwards hand / Leftwards hand / Hand with fingers splayed
+  → 이 그림들도 진짜 짤로 바꾸고 싶으면 같은 이름으로 덮어 넣으면 돼.
+
+윤곽선/ 폴더 = 위 그림들을 미리 주황 선으로 딴 버전 (LINE_TRACE 를 켤 때 참고용).
+
+안 넣은 것: rain.png, mung.png, roach_text.png  (mung.png 는 이제 안 씀. 뭉탱이는 위 mung_* 그림 3개를 씀)
+  이 세 개는 상자 안에 바뀌는 글자(예/사랑해, 뭉/탱/이, 불청객 글자)가 나오는데,
+  그림을 넣으면 글자 대신 그림만 그려져서 글자가 사라져. 그래서 일부러 비워 둠.
