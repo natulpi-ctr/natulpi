@@ -25,6 +25,18 @@ body.touch #pad{display:grid}
 body.touch #hint{display:none}
 body.touch #wrap{width:min(100%,calc((100vh - 110px) * 16 / 9))}
 canvas:focus{outline:none}
+/* 폰에서 크게 (body.big): 게임이 화면을 꽉 채우고, 버튼은 바닥 아래 빈 땅 위에 겹침. 세워 들면 가로로 눕힘 (body.rot) */
+#turn{display:none;font-size:18px;height:44px;padding:0 16px}
+body.phone.tall #turn{display:block}
+body.big main{position:fixed;left:0;top:0;width:var(--mw);height:var(--mh);padding:0;gap:0}
+body.big.rot main{transform-origin:0 0;transform:translateX(var(--mh)) rotate(90deg)}
+body.big.touch #wrap{width:min(var(--mw),calc(var(--mh) * 16 / 9))}
+body.big canvas{border-radius:0;box-shadow:none}
+body.big #pad{position:absolute;left:10px;right:10px;bottom:4px;width:auto;grid-template-columns:1.2fr 1.2fr .5fr .5fr 2fr}
+body.big button{height:max(46px,calc(var(--gh) * .125));font-size:22px;border-width:2px;opacity:.75}
+body.big:not(.playing) #pad{right:auto;grid-template-columns:64px}
+body.big:not(.playing) :is(#left,#right,#jump,#pause),body.big.playing #turn{display:none}
+body.big #turn{position:absolute;left:84px;bottom:4px;font-size:18px}
 </style>
 </head>
 <body>
@@ -34,6 +46,7 @@ canvas:focus{outline:none}
     <div><button id="left" aria-label="왼쪽">◀</button><button id="right" aria-label="오른쪽">▶</button></div>
     <div><button id="mute" aria-label="소리 켜기/끄기">♪</button><button id="pause" aria-label="왕잠시 (일시정지)">Ⅱ</button><button id="jump">점프</button></div>
   </div>
+  <button id="turn">크게 보기</button>
   <div id="hint">먼저 게임 화면을 한 번 클릭! · A·D / ←→ 이동 · 스페이스·W·↑ 점프 (공중에서 한 번 더 = 더블 점프) · P 왕잠시 · R 주꾸다시 · M 소리 · C 맵 고르기</div>
 </main>
 <script>
@@ -1861,7 +1874,7 @@ function draw() {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = pick(["#00ffc8", "#ff008c", "#fff"]); ctx.fillRect(rnd(0, W), rnd(0, H), rnd(20, 160), rnd(2, 6)); }
   }
 
-  if (g.subtitle) text(g.subtitle[0], 36, W / 2, FLOOR_Y + 52);
+  if (g.subtitle) text(g.subtitle[0], 36, W / 2, document.body.classList.contains("big") ? 146 : FLOOR_Y + 52);   // 폰에서 크게 볼 땐 버튼이랑 안 겹치게 위에
   if (g.state !== GAME_OVER) for (const [t, x, y, left, col, size] of g.popups) text(t, size, x, y, col, "center", Math.min(1, left * 2));
 
   if (g.dangerT > 0) {
@@ -2018,7 +2031,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { hel
 
 // 화면 누르기/클릭: 키보드가 먹게 포커스 + 시작
 function focusGame() { try { cv.focus({preventScroll: true}); } catch (e) {} try { window.focus(); } catch (e) {} }
-cv.addEventListener("pointerdown", e => { e.preventDefault(); focusGame(); const b = cv.getBoundingClientRect(); clickAt((e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height); });
+cv.addEventListener("pointerdown", e => { e.preventDefault(); focusGame(); clickAt(e.offsetX * W / cv.clientWidth, e.offsetY * H / cv.clientHeight); });   // offset = 화면을 눕혀도 맞는 좌표
 cv.addEventListener("mousedown", focusGame);
 
 // 터치 버튼: 손가락마다 따로 기억 (pointer capture 안 씀)
@@ -2053,12 +2066,35 @@ addEventListener("pointerup", release);
 addEventListener("pointercancel", release);
 const touchL = () => isOn("left"), touchR = () => isOn("right");
 
+// ───────── 폰 화면 크게 ─────────
+// 폰을 세워 들면 게임을 가로로 눕혀서 꽉 채움. "세로로 보기"를 누르면 원래처럼 작게 (고른 건 기억함)
+let bigView = true;
+try { bigView = localStorage.getItem("kane_dodge_big") !== "off"; } catch (e) {}
+const turnBtn = document.getElementById("turn");
+function layout() {
+  const w = innerWidth, h = innerHeight, tall = h > w, phone = touch && Math.min(w, h) < 600;
+  const big = phone && (!tall || bigView), rot = big && tall, mw = rot ? h : w, mh = rot ? w : h;
+  const cl = document.body.classList, st = document.body.style;
+  cl.toggle("phone", phone); cl.toggle("tall", tall); cl.toggle("big", big); cl.toggle("rot", rot);
+  st.setProperty("--mw", mw + "px"); st.setProperty("--mh", mh + "px");
+  st.setProperty("--gh", Math.min(mh, mw * H / W) + "px");   // 게임 화면 높이
+  turnBtn.textContent = bigView ? "세로로 보기" : "크게 보기";
+}
+turnBtn.addEventListener("click", () => {
+  bigView = !bigView;
+  try { localStorage.setItem("kane_dodge_big", bigView ? "on" : "off"); } catch (e) {}
+  layout();
+});
+addEventListener("resize", layout);
+layout();
+
 // ───────── 반복 ─────────
 let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now;   // 렉 걸려도 한 번에 멀리 안 튀게
   const mx = ((held.has("KeyD") || held.has("ArrowRight") || touchR()) ? 1 : 0) - ((held.has("KeyA") || held.has("ArrowLeft") || touchL()) ? 1 : 0);
   g.step(dt, mx);
+  document.body.classList.toggle("playing", g.state === PLAYING);
   draw();
   requestAnimationFrame(frame);
 }
