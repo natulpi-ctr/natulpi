@@ -191,7 +191,7 @@ const CRIT=0.9; // 대사를 90% 이상 정확하게 외치면 크리티컬 (데
 const MON=[{n:'얼음 골렘',w:'불',c:'#a8e2ff',d:'#5aa9d6'},{n:'불 도마뱀',w:'얼음',c:'#ff6a4a',d:'#b8321c'},{n:'물 슬라임',w:'번개',c:'#4f8cff',d:'#2a52b8'}];
 const GT=60,GMIN=15; // 처음 제한시간, 최소 시간
 // 단계별 몬스터 체력 / 제한시간: 2단계부터 확 어려워져서 보통 4단계쯤에서 끝나
-const HPS=[60,170,260,380],TIMES=[60,45,28,22];
+const HPS=[60,130,260,380],TIMES=[60,40,28,22];
 const monHp=l=>l<=HPS.length?HPS[l-1]:HPS[HPS.length-1]+(l-HPS.length)*130;
 const monTime=l=>l<=TIMES.length?TIMES[l-1]:Math.max(GMIN,TIMES[TIMES.length-1]-(l-TIMES.length)*5);
 let rt=GT; // 이번 몬스터 제한시간
