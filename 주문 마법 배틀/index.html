@@ -51,7 +51,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 /* ===== 폰 세로: 화면 하나에 게임 + 대사 + 마이크 (스크롤 없이) ===== */
 #mic{-webkit-touch-callout:none;touch-action:none;-webkit-user-select:none;user-select:none}
-.card[data-i]{cursor:pointer}
 @media(max-width:560px){
   body{height:100dvh;padding:4px 6px;overflow:hidden}
   h1{display:none}
@@ -189,7 +188,11 @@ const norm=t=>(t||'').replace(/[^0-9a-z가-힣]/gi,'').toLowerCase();
 POOL.forEach((c,i)=>{c.id=i;const n=norm(c.ch).length;c.star=n<=20?1:n<=50?2:3;c.atk=Math.round(10+n*.6)});
 const CRIT=0.9; // 대사를 90% 이상 정확하게 외치면 크리티컬 (데미지 ×1.5)
 const MON=[{n:'얼음 골렘',w:'불',c:'#a8e2ff',d:'#5aa9d6'},{n:'불 도마뱀',w:'얼음',c:'#ff6a4a',d:'#b8321c'},{n:'물 슬라임',w:'번개',c:'#4f8cff',d:'#2a52b8'}];
-const GT=60,GSTEP=10,GMIN=15; // 처음 제한시간, 몬스터 잡을 때마다 줄어드는 초, 최소 시간
+const GT=60,GMIN=15; // 처음 제한시간, 최소 시간
+// 단계별 몬스터 체력 / 제한시간: 2단계부터 확 어려워져서 보통 4단계쯤에서 끝나
+const HPS=[60,130,200,300],TIMES=[60,40,28,20];
+const monHp=l=>l<=HPS.length?HPS[l-1]:HPS[HPS.length-1]+(l-HPS.length)*130;
+const monTime=l=>l<=TIMES.length?TIMES[l-1]:Math.max(GMIN,TIMES[TIMES.length-1]-(l-TIMES.length)*5);
 let rt=GT; // 이번 몬스터 제한시간
 let fat={'불':0,'얼음':0,'번개':0}; // 같은 속성을 계속 쓰면 위력 감소, 안 쓰면 회복
 let slots=[];
@@ -206,7 +209,7 @@ function pick(tp,except){const ids=slots.map(c=>c&&c.id);const c=POOL.filter(p=>
 // 약점 속성 대사가 하나도 없으면 하나 넣어주기
 function ensureWeak(keep){if(!m||slots.some(c=>c.t===m.k.w))return;let i;do{i=Math.floor(Math.random()*3)}while(i===keep&&Math.random()<.8);slots[i]=pick(m.k.w)}
 function deal(){slots=[null,null,null];for(let i=0;i<3;i++)slots[i]=pick();ensureWeak()}
-function newMon(){const k=MON[Math.floor(Math.random()*MON.length)];fat={'불':0,'얼음':0,'번개':0};/* 새 몬스터마다 위력 초기화 */const hp=40+lvl*20;/* 레벨마다 체력이 빨리 늘어 */m={k,max:hp,hp,sh:0,hit:0,kb:m?420:0,tr:hp};ensureWeak();side()}
+function newMon(){const k=MON[Math.floor(Math.random()*MON.length)];fat={'불':0,'얼음':0,'번개':0};/* 새 몬스터마다 위력 초기화 */const hp=monHp(lvl);/* 레벨마다 체력이 빨리 늘어 */m={k,max:hp,hp,sh:0,hit:0,kb:m?420:0,tr:hp};ensureWeak();side()}
 
 // ---- 옆에 계속 떠 있는 대사 목록 ----
 const lines=(ch,col)=>{const a=ch.split(' / ').map(esc);const last=a.pop();return a.join('<br>')+`<b style="color:${col}">${last}</b>`};
@@ -260,7 +263,7 @@ function impact(sh){
   if(tp==='궁극기'){hitFx('-'+dmg+'!!!','#ff7ad9',true,true);hs=20;shake=28;flash=32}
   else{hitFx((crit?'💥':'')+'-'+dmg,COL[tp],weak,crit);shake=(weak?8+sh.star*3:4)+(crit?10:0);if(tp==='번개')flash=Math.max(flash,crit?16:9);if(crit)flash=Math.max(flash,12);if(tp==='얼음')m.frz=40}
   elemBurst(tp,(weak?30:14)*sh.star,crit);
-  if(m.hp<=0){score+=100+lvl*20;lvl++;rt=Math.max(GMIN,rt-GSTEP);tl=rt;msg=(tp!=='궁극기'?'후… 이것이 각성한 나의 진정한 힘이다. ':'')+'다음 녀석은 '+rt+'초 안에!';mt=100;burst(60,'#fff6a0',18);pops.push({x:MX,y:MY-20,v:'K.O.!',c:'#ffcf4a',s:90,l:80,vy:-1.5});rings.push({x:MX,y:MY,r:20,l:34,c:'#fff6a0',w:16});hs=14;shake=22;newMon();side()}
+  if(m.hp<=0){score+=100+lvl*20;lvl++;rt=monTime(lvl);tl=rt;msg=(tp!=='궁극기'?'후… 이것이 각성한 나의 진정한 힘이다. ':'')+'다음 녀석은 '+rt+'초 안에!';mt=100;burst(60,'#fff6a0',18);pops.push({x:MX,y:MY-20,v:'K.O.!',c:'#ffcf4a',s:90,l:80,vy:-1.5});rings.push({x:MX,y:MY,r:20,l:34,c:'#fff6a0',w:16});hs=14;shake=22;newMon();side()}
   else ensureWeak(-1);
 }
 // 마법 그리기 (화염구 / 얼음 파편 / 낙뢰 / 궁극기 마법진+빔)
@@ -324,16 +327,16 @@ function webSpeech(){
   if(dic){
     dic.onPartial(({text})=>{heardBuf=text;heard=(finals.join(' ')+' '+text).trim()});
     dic.onFinal(({text})=>{heardBuf='';finals.push(text);heard=finals.join(' ')});
-    heardEl.textContent=(TOUCH?'🎤 버튼을 누른 채로 대사를 외치고 떼면 발사! (카드를 눌러도 돼)':'마이크 OK! 스페이스나 🎤 버튼을 누른 채로 옆의 대사 중 하나를 외치고 떼면 발사 (막대가 흰 선을 넘으면 성공)');
-  }else{heardEl.textContent=TOUCH?'마이크를 못 써서 대사 카드를 눌러서 하는 모드야!':'여기선 마이크를 못 써서 키보드 모드야 (1·2·3 대사 / 4 궁극기). 크롬이나 Claude 데스크톱 앱에서 열면 음성도 돼!'}
+    heardEl.textContent=(TOUCH?'🎤 버튼을 누른 채로 대사를 외치고 떼면 발사!':'마이크 OK! 스페이스나 🎤 버튼을 누른 채로 옆의 대사 중 하나를 외치고 떼면 발사 (막대가 흰 선을 넘으면 성공)');
+  }else{heardEl.textContent=TOUCH?'마이크를 못 쓰는 상태야. 크롬에서 열고 마이크를 허용해줘!':'여기선 마이크를 못 써서 키보드 모드야 (1·2·3 대사 / 4 궁극기). 크롬이나 Claude 데스크톱 앱에서 열면 음성도 돼!'}
 })();
 function talkStart(){
   if(st!=='play'){start();return}
   if(talk)return;
-  if(!dic){heardEl.textContent=TOUCH?'마이크를 못 써서 대사 카드를 눌러서 해줘!':'마이크를 못 써서 키보드 모드야: 1·2·3 대사 / 4 궁극기';return}
+  if(!dic){heardEl.textContent=TOUCH?'마이크를 못 쓰는 상태야. 크롬에서 열고 마이크를 허용해줘!':'마이크를 못 써서 키보드 모드야: 1·2·3 대사 / 4 궁극기';return}
   talk=true;finals=[];heardBuf='';heard='';lastSc=-1;micBtn.classList.add('on');
   dic.start().catch(e=>{talk=false;micBtn.classList.remove('on');
-    heardEl.textContent=String(e&&(e.message||e.code||e)).includes('not_granted')?(TOUCH?'마이크 허락이 안 돼서 대사 카드를 눌러서 해줘!':'마이크 허락이 안 돼서 키보드 모드로 해줘 (1/2/3/4)'):'마이크 시작 실패, 다시 눌러봐';});
+    heardEl.textContent=String(e&&(e.message||e.code||e)).includes('not_granted')?(TOUCH?'마이크 허락이 안 됐어. 주소창 옆 자물쇠에서 마이크를 허용해줘!':'마이크 허락이 안 돼서 키보드 모드로 해줘 (1/2/3/4)'):'마이크 시작 실패, 다시 눌러봐';});
 }
 async function talkEnd(){
   if(!talk)return;talk=false;micBtn.classList.remove('on');
@@ -345,8 +348,6 @@ micBtn.addEventListener('pointerdown',e=>{e.preventDefault();talkStart()});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>micBtn.addEventListener(ev,talkEnd));
 document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{if(st!=='play')start();else cast(+b.dataset.s)}));
 cv.addEventListener('pointerdown',()=>{if(st!=='play')start()});
-/* 폰: 대사 카드를 눌러도 발동 (마이크 안 될 때 백업) */
-cardsEl.addEventListener('click',e=>{const c=e.target.closest('[data-i]');if(!c)return;if(st!=='play')start();else cast(+c.dataset.i)});
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)talkStart();return}
   if(e.key==='Enter'&&st!=='play'){start();return}
@@ -435,7 +436,7 @@ function loop(){
     txt('스페이스(또는 🎤 버튼)를 꾹 누른 채 옆의 대사를 외치고 떼면 발사!',W/2,215,25,'#fff');
     txt('옆에 랜덤 대사 3개! 외치면 새 대사로 바뀌어',W/2,270,30,'#ffe9a8');
     txt('긴 대사일수록 공격력이 세고, 90% 이상 정확하면 크리티컬!',W/2,312,24,'#cbbcff');
-    txt('몬스터를 잡으면 시간이 다시 차지만, 잡을수록 제한시간이 '+GSTEP+'초씩 줄어!',W/2,350,22,'#ff9aa8');
+    txt('2단계부터 몬스터가 확 세지고 시간도 확 줄어! 4단계까지 버텨봐!',W/2,350,22,'#ff9aa8');
     txt('Enter 또는 화면 터치로 시작',W/2,400,34,Math.floor(t/30)%2?'#fff':'#ffcf4a');
     if(best)txt('최고 점수 '+best,W/2,455,24,'#cbbcff');
   }else if(st==='play'){

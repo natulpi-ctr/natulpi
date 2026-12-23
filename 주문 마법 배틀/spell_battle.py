@@ -7,7 +7,7 @@
 - 같은 속성을 계속 쓰면 위력이 줄어듦 (안 쓰면 회복, 새 몬스터가 나오면 초기화)
 - 속성별 공격 모션: 불=화염구, 얼음=얼음 파편, 번개=낙뢰, 궁극기=마법진+무지개 빔
 - 궁극기: 게이지 100%일 때 엄청 긴 궁극기 대사를 외치면 몬스터 한 방!
-- 몬스터를 잡으면 시간이 다시 차지만, 잡을 때마다 제한시간이 10초씩 줄어듦 (최소 15초)
+- 2단계부터 몬스터 체력이 확 늘고 제한시간도 확 줄어듦 (체력 60→130→200→300, 시간 60→40→28→20초)
 - 마이크/모델이 없으면 키보드 모드 (1/2/3 = 옆의 1~3번 대사, 4 = 궁극기)
 
 필요한 것:
@@ -30,8 +30,23 @@ WIDTH, HEIGHT = 960, 600   # 게임 화면
 SIDE_W = 380               # 오른쪽 대사 목록 폭
 FPS = 60
 GAME_TIME = 60          # 처음 제한시간(초)
-TIME_STEP = 10          # 몬스터 잡을 때마다 줄어드는 제한시간(초)
 TIME_MIN = 15           # 제한시간 최소값
+# 단계별 몬스터 체력 / 제한시간: 2단계부터 확 어려워져서 보통 4단계쯤에서 끝나
+MON_HPS = [60, 130, 200, 300]
+MON_TIMES = [60, 40, 28, 20]
+
+
+def mon_hp(level):
+    if level <= len(MON_HPS):
+        return MON_HPS[level - 1]
+    return MON_HPS[-1] + (level - len(MON_HPS)) * 130
+
+
+def mon_time(level):
+    if level <= len(MON_TIMES):
+        return MON_TIMES[level - 1]
+    return max(TIME_MIN, MON_TIMES[-1] - (level - len(MON_TIMES)) * 5)
+
 SAMPLE_RATE = 16000
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
 PASS = 0.5  # 대사를 몇 % 이상 맞게 외쳐야 발동하는지 (시끄러우면 낮추기)
@@ -481,7 +496,7 @@ def main():
 
     def new_monster():
         mon = Monster(level)
-        mon.max_hp = mon.hp = 40 + level * 20  # 레벨마다 체력이 빨리 늘어
+        mon.max_hp = mon.hp = mon_hp(level)  # 2단계부터 확 세짐
         for k in TYPES:  # 새 몬스터가 나오면 위력 감소 초기화
             fatigue[k] = 0.0
         return mon
@@ -555,7 +570,7 @@ def main():
             hitstop, shake = 14, 22
             monster = new_monster()
             monster.kb = 420  # 새 몬스터가 오른쪽에서 밀고 들어옴
-            round_time = max(TIME_MIN, round_time - TIME_STEP)  # 잡을수록 짧아짐
+            round_time = mon_time(level)  # 2단계부터 확 짧아짐
             time_left = round_time
             head = "후… 이것이 각성한 나의 진정한 힘이다. " if tp != "궁극기" else ""
             message, msg_timer = f"{head}다음 녀석은 {round_time}초 안에!", 100
